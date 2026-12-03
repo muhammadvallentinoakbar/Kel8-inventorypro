@@ -13,7 +13,7 @@ Universitas Pesantren Tinggi Darul Ulum Jombang
 | Keterangan | Isian |
 |------------|-------|
 | Tema | Tema 8, InventoryPro: Manajemen Stok Barang |
-| Kelompok | 8 |
+| Kelompok | 4 |
 | Anggota | 1. Muhammad Vallentino Akbar<br>2. Alfin nur hidayatulloh<br>3. Hardiansyah |
 | Framework | Flutter dengan state management GetX |
 
