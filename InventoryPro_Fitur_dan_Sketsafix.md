@@ -56,7 +56,6 @@ Prioritas: **P1** wajib ada saat demo · **P2** sebaiknya ada · **P3** bonus.
 | F11 | Sinkronisasi cloud | Data lokal dikirim dan diambil dari Supabase. | P1 |
 | F12 | Kategori barang | Tambah dan ubah kategori. | P2 |
 | F13 | Ekspor laporan | Ekspor ke PDF atau bagikan lewat aplikasi lain. | P3 |
-| F14 | Pindai barcode | Cari/isi SKU memakai kamera sebagai pemindai barcode. | P3 |
 
 ### 2.2 Pemetaan terhadap Ketentuan Wajib Proyek
 
