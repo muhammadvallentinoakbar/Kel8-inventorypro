@@ -102,7 +102,7 @@ Sketsa low-fidelity sebagai acuan bersama. Warna, ikon, dan tipografi final bole
 
 | Layar 1 Login / Register | Layar 2 Beranda | Layar 3 Daftar Barang |
 |:---:|:---:|:---:|
-| <img src="wireframe/01-login.png" width="220"> | <img src="wireframe/02-beranda.png" width="220"> | <img src="wireframe/03-daftar-barang.png" width="220"> |
+| <img src="[wireframe/01-login.png](https://i.ibb.co.com/gFBr4dV8/Login.png)" width="220"> | <img src="wireframe/02-beranda.png" width="220"> | <img src="wireframe/03-daftar-barang.png" width="220"> |
 | Masuk atau daftar akun | Ringkasan stok, aksi cepat, perlu restock | Cari, filter, lihat stok tiap barang |
 
 | Layar 4 Tambah/Edit Barang | Layar 5 Transaksi Stok | Layar 6 Laporan |
