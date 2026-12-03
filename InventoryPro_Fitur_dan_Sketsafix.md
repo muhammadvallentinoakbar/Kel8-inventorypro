@@ -102,17 +102,17 @@ Sketsa low-fidelity sebagai acuan bersama. Warna, ikon, dan tipografi final bole
 
 | Layar 1 Login / Register | Layar 2 Beranda | Layar 3 Daftar Barang |
 |:---:|:---:|:---:|
-| <img src="https://i.ibb.co.com/gFBr4dV8/Login.png" width="220"> | <img src="wireframe/02-beranda.png" width="220"> | <img src="wireframe/03-daftar-barang.png" width="220"> |
+| <img src="https://i.ibb.co.com/gFBr4dV8/Login.png" width="220"> | <img src="https://i.ibb.co.com/216TKfk5/beranda.png" width="220"> | <img src="https://i.ibb.co.com/FbMyTZ8F/daftarbarang.png" width="220"> |
 | Masuk atau daftar akun | Ringkasan stok, aksi cepat, perlu restock | Cari, filter, lihat stok tiap barang |
 
 | Layar 4 Tambah/Edit Barang | Layar 5 Transaksi Stok | Layar 6 Laporan |
 |:---:|:---:|:---:|
-| <img src="wireframe/04-form-barang.png" width="220"> | <img src="wireframe/05-transaksi-stok.png" width="220"> | <img src="wireframe/06-laporan.png" width="220"> |
+| <img src="https://i.ibb.co.com/qMjz1qy6/tambaheditbarang.png" width="220"> | <img src="https://i.ibb.co.com/5gYMJmgD/transaksistok.png" width="220"> | <img src="https://i.ibb.co.com/zH4f5V99/laporan.png" width="220"> |
 | Input data + foto kamera | Catat stok masuk/keluar | Mutasi per periode + ekspor |
 
 | Layar 7 Notifikasi Stok | Layar 8 Profil & Pengaturan | Layar 9 Detail Barang |
 |:---:|:---:|:---:|
-| <img src="wireframe/07-notifikasi.png" width="220"> | <img src="wireframe/08-profil.png" width="220"> | <img src="wireframe/09-detail-barang.png" width="220"> |
+| <img src="https://i.ibb.co.com/4wxQLsr1/Notifikasi-Stok-Menipis.png" width="220"> | <img src="https://i.ibb.co.com/gM333Ng1/Layar-8-Profil-Pengaturan.png" width="220"> | <img src="https://i.ibb.co.com/vxYKyZ62/Detail-Barang.png" width="220"> |
 | Daftar peringatan stok menipis | Sinkronisasi, notifikasi, logout | Info barang + riwayat mutasi |
 
 ### 4.1 Struktur Navigasi
