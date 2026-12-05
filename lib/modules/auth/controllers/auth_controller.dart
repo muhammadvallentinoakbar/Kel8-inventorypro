@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../app/routes/app_routes.dart';
 import '../../../data/remote/supabase_service.dart';
 import '../../items/controllers/item_controller.dart';
+import '../../transactions/controllers/stock_transaction_controller.dart';
 
 /// Controller GetX untuk mengelola autentikasi pengguna (Login, Register, Logout, Session).
 class AuthController extends GetxController {
@@ -121,6 +122,9 @@ class AuthController extends GetxController {
         if (Get.isRegistered<ItemController>()) {
           Get.find<ItemController>().loadInitialData();
         }
+        if (Get.isRegistered<StockTransactionController>()) {
+          Get.find<StockTransactionController>().fetchTransactions();
+        }
         _showMessage(
           title: 'Login Berhasil',
           message: 'Selamat datang kembali, $displayName.',
@@ -214,6 +218,9 @@ class AuthController extends GetxController {
       if (Get.isRegistered<ItemController>()) {
         Get.find<ItemController>().clearLocalState();
       }
+      if (Get.isRegistered<StockTransactionController>()) {
+        Get.find<StockTransactionController>().clearLocalState();
+      }
       _showMessage(
         title: 'Logout Berhasil',
         message: 'Anda telah keluar dari akun.',
@@ -252,7 +259,7 @@ class AuthController extends GetxController {
     required String message,
     bool isError = false,
   }) {
-    if (Get.testMode) return;
+    if (Get.testMode || Get.overlayContext == null) return;
     Get.snackbar(
       title,
       message,

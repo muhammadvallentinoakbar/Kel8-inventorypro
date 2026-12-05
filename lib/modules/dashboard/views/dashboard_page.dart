@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:intl/intl.dart';
 
 import '../../../app/routes/app_routes.dart';
 import '../../../core/theme/inventory_palette.dart';
@@ -7,6 +8,7 @@ import '../../../data/models/item_model.dart';
 import '../../../widgets/item_image_box.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../items/controllers/item_controller.dart';
+import '../../transactions/controllers/stock_transaction_controller.dart';
 
 /// Halaman utama Dashboard InventoryPro setelah pengguna berhasil login.
 class DashboardPage extends StatefulWidget {
@@ -19,6 +21,8 @@ class DashboardPage extends StatefulWidget {
 class _DashboardPageState extends State<DashboardPage> {
   AuthController get _authController => Get.find<AuthController>();
   ItemController get _itemController => Get.find<ItemController>();
+  StockTransactionController get _txController =>
+      Get.find<StockTransactionController>();
 
   @override
   void initState() {
@@ -27,7 +31,18 @@ class _DashboardPageState extends State<DashboardPage> {
       if (_itemController.items.isEmpty && !_itemController.isLoading.value) {
         _itemController.loadInitialData();
       }
+      if (_txController.transactions.isEmpty &&
+          !_txController.isLoading.value) {
+        _txController.fetchTransactions();
+      }
     });
+  }
+
+  Future<void> _refreshAll() async {
+    await Future.wait([
+      _itemController.loadInitialData(),
+      _txController.fetchTransactions(),
+    ]);
   }
 
   Future<void> _confirmLogout(BuildContext context) async {
@@ -90,13 +105,14 @@ class _DashboardPageState extends State<DashboardPage> {
           ],
         ),
         actions: [
-          Obx(
-            () => IconButton(
+          Obx(() {
+            final isBusy =
+                _itemController.isLoading.value ||
+                _txController.isLoading.value;
+            return IconButton(
               tooltip: 'Muat Ulang Data',
-              onPressed: _itemController.isLoading.value
-                  ? null
-                  : _itemController.loadInitialData,
-              icon: _itemController.isLoading.value
+              onPressed: isBusy ? null : _refreshAll,
+              icon: isBusy
                   ? const SizedBox(
                       width: 18,
                       height: 18,
@@ -106,8 +122,8 @@ class _DashboardPageState extends State<DashboardPage> {
                       ),
                     )
                   : const Icon(Icons.refresh_rounded),
-            ),
-          ),
+            );
+          }),
           Obx(
             () => IconButton(
               tooltip: 'Logout',
@@ -121,7 +137,7 @@ class _DashboardPageState extends State<DashboardPage> {
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: _itemController.loadInitialData,
+        onRefresh: _refreshAll,
         child: LayoutBuilder(
           builder: (context, constraints) {
             final isTabletOrDesktop = constraints.maxWidth >= 720;
@@ -151,7 +167,9 @@ class _DashboardPageState extends State<DashboardPage> {
                         ),
                         const SizedBox(height: 18),
                         Obx(() {
-                          final err = _itemController.errorMessage.value;
+                          final err =
+                              _itemController.errorMessage.value ??
+                              _txController.errorMessage.value;
                           if (err == null || err.isEmpty) {
                             return const SizedBox.shrink();
                           }
@@ -159,7 +177,7 @@ class _DashboardPageState extends State<DashboardPage> {
                             padding: const EdgeInsets.only(bottom: 18),
                             child: _ErrorBannerCard(
                               message: err,
-                              onRetry: _itemController.loadInitialData,
+                              onRetry: _refreshAll,
                             ),
                           );
                         }),
@@ -173,8 +191,14 @@ class _DashboardPageState extends State<DashboardPage> {
                           () => _SummaryKpiGrid(
                             isWide: isTabletOrDesktop,
                             totalProducts: _itemController.totalProducts,
+                            totalAvailableStock:
+                                _itemController.totalAvailableStock,
                             lowStockCount: _itemController.lowStockCount,
+                            totalInToday: _txController.totalInToday,
+                            totalOutToday: _txController.totalOutToday,
                             onOpenItems: () => Get.toNamed(Routes.items),
+                            onOpenHistory: () =>
+                                Get.toNamed(Routes.transactionHistory),
                           ),
                         ),
                         const SizedBox(height: 24),
@@ -210,15 +234,13 @@ class _DashboardPageState extends State<DashboardPage> {
                               Expanded(
                                 flex: 4,
                                 child: _QuickActionsSection(
-                                  onRefresh: _itemController.loadInitialData,
+                                  onRefresh: _refreshAll,
                                 ),
                               ),
                             ],
                           )
                         else ...[
-                          _QuickActionsSection(
-                            onRefresh: _itemController.loadInitialData,
-                          ),
+                          _QuickActionsSection(onRefresh: _refreshAll),
                           const SizedBox(height: 20),
                           Obx(
                             () => _LowStockSection(
@@ -498,47 +520,66 @@ class _SummaryKpiGrid extends StatelessWidget {
   const _SummaryKpiGrid({
     required this.isWide,
     required this.totalProducts,
+    required this.totalAvailableStock,
     required this.lowStockCount,
+    required this.totalInToday,
+    required this.totalOutToday,
     required this.onOpenItems,
+    required this.onOpenHistory,
   });
 
   final bool isWide;
   final int totalProducts;
+  final int totalAvailableStock;
   final int lowStockCount;
+  final int totalInToday;
+  final int totalOutToday;
   final VoidCallback onOpenItems;
+  final VoidCallback onOpenHistory;
 
   @override
   Widget build(BuildContext context) {
+    final fmt = NumberFormat.decimalPattern();
     final cards = [
       _KpiCard(
         title: 'Total Produk',
-        value: '$totalProducts',
+        value: fmt.format(totalProducts),
         subtitle: 'Lihat daftar barang',
         icon: Icons.inventory_2_rounded,
         accentColor: InventoryPalette.accentIndigo,
         onTap: onOpenItems,
       ),
       _KpiCard(
+        title: 'Total Stok Tersedia',
+        value: fmt.format(totalAvailableStock),
+        subtitle: 'Akumulasi seluruh barang',
+        icon: Icons.warehouse_rounded,
+        accentColor: const Color(0xFF0284C7),
+        onTap: onOpenItems,
+      ),
+      _KpiCard(
+        title: 'Barang Masuk Hari Ini',
+        value: fmt.format(totalInToday),
+        subtitle: 'Lihat riwayat masuk',
+        icon: Icons.arrow_downward_rounded,
+        accentColor: InventoryPalette.accentEmerald,
+        onTap: onOpenHistory,
+      ),
+      _KpiCard(
+        title: 'Barang Keluar Hari Ini',
+        value: fmt.format(totalOutToday),
+        subtitle: 'Lihat riwayat keluar',
+        icon: Icons.arrow_upward_rounded,
+        accentColor: InventoryPalette.accentRose,
+        onTap: onOpenHistory,
+      ),
+      _KpiCard(
         title: 'Stok Menipis',
-        value: '$lowStockCount',
+        value: fmt.format(lowStockCount),
         subtitle: lowStockCount > 0 ? 'Perlu segera restock' : 'Semua aman',
         icon: Icons.warning_amber_rounded,
         accentColor: InventoryPalette.accentAmber,
         onTap: onOpenItems,
-      ),
-      const _KpiCard(
-        title: 'Barang Masuk',
-        value: '0',
-        subtitle: 'Modul transaksi segera hadir',
-        icon: Icons.arrow_downward_rounded,
-        accentColor: InventoryPalette.accentEmerald,
-      ),
-      const _KpiCard(
-        title: 'Barang Keluar',
-        value: '0',
-        subtitle: 'Modul transaksi segera hadir',
-        icon: Icons.arrow_upward_rounded,
-        accentColor: InventoryPalette.accentRose,
       ),
     ];
 
@@ -570,6 +611,8 @@ class _SummaryKpiGrid extends StatelessWidget {
             Expanded(child: cards[3]),
           ],
         ),
+        const SizedBox(height: 12),
+        cards[4],
       ],
     );
   }
@@ -1037,10 +1080,26 @@ class _QuickActionsSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const _SectionHeader(
-            title: 'Manajemen Barang',
-            subtitle: 'Akses cepat modul inventaris gudang',
+            title: 'Manajemen Barang & Stok',
+            subtitle: 'Akses cepat modul inventaris dan transaksi',
           ),
           const SizedBox(height: 14),
+          _ActionTile(
+            icon: Icons.swap_vert_rounded,
+            color: InventoryPalette.accentEmerald,
+            title: 'Transaksi Stok (Masuk / Keluar)',
+            subtitle: 'Catat barang masuk dan barang keluar',
+            onTap: () => Get.toNamed(Routes.stockTransaction),
+          ),
+          const SizedBox(height: 10),
+          _ActionTile(
+            icon: Icons.history_rounded,
+            color: const Color(0xFF0284C7),
+            title: 'Riwayat Transaksi',
+            subtitle: 'Filter IN/OUT, tanggal, dan cari SKU',
+            onTap: () => Get.toNamed(Routes.transactionHistory),
+          ),
+          const SizedBox(height: 10),
           _ActionTile(
             icon: Icons.list_alt_rounded,
             color: InventoryPalette.accentIndigo,
@@ -1059,9 +1118,9 @@ class _QuickActionsSection extends StatelessWidget {
           const SizedBox(height: 10),
           _ActionTile(
             icon: Icons.sync_rounded,
-            color: InventoryPalette.accentEmerald,
+            color: InventoryPalette.slateMid,
             title: 'Sinkronkan Data',
-            subtitle: 'Muat ulang stok terbaru dari Supabase',
+            subtitle: 'Muat ulang stok & transaksi dari Supabase',
             onTap: onRefresh,
           ),
         ],

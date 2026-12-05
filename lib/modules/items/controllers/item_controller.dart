@@ -39,6 +39,10 @@ class ItemController extends GetxController {
   /// Jumlah total produk aktif (digunakan juga pada Dashboard).
   int get totalProducts => items.length;
 
+  /// Akumulasi total stok seluruh barang aktif (digunakan pada Dashboard).
+  int get totalAvailableStock =>
+      items.fold<int>(0, (sum, item) => sum + item.stock);
+
   /// Jumlah produk dengan kondisi stok menipis (`stock <= minStock`).
   int get lowStockCount => items.where((item) => item.isLowStock).length;
 
@@ -385,7 +389,7 @@ class ItemController extends GetxController {
     required String message,
     bool isError = false,
   }) {
-    if (Get.testMode) return;
+    if (Get.testMode || Get.overlayContext == null) return;
     Get.snackbar(
       title,
       message,

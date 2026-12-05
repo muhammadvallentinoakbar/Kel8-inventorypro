@@ -7,6 +7,9 @@ import '../../modules/items/bindings/item_binding.dart';
 import '../../modules/items/views/item_detail_page.dart';
 import '../../modules/items/views/item_form_page.dart';
 import '../../modules/items/views/item_list_page.dart';
+import '../../modules/transactions/bindings/stock_transaction_binding.dart';
+import '../../modules/transactions/views/stock_transaction_page.dart';
+import '../../modules/transactions/views/transaction_history_page.dart';
 import 'app_routes.dart';
 
 /// Konfigurasi daftar halaman dan routing GetX.
@@ -19,7 +22,7 @@ class AppPages {
     GetPage(
       name: Routes.dashboard,
       page: () => const DashboardPage(),
-      binding: ItemBinding(),
+      binding: StockTransactionBinding(),
     ),
     GetPage(
       name: Routes.items,
@@ -35,6 +38,16 @@ class AppPages {
       name: Routes.itemDetail,
       page: () => const ItemDetailPage(),
       binding: ItemBinding(),
+    ),
+    GetPage(
+      name: Routes.stockTransaction,
+      page: () => const StockTransactionPage(),
+      binding: StockTransactionBinding(),
+    ),
+    GetPage(
+      name: Routes.transactionHistory,
+      page: () => const TransactionHistoryPage(),
+      binding: StockTransactionBinding(),
     ),
   ];
 }

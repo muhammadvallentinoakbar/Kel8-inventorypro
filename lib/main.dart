@@ -5,9 +5,11 @@ import 'app/routes/app_pages.dart';
 import 'app/routes/app_routes.dart';
 import 'data/remote/supabase_service.dart';
 import 'data/repositories/item_repository.dart';
+import 'data/repositories/stock_transaction_repository.dart';
 import 'data/services/image_picker_service.dart';
 import 'modules/auth/controllers/auth_controller.dart';
 import 'modules/items/controllers/item_controller.dart';
+import 'modules/transactions/controllers/stock_transaction_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -31,6 +33,18 @@ Future<void> _initializeDependencies() async {
   }
   if (!Get.isRegistered<ItemController>()) {
     Get.put<ItemController>(ItemController(), permanent: true);
+  }
+  if (!Get.isRegistered<StockTransactionRepository>()) {
+    Get.put<StockTransactionRepository>(
+      StockTransactionRepository(),
+      permanent: true,
+    );
+  }
+  if (!Get.isRegistered<StockTransactionController>()) {
+    Get.put<StockTransactionController>(
+      StockTransactionController(),
+      permanent: true,
+    );
   }
 }
 

@@ -6,4 +6,6 @@ abstract class Routes {
   static const String items = '/items';
   static const String itemForm = '/items/form';
   static const String itemDetail = '/items/detail';
+  static const String stockTransaction = '/transactions';
+  static const String transactionHistory = '/transactions/history';
 }

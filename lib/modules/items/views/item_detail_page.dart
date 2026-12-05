@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../app/routes/app_routes.dart';
 import '../../../data/models/item_model.dart';
+import '../../../data/models/stock_transaction_model.dart';
 import '../../../widgets/item_image_box.dart';
 import '../controllers/item_controller.dart';
 
@@ -191,6 +192,38 @@ class ItemDetailPage extends StatelessWidget {
                         : () => _confirmDelete(context, item),
                     icon: const Icon(Icons.delete_outline),
                     label: const Text('Hapus'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => Get.toNamed(
+                      Routes.stockTransaction,
+                      arguments: {
+                        'initialType': StockTransactionType.inType,
+                        'item': item,
+                      },
+                    ),
+                    icon: const Icon(Icons.arrow_downward_rounded),
+                    label: const Text('Stok Masuk'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => Get.toNamed(
+                      Routes.stockTransaction,
+                      arguments: {
+                        'initialType': StockTransactionType.outType,
+                        'item': item,
+                      },
+                    ),
+                    icon: const Icon(Icons.arrow_upward_rounded),
+                    label: const Text('Stok Keluar'),
                   ),
                 ),
               ],

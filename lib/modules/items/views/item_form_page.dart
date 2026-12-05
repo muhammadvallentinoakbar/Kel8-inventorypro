@@ -329,20 +329,26 @@ class _ItemFormPageState extends State<ItemFormPage> {
                         Expanded(
                           child: TextFormField(
                             controller: _stockController,
+                            readOnly: _isEditMode,
+                            enabled: !_isEditMode,
                             keyboardType: TextInputType.number,
                             textInputAction: TextInputAction.next,
                             decoration: InputDecoration(
                               labelText: _isEditMode
-                                  ? 'Stok Saat Ini *'
+                                  ? 'Stok Saat Ini'
                                   : 'Stok Awal *',
+                              helperText: _isEditMode
+                                  ? 'Ubah via Transaksi Stok'
+                                  : null,
                               prefixIcon: const Icon(Icons.numbers_outlined),
                               border: const OutlineInputBorder(),
                             ),
-                            validator: (value) =>
-                                _controller.validateNonNegativeInt(
-                                  value,
-                                  _isEditMode ? 'Stok' : 'Stok awal',
-                                ),
+                            validator: (value) => _isEditMode
+                                ? null
+                                : _controller.validateNonNegativeInt(
+                                    value,
+                                    'Stok awal',
+                                  ),
                           ),
                         ),
                         const SizedBox(width: 12),
