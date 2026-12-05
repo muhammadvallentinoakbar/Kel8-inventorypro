@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../app/routes/app_routes.dart';
 import '../../../data/models/item_model.dart';
+import '../../../widgets/item_image_box.dart';
 import '../controllers/item_controller.dart';
 
 /// Halaman Detail Barang dengan aksi Edit dan Hapus/Nonaktifkan.
@@ -58,7 +59,6 @@ class ItemDetailPage extends StatelessWidget {
 
     return Obx(() {
       final item = _controller.findById(arg.id) ?? arg;
-      final colorScheme = Theme.of(context).colorScheme;
       final isLow = item.isLowStock;
 
       return Scaffold(
@@ -82,38 +82,14 @@ class ItemDetailPage extends StatelessWidget {
         body: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            if (item.imageUrl != null && item.imageUrl!.trim().isNotEmpty)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: AspectRatio(
-                  aspectRatio: 16 / 9,
-                  child: Image.network(
-                    item.imageUrl!,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => Container(
-                      color: colorScheme.surfaceContainerHighest,
-                      child: Icon(
-                        Icons.broken_image_outlined,
-                        size: 56,
-                        color: colorScheme.outline,
-                      ),
-                    ),
-                  ),
-                ),
-              )
-            else
-              Container(
-                height: 150,
-                decoration: BoxDecoration(
-                  color: colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(
-                  Icons.inventory_2_outlined,
-                  size: 64,
-                  color: colorScheme.primary,
-                ),
-              ),
+            ItemImageBox(
+              imageUrl: item.imageUrl,
+              height: 210,
+              width: double.infinity,
+              borderRadius: 14,
+              placeholderIconSize: 56,
+              emptyLabel: 'Belum ada foto barang',
+            ),
             const SizedBox(height: 20),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,

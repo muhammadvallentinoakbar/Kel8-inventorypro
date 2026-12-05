@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../../app/routes/app_routes.dart';
 import '../../../data/models/item_model.dart';
+import '../../../widgets/item_image_box.dart';
 import '../controllers/item_controller.dart';
 
 /// Halaman Daftar Barang dengan pencarian, filter kategori, dan status stok.
@@ -231,7 +232,13 @@ class _ItemCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _ItemThumbnail(imageUrl: item.imageUrl),
+              ItemImageBox(
+                imageUrl: item.imageUrl,
+                width: 60,
+                height: 60,
+                borderRadius: 10,
+                placeholderIconSize: 26,
+              ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -282,36 +289,6 @@ class _ItemCard extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _ItemThumbnail extends StatelessWidget {
-  const _ItemThumbnail({required this.imageUrl});
-
-  final String? imageUrl;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final hasImage = imageUrl != null && imageUrl!.trim().isNotEmpty;
-
-    return Container(
-      width: 60,
-      height: 60,
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: hasImage
-          ? Image.network(
-              imageUrl!,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) =>
-                  Icon(Icons.broken_image_outlined, color: colorScheme.outline),
-            )
-          : Icon(Icons.inventory_2_outlined, color: colorScheme.primary),
     );
   }
 }

@@ -57,7 +57,7 @@ class ItemModel {
       stock: _parseInt(json['stock']),
       minStock: _parseInt(json['min_stock']),
       rackLocation: json['rack_location']?.toString(),
-      imageUrl: json['image_url']?.toString(),
+      imageUrl: (json['image_url'] ?? json['foto_url'])?.toString(),
       isActive: json['is_active'] as bool? ?? true,
       hasTransactions: json['has_transactions'] as bool? ?? false,
       createdAt: _parseDate(json['created_at']),

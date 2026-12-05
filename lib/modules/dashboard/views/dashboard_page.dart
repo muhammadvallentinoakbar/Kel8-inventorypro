@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../../app/routes/app_routes.dart';
 import '../../../core/theme/inventory_palette.dart';
 import '../../../data/models/item_model.dart';
+import '../../../widgets/item_image_box.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../items/controllers/item_controller.dart';
 
@@ -183,11 +184,26 @@ class _DashboardPageState extends State<DashboardPage> {
                             children: [
                               Expanded(
                                 flex: 6,
-                                child: Obx(
-                                  () => _LowStockSection(
-                                    allItems: _itemController.items.toList(),
-                                    isLoading: _itemController.isLoading.value,
-                                  ),
+                                child: Column(
+                                  children: [
+                                    Obx(
+                                      () => _LowStockSection(
+                                        allItems: _itemController.items
+                                            .toList(),
+                                        isLoading:
+                                            _itemController.isLoading.value,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 20),
+                                    Obx(
+                                      () => _RecentItemsSection(
+                                        allItems: _itemController.items
+                                            .toList(),
+                                        isLoading:
+                                            _itemController.isLoading.value,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                               const SizedBox(width: 20),
@@ -206,6 +222,13 @@ class _DashboardPageState extends State<DashboardPage> {
                           const SizedBox(height: 20),
                           Obx(
                             () => _LowStockSection(
+                              allItems: _itemController.items.toList(),
+                              isLoading: _itemController.isLoading.value,
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                          Obx(
+                            () => _RecentItemsSection(
                               allItems: _itemController.items.toList(),
                               isLoading: _itemController.isLoading.value,
                             ),
@@ -724,19 +747,12 @@ class _LowStockSection extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     child: Row(
                       children: [
-                        Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(
-                            color: InventoryPalette.accentAmber.withValues(
-                              alpha: 0.14,
-                            ),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Icon(
-                            Icons.warning_amber_rounded,
-                            color: Color(0xFFB45309),
-                          ),
+                        ItemImageBox(
+                          imageUrl: item.imageUrl,
+                          width: 44,
+                          height: 44,
+                          borderRadius: 12,
+                          placeholderIconSize: 22,
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -782,6 +798,150 @@ class _LowStockSection extends StatelessWidget {
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                               color: Colors.orange.shade900,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RecentItemsSection extends StatelessWidget {
+  const _RecentItemsSection({
+    required this.allItems,
+    required this.isLoading,
+  });
+
+  final List<ItemModel> allItems;
+  final bool isLoading;
+
+  @override
+  Widget build(BuildContext context) {
+    final recentItems = allItems.take(5).toList();
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: InventoryPalette.cardBorder),
+      ),
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Expanded(
+                child: _SectionHeader(
+                  title: 'Barang Terbaru',
+                  subtitle: 'Daftar barang yang terakhir diperbarui',
+                ),
+              ),
+              TextButton(
+                onPressed: () => Get.toNamed(Routes.items),
+                child: const Text('Lihat Semua'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (isLoading && allItems.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 28),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (recentItems.isEmpty)
+            _EmptyLowStockState(
+              icon: Icons.inventory_2_outlined,
+              title: 'Belum ada barang terbaru',
+              subtitle:
+                  'Tambahkan barang beserta fotonya untuk melihat daftar terbaru di sini.',
+              actionLabel: 'Tambah Barang',
+              onAction: () => Get.toNamed(Routes.itemForm),
+            )
+          else
+            ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: recentItems.length,
+              separatorBuilder: (_, _) => const Divider(height: 16),
+              itemBuilder: (context, index) {
+                final item = recentItems[index];
+                final isLow = item.isLowStock;
+
+                return InkWell(
+                  onTap: () => Get.toNamed(Routes.itemDetail, arguments: item),
+                  borderRadius: BorderRadius.circular(12),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      children: [
+                        ItemImageBox(
+                          imageUrl: item.imageUrl,
+                          width: 48,
+                          height: 48,
+                          borderRadius: 12,
+                          placeholderIconSize: 22,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                item.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: InventoryPalette.slateDark,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'SKU: ${item.sku} • ${item.categoryName ?? 'Tanpa Kategori'}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: InventoryPalette.textMuted,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isLow
+                                ? Colors.orange.shade50
+                                : Colors.green.shade50,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: isLow
+                                  ? Colors.orange.shade200
+                                  : Colors.green.shade200,
+                            ),
+                          ),
+                          child: Text(
+                            '${item.stock} ${item.unit}',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: isLow
+                                  ? Colors.orange.shade900
+                                  : Colors.green.shade900,
                             ),
                           ),
                         ),

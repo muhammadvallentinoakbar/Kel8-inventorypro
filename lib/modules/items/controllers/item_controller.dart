@@ -2,25 +2,36 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../data/models/category_model.dart';
 import '../../../data/models/item_model.dart';
 import '../../../data/remote/supabase_service.dart';
 import '../../../data/repositories/item_repository.dart';
+import '../../../data/services/image_picker_service.dart';
 
-/// Controller GetX untuk mengelola daftar barang, filter, CRUD, dan ringkasan stok.
+/// Controller GetX untuk mengelola daftar barang, filter, foto, CRUD, dan ringkasan stok.
 class ItemController extends GetxController {
-  ItemController({ItemRepository? repository})
-    : _repository = repository ?? Get.find<ItemRepository>();
+  ItemController({
+    ItemRepository? repository,
+    ImagePickerService? imagePickerService,
+  }) : _repository = repository ?? Get.find<ItemRepository>(),
+       _imagePickerService =
+           imagePickerService ??
+           (Get.isRegistered<ImagePickerService>()
+               ? Get.find<ImagePickerService>()
+               : ImagePickerService());
 
   final ItemRepository _repository;
+  final ImagePickerService _imagePickerService;
 
   final RxList<ItemModel> items = <ItemModel>[].obs;
   final RxList<CategoryModel> categories = <CategoryModel>[].obs;
 
   final RxBool isLoading = false.obs;
   final RxBool isSubmitting = false.obs;
+  final RxBool isUploadingPhoto = false.obs;
   final RxString searchQuery = ''.obs;
   final RxnString selectedCategoryId = RxnString();
   final RxnString errorMessage = RxnString();
@@ -100,6 +111,60 @@ class ItemController extends GetxController {
     return null;
   }
 
+  /// Mengambil dan memvalidasi foto dari kamera atau galeri.
+  /// Mengembalikan `null` jika pengguna membatalkan atau validasi gagal.
+  Future<PickedImageResult?> pickItemPhoto(ImageSource source) async {
+    try {
+      return await _imagePickerService.pickAndValidateImage(source);
+    } on ImageSelectionException catch (e) {
+      _showMessage(
+        title: 'Foto Tidak Valid',
+        message: e.message,
+        isError: true,
+      );
+      return null;
+    } catch (e) {
+      _showMessage(
+        title: 'Gagal Memilih Foto',
+        message: _mapError(e),
+        isError: true,
+      );
+      return null;
+    }
+  }
+
+  /// Mengunggah foto barang ke Supabase Storage dan memvalidasi URL hasilnya.
+  Future<String> uploadItemPhoto({
+    required Uint8List bytes,
+    required String fileName,
+    String? mimeType,
+  }) async {
+    isUploadingPhoto.value = true;
+    try {
+      final uploadedUrl = await _repository.uploadItemImage(
+        bytes: bytes,
+        fileName: fileName,
+        contentType: mimeType,
+      );
+      if (!ItemRepository.isValidImageUrl(uploadedUrl)) {
+        throw const StorageException('URL foto yang dihasilkan tidak valid.');
+      }
+      return uploadedUrl;
+    } finally {
+      isUploadingPhoto.value = false;
+    }
+  }
+
+  /// Menghapus foto lama di Supabase Storage secara aman (best-effort).
+  Future<void> deleteStoredPhotoSafely(String? imageUrl) async {
+    if (imageUrl == null || imageUrl.trim().isEmpty) return;
+    try {
+      await _repository.deleteItemImage(imageUrl);
+    } catch (e) {
+      debugPrint('[ItemController] Gagal menghapus foto lama: $e');
+    }
+  }
+
   /// Menambahkan kategori baru ke Supabase dan memperbarui daftar kategori.
   Future<CategoryModel?> createCategory(String name) async {
     final trimmed = name.trim();
@@ -130,6 +195,9 @@ class ItemController extends GetxController {
   }
 
   /// Menyimpan barang baru atau memperbarui barang yang sudah ada ke Supabase.
+  ///
+  /// Jika ada foto baru, foto diunggah terlebih dahulu sebelum menyimpan record
+  /// dan sebelum menghapus foto lama agar data tetap aman jika upload gagal.
   Future<ItemModel?> saveItem({
     ItemModel? editingItem,
     required String name,
@@ -141,18 +209,27 @@ class ItemController extends GetxController {
     String? rackLocation,
     Uint8List? imageBytes,
     String? imageFileName,
+    String? imageMimeType,
     bool removeExistingImage = false,
   }) async {
     if (isSubmitting.value) return null;
     isSubmitting.value = true;
 
-    try {
-      String? imageUrl = removeExistingImage ? null : editingItem?.imageUrl;
+    final previousImageUrl = editingItem?.imageUrl;
 
-      if (imageBytes != null && imageFileName != null) {
-        imageUrl = await _repository.uploadItemImage(
+    try {
+      String? resolvedImageUrl = removeExistingImage
+          ? null
+          : (ItemRepository.isValidImageUrl(previousImageUrl)
+                ? previousImageUrl!.trim()
+                : null);
+
+      final hasNewPhoto = imageBytes != null && imageFileName != null;
+      if (hasNewPhoto) {
+        resolvedImageUrl = await uploadItemPhoto(
           bytes: imageBytes,
           fileName: imageFileName,
+          mimeType: imageMimeType,
         );
       }
 
@@ -168,7 +245,7 @@ class ItemController extends GetxController {
         stock: stock,
         minStock: minStock,
         rackLocation: rackLocation?.trim(),
-        imageUrl: imageUrl,
+        imageUrl: resolvedImageUrl,
         isActive: editingItem?.isActive ?? true,
         hasTransactions: editingItem?.hasTransactions ?? false,
       );
@@ -179,7 +256,9 @@ class ItemController extends GetxController {
         items.insert(0, saved);
         _showMessage(
           title: 'Berhasil',
-          message: 'Barang "${saved.name}" berhasil ditambahkan.',
+          message: hasNewPhoto
+              ? 'Barang "${saved.name}" dan fotonya berhasil disimpan.'
+              : 'Barang "${saved.name}" berhasil ditambahkan.',
         );
       } else {
         saved = await _repository.updateItem(payload);
@@ -189,6 +268,14 @@ class ItemController extends GetxController {
         } else {
           items.insert(0, saved);
         }
+
+        // Hapus foto lama hanya setelah foto pengganti/penghapusan tersimpan di DB.
+        if ((hasNewPhoto || removeExistingImage) &&
+            previousImageUrl != null &&
+            previousImageUrl != resolvedImageUrl) {
+          await deleteStoredPhotoSafely(previousImageUrl);
+        }
+
         _showMessage(
           title: 'Berhasil',
           message: 'Perubahan pada "${saved.name}" berhasil disimpan.',
@@ -196,6 +283,13 @@ class ItemController extends GetxController {
       }
 
       return saved;
+    } on StorageException catch (e) {
+      _showMessage(
+        title: 'Gagal Mengunggah Foto',
+        message: _mapError(e),
+        isError: true,
+      );
+      return null;
     } catch (e) {
       _showMessage(
         title: editingItem == null
@@ -206,6 +300,7 @@ class ItemController extends GetxController {
       );
       return null;
     } finally {
+      isUploadingPhoto.value = false;
       isSubmitting.value = false;
     }
   }
@@ -280,7 +375,7 @@ class ItemController extends GetxController {
       return error.message;
     }
     if (error is StorageException) {
-      return 'Gagal mengunggah foto ke Supabase Storage (${error.message}). Pastikan bucket "item-images" sudah dibuat.';
+      return 'Gagal mengunggah foto ke Supabase Storage (${error.message}). Pastikan bucket "${ItemRepository.imageBucket}" dan policy RLS Storage sudah dibuat.';
     }
     return error.toString();
   }

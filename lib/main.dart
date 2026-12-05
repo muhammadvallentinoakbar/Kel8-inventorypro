@@ -5,6 +5,7 @@ import 'app/routes/app_pages.dart';
 import 'app/routes/app_routes.dart';
 import 'data/remote/supabase_service.dart';
 import 'data/repositories/item_repository.dart';
+import 'data/services/image_picker_service.dart';
 import 'modules/auth/controllers/auth_controller.dart';
 import 'modules/items/controllers/item_controller.dart';
 
@@ -21,6 +22,9 @@ Future<void> _initializeDependencies() async {
   }
   if (!Get.isRegistered<AuthController>()) {
     Get.put<AuthController>(AuthController(), permanent: true);
+  }
+  if (!Get.isRegistered<ImagePickerService>()) {
+    Get.put<ImagePickerService>(ImagePickerService(), permanent: true);
   }
   if (!Get.isRegistered<ItemRepository>()) {
     Get.put<ItemRepository>(ItemRepository(), permanent: true);

@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../data/models/item_model.dart';
+import '../../../widgets/item_image_box.dart';
 import '../controllers/item_controller.dart';
 
 /// Halaman Form Tambah dan Edit Barang.
@@ -17,7 +18,6 @@ class ItemFormPage extends StatefulWidget {
 
 class _ItemFormPageState extends State<ItemFormPage> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-  final ImagePicker _imagePicker = ImagePicker();
 
   late final TextEditingController _nameController;
   late final TextEditingController _skuController;
@@ -30,6 +30,7 @@ class _ItemFormPageState extends State<ItemFormPage> {
   String? _selectedCategoryId;
   Uint8List? _pickedImageBytes;
   String? _pickedImageName;
+  String? _pickedImageMimeType;
   bool _removeExistingImage = false;
 
   ItemController get _controller => Get.find<ItemController>();
@@ -76,28 +77,57 @@ class _ItemFormPageState extends State<ItemFormPage> {
   }
 
   Future<void> _pickImage(ImageSource source) async {
-    try {
-      final picked = await _imagePicker.pickImage(
-        source: source,
-        imageQuality: 80,
-        maxWidth: 1200,
-      );
-      if (picked == null) return;
+    final result = await _controller.pickItemPhoto(source);
+    if (result == null || !mounted) return;
 
-      final bytes = await picked.readAsBytes();
-      setState(() {
-        _pickedImageBytes = bytes;
-        _pickedImageName = picked.name;
-        _removeExistingImage = false;
-      });
-    } catch (e) {
-      Get.snackbar(
-        'Gagal Memilih Foto',
-        'Tidak dapat mengakses ${source == ImageSource.camera ? 'kamera' : 'galeri'}: $e',
-        snackPosition: SnackPosition.BOTTOM,
-        margin: const EdgeInsets.all(16),
-      );
-    }
+    setState(() {
+      _pickedImageBytes = result.bytes;
+      _pickedImageName = result.fileName;
+      _pickedImageMimeType = result.mimeType;
+      _removeExistingImage = false;
+    });
+  }
+
+  Future<void> _showPhotoSourceSheet() async {
+    await Get.bottomSheet<void>(
+      SafeArea(
+        child: Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const ListTile(
+                title: Text(
+                  'Pilih Sumber Foto',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                subtitle: Text('Format JPG, PNG, atau WEBP (maks. 5 MB)'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.camera_alt_outlined),
+                title: const Text('Ambil dari Kamera'),
+                onTap: () {
+                  Get.back();
+                  _pickImage(ImageSource.camera);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined),
+                title: const Text('Pilih dari Galeri'),
+                onTap: () {
+                  Get.back();
+                  _pickImage(ImageSource.gallery);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _showAddCategoryDialog() async {
@@ -165,6 +195,7 @@ class _ItemFormPageState extends State<ItemFormPage> {
       rackLocation: _rackController.text,
       imageBytes: _pickedImageBytes,
       imageFileName: _pickedImageName,
+      imageMimeType: _pickedImageMimeType,
       removeExistingImage: _removeExistingImage,
     );
 
@@ -343,15 +374,15 @@ class _ItemFormPageState extends State<ItemFormPage> {
                       ),
                     ),
                     const SizedBox(height: 24),
-                    Obx(
-                      () => FilledButton.icon(
-                        onPressed: _controller.isSubmitting.value
-                            ? null
-                            : _submit,
+                    Obx(() {
+                      final isBusy = _controller.isSubmitting.value;
+                      final isUploading = _controller.isUploadingPhoto.value;
+                      return FilledButton.icon(
+                        onPressed: isBusy ? null : _submit,
                         style: FilledButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 16),
                         ),
-                        icon: _controller.isSubmitting.value
+                        icon: isBusy
                             ? const SizedBox(
                                 width: 18,
                                 height: 18,
@@ -361,10 +392,16 @@ class _ItemFormPageState extends State<ItemFormPage> {
                               )
                             : const Icon(Icons.save_outlined),
                         label: Text(
-                          _isEditMode ? 'Simpan Perubahan' : 'Simpan Barang',
+                          isUploading
+                              ? 'Mengunggah Foto...'
+                              : isBusy
+                              ? 'Menyimpan...'
+                              : _isEditMode
+                              ? 'Simpan Perubahan'
+                              : 'Simpan Barang',
                         ),
-                      ),
-                    ),
+                      );
+                    }),
                   ],
                 ),
               ),
@@ -380,85 +417,107 @@ class _ItemFormPageState extends State<ItemFormPage> {
     required bool hasExistingImage,
     required String? existingUrl,
   }) {
+    final hasAnyPhoto = _pickedImageBytes != null || hasExistingImage;
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'Foto Barang',
-              style: Theme.of(
-                context,
-              ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 12),
-            Container(
-              height: 160,
-              decoration: BoxDecoration(
-                color: colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: _pickedImageBytes != null
-                  ? Image.memory(_pickedImageBytes!, fit: BoxFit.cover)
-                  : hasExistingImage
-                  ? Image.network(
-                      existingUrl!,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => Center(
-                        child: Icon(
-                          Icons.broken_image_outlined,
-                          size: 48,
-                          color: colorScheme.outline,
-                        ),
-                      ),
-                    )
-                  : Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.image_outlined,
-                          size: 44,
-                          color: colorScheme.outline,
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Belum ada foto',
-                          style: TextStyle(color: colorScheme.onSurfaceVariant),
-                        ),
-                      ],
-                    ),
-            ),
-            const SizedBox(height: 12),
             Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
               spacing: 8,
-              runSpacing: 8,
+              runSpacing: 4,
               children: [
-                OutlinedButton.icon(
-                  onPressed: () => _pickImage(ImageSource.camera),
-                  icon: const Icon(Icons.camera_alt_outlined),
-                  label: const Text('Kamera'),
+                Text(
+                  'Foto Barang',
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
                 ),
-                OutlinedButton.icon(
-                  onPressed: () => _pickImage(ImageSource.gallery),
-                  icon: const Icon(Icons.photo_library_outlined),
-                  label: const Text('Galeri'),
-                ),
-                if (_pickedImageBytes != null || hasExistingImage)
-                  TextButton.icon(
-                    onPressed: () {
-                      setState(() {
-                        _pickedImageBytes = null;
-                        _pickedImageName = null;
-                        _removeExistingImage = true;
-                      });
-                    },
-                    icon: const Icon(Icons.delete_outline),
-                    label: const Text('Hapus Foto'),
+                Text(
+                  'JPG, PNG, WEBP • Maks. 5 MB',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
                   ),
+                ),
               ],
             ),
+            const SizedBox(height: 12),
+            ItemImageBox(
+              memoryBytes: _pickedImageBytes,
+              imageUrl: hasExistingImage ? existingUrl : null,
+              height: 180,
+              width: double.infinity,
+              borderRadius: 12,
+              placeholderIconSize: 44,
+              emptyLabel: 'Belum ada foto',
+            ),
+            const SizedBox(height: 12),
+            Obx(() {
+              final isBusy = _controller.isSubmitting.value;
+              return Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (!hasAnyPhoto) ...[
+                    OutlinedButton.icon(
+                      onPressed: isBusy
+                          ? null
+                          : () => _pickImage(ImageSource.camera),
+                      icon: const Icon(Icons.camera_alt_outlined),
+                      label: const Text('Kamera'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: isBusy
+                          ? null
+                          : () => _pickImage(ImageSource.gallery),
+                      icon: const Icon(Icons.photo_library_outlined),
+                      label: const Text('Galeri'),
+                    ),
+                  ] else ...[
+                    OutlinedButton.icon(
+                      onPressed: isBusy ? null : _showPhotoSourceSheet,
+                      icon: const Icon(Icons.swap_horiz_rounded),
+                      label: const Text('Ganti Foto'),
+                    ),
+                    if (_pickedImageBytes != null &&
+                        _isEditMode &&
+                        !_removeExistingImage &&
+                        (existingUrl?.trim().isNotEmpty ?? false))
+                      TextButton.icon(
+                        onPressed: isBusy
+                            ? null
+                            : () {
+                                setState(() {
+                                  _pickedImageBytes = null;
+                                  _pickedImageName = null;
+                                  _pickedImageMimeType = null;
+                                });
+                              },
+                        icon: const Icon(Icons.undo_rounded),
+                        label: const Text('Batalkan Pilihan'),
+                      ),
+                    TextButton.icon(
+                      onPressed: isBusy
+                          ? null
+                          : () {
+                              setState(() {
+                                _pickedImageBytes = null;
+                                _pickedImageName = null;
+                                _pickedImageMimeType = null;
+                                _removeExistingImage = true;
+                              });
+                            },
+                      icon: const Icon(Icons.delete_outline),
+                      label: const Text('Hapus Foto'),
+                    ),
+                  ],
+                ],
+              );
+            }),
           ],
         ),
       ),

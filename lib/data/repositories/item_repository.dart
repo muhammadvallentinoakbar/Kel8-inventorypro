@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -15,7 +16,17 @@ class ItemRepository {
 
   static const String _itemsTable = 'items';
   static const String _categoriesTable = 'categories';
-  static const String _imageBucket = 'item-images';
+  static const String imageBucket = 'item-images';
+  static final Random _random = Random();
+
+  /// Memvalidasi bahwa URL foto memiliki skema http/https dan host yang valid.
+  static bool isValidImageUrl(String? url) {
+    if (url == null || url.trim().isEmpty) return false;
+    final uri = Uri.tryParse(url.trim());
+    return uri != null &&
+        (uri.scheme == 'http' || uri.scheme == 'https') &&
+        uri.host.isNotEmpty;
+  }
 
   SupabaseClient get _client => _supabaseService.client;
 
@@ -78,38 +89,97 @@ class ItemRepository {
     return CategoryModel.fromJson(response);
   }
 
-  /// Mengunggah foto barang ke Supabase Storage dan mengembalikan public URL.
+  /// Mengunggah foto barang ke Supabase Storage pada folder `user_id`
+  /// dengan nama file unik dan mengembalikan public URL yang valid.
   Future<String> uploadItemImage({
     required Uint8List bytes,
     required String fileName,
+    String? contentType,
   }) async {
     final userId = _requireUserId;
     final sanitizedName = fileName.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
-    final storagePath =
-        '$userId/${DateTime.now().millisecondsSinceEpoch}_$sanitizedName';
+    final uniqueSuffix =
+        '${DateTime.now().microsecondsSinceEpoch}_${_random.nextInt(999999)}';
+    final storagePath = '$userId/${uniqueSuffix}_$sanitizedName';
 
     final extension = sanitizedName.split('.').last.toLowerCase();
-    final contentType = switch (extension) {
-      'png' => 'image/png',
-      'webp' => 'image/webp',
-      _ => 'image/jpeg',
-    };
+    final resolvedContentType =
+        contentType ??
+        switch (extension) {
+          'png' => 'image/png',
+          'webp' => 'image/webp',
+          _ => 'image/jpeg',
+        };
 
     await _client.storage
-        .from(_imageBucket)
+        .from(imageBucket)
         .uploadBinary(
           storagePath,
           bytes,
-          fileOptions: FileOptions(contentType: contentType, upsert: true),
+          fileOptions: FileOptions(
+            contentType: resolvedContentType,
+            upsert: false,
+          ),
         );
 
-    return _client.storage.from(_imageBucket).getPublicUrl(storagePath);
+    final publicUrl = _client.storage
+        .from(imageBucket)
+        .getPublicUrl(storagePath);
+
+    if (!isValidImageUrl(publicUrl)) {
+      throw const StorageException(
+        'URL foto dari Supabase Storage tidak valid.',
+      );
+    }
+
+    return publicUrl;
+  }
+
+  /// Menghapus foto barang milik pengguna dari Supabase Storage berdasarkan [imageUrl].
+  Future<void> deleteItemImage(String imageUrl) async {
+    final userId = _requireUserId;
+    final storagePath = extractStoragePath(imageUrl);
+    if (storagePath == null || !storagePath.startsWith('$userId/')) {
+      return;
+    }
+
+    await _client.storage.from(imageBucket).remove([storagePath]);
+  }
+
+  /// Mengekstrak path objek di dalam bucket [imageBucket] dari public/signed URL.
+  static String? extractStoragePath(String imageUrl) {
+    final trimmed = imageUrl.trim();
+    if (trimmed.isEmpty) return null;
+
+    final markers = [
+      '/storage/v1/object/public/$imageBucket/',
+      '/storage/v1/object/sign/$imageBucket/',
+      '/storage/v1/object/authenticated/$imageBucket/',
+    ];
+
+    for (final marker in markers) {
+      final idx = trimmed.indexOf(marker);
+      if (idx != -1) {
+        var relative = trimmed.substring(idx + marker.length);
+        final queryIndex = relative.indexOf('?');
+        if (queryIndex != -1) {
+          relative = relative.substring(0, queryIndex);
+        }
+        relative = Uri.decodeFull(relative);
+        return relative.isEmpty ? null : relative;
+      }
+    }
+
+    return null;
   }
 
   /// Menambahkan barang baru ke tabel `items` Supabase.
   Future<ItemModel> createItem(ItemModel item) async {
     final userId = _requireUserId;
     final payload = item.copyWith(userId: userId, isActive: true).toPayload();
+    payload['image_url'] = isValidImageUrl(item.imageUrl)
+        ? item.imageUrl!.trim()
+        : null;
 
     final response = await _client
         .from(_itemsTable)
@@ -124,6 +194,9 @@ class ItemRepository {
   Future<ItemModel> updateItem(ItemModel item) async {
     final userId = _requireUserId;
     final payload = item.copyWith(userId: userId).toPayload();
+    payload['image_url'] = isValidImageUrl(item.imageUrl)
+        ? item.imageUrl!.trim()
+        : null;
 
     final response = await _client
         .from(_itemsTable)
@@ -175,6 +248,14 @@ class ItemRepository {
         .delete()
         .eq('id', item.id)
         .eq('user_id', userId);
+
+    if (item.imageUrl != null && item.imageUrl!.trim().isNotEmpty) {
+      try {
+        await deleteItemImage(item.imageUrl!);
+      } catch (_) {
+        // Penghapusan file storage bersifat best-effort setelah record terhapus.
+      }
+    }
     return true;
   }
 }
