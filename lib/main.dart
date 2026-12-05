@@ -4,15 +4,21 @@ import 'package:intl/date_symbol_data_local.dart';
 
 import 'app/routes/app_pages.dart';
 import 'app/routes/app_routes.dart';
+import 'data/local/local_inventory_store.dart';
+import 'data/local/local_store_factory.dart';
 import 'data/remote/supabase_service.dart';
 import 'data/repositories/item_repository.dart';
 import 'data/repositories/notification_repository.dart';
 import 'data/repositories/stock_transaction_repository.dart';
+import 'data/repositories/sync_repository.dart';
+import 'data/services/connectivity_service.dart';
 import 'data/services/image_picker_service.dart';
+import 'data/services/local_image_storage.dart';
 import 'data/services/notification_service.dart';
 import 'modules/auth/controllers/auth_controller.dart';
 import 'modules/items/controllers/item_controller.dart';
 import 'modules/notifications/controllers/notification_controller.dart';
+import 'modules/sync/controllers/sync_controller.dart';
 import 'modules/transactions/controllers/stock_transaction_controller.dart';
 
 Future<void> main() async {
@@ -27,6 +33,23 @@ Future<void> _initializeDependencies() async {
   if (!Get.isRegistered<SupabaseService>()) {
     Get.put<SupabaseService>(SupabaseService(), permanent: true);
   }
+
+  final localStore = createDefaultLocalInventoryStore();
+  await localStore.initialize();
+  if (!Get.isRegistered<LocalInventoryStore>()) {
+    Get.put<LocalInventoryStore>(localStore, permanent: true);
+  }
+  if (!Get.isRegistered<LocalImageStorage>()) {
+    Get.put<LocalImageStorage>(const LocalImageStorage(), permanent: true);
+  }
+  if (!Get.isRegistered<ConnectivityService>()) {
+    final connectivityService = Get.put<ConnectivityService>(
+      ConnectivityService(),
+      permanent: true,
+    );
+    await connectivityService.initialize();
+  }
+
   if (!Get.isRegistered<AuthController>()) {
     Get.put<AuthController>(AuthController(), permanent: true);
   }
@@ -34,7 +57,13 @@ Future<void> _initializeDependencies() async {
     Get.put<ImagePickerService>(ImagePickerService(), permanent: true);
   }
   if (!Get.isRegistered<ItemRepository>()) {
-    Get.put<ItemRepository>(ItemRepository(), permanent: true);
+    Get.put<ItemRepository>(
+      ItemRepository(
+        localStore: localStore,
+        localImageStorage: Get.find<LocalImageStorage>(),
+      ),
+      permanent: true,
+    );
   }
   if (!Get.isRegistered<NotificationRepository>()) {
     Get.put<NotificationRepository>(NotificationRepository(), permanent: true);
@@ -54,7 +83,7 @@ Future<void> _initializeDependencies() async {
   }
   if (!Get.isRegistered<StockTransactionRepository>()) {
     Get.put<StockTransactionRepository>(
-      StockTransactionRepository(),
+      StockTransactionRepository(localStore: localStore),
       permanent: true,
     );
   }
@@ -63,6 +92,20 @@ Future<void> _initializeDependencies() async {
       StockTransactionController(),
       permanent: true,
     );
+  }
+  if (!Get.isRegistered<SyncRepository>()) {
+    Get.put<SyncRepository>(
+      SyncRepository(
+        localStore: localStore,
+        itemRepository: Get.find<ItemRepository>(),
+        transactionRepository: Get.find<StockTransactionRepository>(),
+        localImageStorage: Get.find<LocalImageStorage>(),
+      ),
+      permanent: true,
+    );
+  }
+  if (!Get.isRegistered<SyncController>()) {
+    Get.put<SyncController>(SyncController(), permanent: true);
   }
 }
 

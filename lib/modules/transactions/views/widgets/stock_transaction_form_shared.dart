@@ -26,6 +26,7 @@ class SelectedItemSummaryCard extends StatelessWidget {
         children: [
           ItemImageBox(
             imageUrl: item.imageUrl,
+            localImagePath: item.localImagePath,
             width: 56,
             height: 56,
             borderRadius: 12,

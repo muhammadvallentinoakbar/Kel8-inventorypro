@@ -2,22 +2,40 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:uuid/uuid.dart';
 
+import '../local/local_inventory_store.dart';
+import '../local/local_store_factory.dart';
 import '../models/category_model.dart';
 import '../models/item_model.dart';
 import '../remote/supabase_service.dart';
+import '../services/local_image_storage.dart';
 
-/// Repository untuk operasi CRUD barang, kategori, dan upload foto ke Supabase.
+/// Repository offline-first untuk CRUD barang, kategori, dan upload foto.
+///
+/// Seluruh perubahan ditulis terlebih dahulu ke penyimpanan lokal (SQLite)
+/// dengan status `synced = 0`, kemudian disinkronkan ke Supabase saat online.
 class ItemRepository {
-  ItemRepository({SupabaseService? supabaseService})
-    : _supabaseService = supabaseService ?? SupabaseService.to;
+  ItemRepository({
+    SupabaseService? supabaseService,
+    LocalInventoryStore? localStore,
+    LocalImageStorage? localImageStorage,
+  }) : _supabaseService = supabaseService ?? SupabaseService.to,
+       _localStore = localStore ?? createDefaultLocalInventoryStore(),
+       _localImageStorage = localImageStorage ?? const LocalImageStorage();
 
   final SupabaseService _supabaseService;
+  final LocalInventoryStore _localStore;
+  final LocalImageStorage _localImageStorage;
 
   static const String _itemsTable = 'items';
   static const String _categoriesTable = 'categories';
   static const String imageBucket = 'item-images';
   static final Random _random = Random();
+  static const Uuid _uuid = Uuid();
+
+  LocalInventoryStore get localStore => _localStore;
+  LocalImageStorage get localImageStorage => _localImageStorage;
 
   /// Memvalidasi bahwa URL foto memiliki skema http/https dan host yang valid.
   static bool isValidImageUrl(String? url) {
@@ -38,23 +56,233 @@ class ItemRepository {
     return userId;
   }
 
-  /// Mengambil seluruh barang aktif milik pengguna yang sedang login.
-  Future<List<ItemModel>> fetchItems() async {
+  /// Mengambil seluruh barang aktif dari penyimpanan lokal SQLite.
+  Future<List<ItemModel>> fetchItems({String? userId}) async {
+    final resolvedUserId = userId ?? _requireUserId;
+    return _localStore.getItems(resolvedUserId, activeOnly: true);
+  }
+
+  /// Mengambil daftar kategori dari penyimpanan lokal SQLite.
+  Future<List<CategoryModel>> fetchCategories({String? userId}) async {
+    final resolvedUserId = userId ?? _requireUserId;
+    return _localStore.getCategories(resolvedUserId);
+  }
+
+  /// Membuat kategori baru ke SQLite lokal (`synced = 0`).
+  Future<CategoryModel> createCategory({
+    required String name,
+    String? description,
+    String? userId,
+  }) async {
+    final resolvedUserId = userId ?? _requireUserId;
+    final trimmedName = name.trim();
+    final existing = await _localStore.getCategoryByName(
+      resolvedUserId,
+      trimmedName,
+    );
+    if (existing != null) {
+      throw StateError('Kategori "$trimmedName" sudah ada.');
+    }
+
+    final now = DateTime.now().toUtc();
+    final model = CategoryModel(
+      id: _uuid.v4(),
+      userId: resolvedUserId,
+      name: trimmedName,
+      description: description?.trim(),
+      createdAt: now,
+      updatedAt: now,
+      synced: false,
+      isDeleted: false,
+    );
+
+    await _localStore.upsertCategory(model);
+    return model;
+  }
+
+  /// Menyimpan barang baru atau pembaruan barang ke SQLite lokal (`synced = 0`),
+  /// termasuk menyimpan foto secara lokal agar aman saat offline maupun gagal upload.
+  Future<ItemModel> saveItemLocal({
+    ItemModel? editingItem,
+    required String name,
+    required String sku,
+    String? categoryId,
+    String? categoryName,
+    required String unit,
+    required int stock,
+    required int minStock,
+    String? rackLocation,
+    Uint8List? imageBytes,
+    String? imageFileName,
+    bool removeExistingImage = false,
+    String? userId,
+  }) async {
+    final resolvedUserId = userId ?? _requireUserId;
+    final trimmedSku = sku.trim();
+
+    final duplicate = await _localStore.getItemBySku(resolvedUserId, trimmedSku);
+    if (duplicate != null && duplicate.id != editingItem?.id) {
+      throw StateError('SKU "$trimmedSku" sudah digunakan oleh barang lain.');
+    }
+
+    final now = DateTime.now().toUtc();
+    String? localImagePath = editingItem?.localImagePath;
+    String? imageUrl = editingItem?.imageUrl;
+    bool pendingImageDelete = editingItem?.pendingImageDelete ?? false;
+
+    if (imageBytes != null && imageFileName != null) {
+      final previousTempPath = localImagePath;
+      localImagePath = await _localImageStorage.saveImageBytes(
+        bytes: imageBytes,
+        fileName: imageFileName,
+      );
+      if (previousTempPath != null &&
+          previousTempPath.isNotEmpty &&
+          previousTempPath != localImagePath) {
+        await _localImageStorage.deleteImage(previousTempPath);
+      }
+      pendingImageDelete = false;
+    } else if (removeExistingImage) {
+      if (localImagePath != null && localImagePath.isNotEmpty) {
+        await _localImageStorage.deleteImage(localImagePath);
+      }
+      localImagePath = null;
+      if (isValidImageUrl(imageUrl)) {
+        pendingImageDelete = true;
+      }
+      imageUrl = null;
+    }
+
+    String? resolvedCategoryName = categoryName;
+    if ((resolvedCategoryName == null || resolvedCategoryName.isEmpty) &&
+        categoryId != null &&
+        categoryId.isNotEmpty) {
+      final cat = await _localStore.getCategoryById(categoryId);
+      resolvedCategoryName = cat?.name;
+    }
+
+    final hasTx = editingItem == null
+        ? false
+        : (editingItem.hasTransactions ||
+              await _localStore.hasTransactionsForItem(editingItem.id));
+
+    final model = ItemModel(
+      id: editingItem?.id ?? _uuid.v4(),
+      userId: resolvedUserId,
+      categoryId: (categoryId == null || categoryId.isEmpty)
+          ? null
+          : categoryId,
+      categoryName: resolvedCategoryName,
+      name: name.trim(),
+      sku: trimmedSku,
+      unit: unit.trim(),
+      stock: editingItem != null ? editingItem.stock : stock,
+      minStock: minStock,
+      rackLocation: rackLocation?.trim(),
+      imageUrl: imageUrl,
+      localImagePath: localImagePath,
+      pendingImageDelete: pendingImageDelete,
+      isActive: editingItem?.isActive ?? true,
+      hasTransactions: hasTx,
+      isDeleted: false,
+      synced: false,
+      syncError: null,
+      createdAt: editingItem?.createdAt ?? now,
+      updatedAt: now,
+    );
+
+    await _localStore.upsertItem(model);
+    return (await _localStore.getItemById(model.id)) ?? model;
+  }
+
+  /// Menghapus atau menonaktifkan barang secara lokal (`synced = 0`).
+  ///
+  /// Mengembalikan `true` jika ditandai hapus permanen, `false` jika dinonaktifkan (soft delete).
+  Future<bool> deleteOrDeactivateItemLocal(ItemModel item) async {
+    final hasHistory =
+        item.hasTransactions ||
+        await _localStore.hasTransactionsForItem(item.id);
+    final now = DateTime.now().toUtc();
+
+    if (hasHistory) {
+      await _localStore.upsertItem(
+        item.copyWith(
+          isActive: false,
+          hasTransactions: true,
+          synced: false,
+          updatedAt: now,
+          clearSyncError: true,
+        ),
+      );
+      return false;
+    }
+
+    await _localStore.upsertItem(
+      item.copyWith(
+        isActive: false,
+        isDeleted: true,
+        synced: false,
+        updatedAt: now,
+        clearSyncError: true,
+      ),
+    );
+    return true;
+  }
+
+  // ===========================================================================
+  // Operasi Remote Supabase (digunakan oleh SyncRepository)
+  // ===========================================================================
+
+  /// Mengambil seluruh barang aktif dari Supabase untuk pengguna aktif.
+  Future<List<ItemModel>> fetchRemoteItems({bool activeOnly = true}) async {
+    final userId = _requireUserId;
+    var query = _client
+        .from(_itemsTable)
+        .select('*, categories(name)')
+        .eq('user_id', userId);
+    if (activeOnly) {
+      query = query.eq('is_active', true);
+    }
+    final response = await query.order('updated_at', ascending: false);
+
+    return (response as List<dynamic>)
+        .map(
+          (row) => ItemModel.fromJson(
+            row as Map<String, dynamic>,
+          ).copyWith(synced: true),
+        )
+        .toList();
+  }
+
+  /// Mengambil satu item dari Supabase berdasarkan [itemId], atau `null` jika tidak ada.
+  Future<ItemModel?> fetchRemoteItemById(String itemId) async {
+    final userId = _requireUserId;
+    final response = await _client
+        .from(_itemsTable)
+        .select('*, categories(name)')
+        .eq('id', itemId)
+        .eq('user_id', userId)
+        .maybeSingle();
+    if (response == null) return null;
+    return ItemModel.fromJson(response).copyWith(synced: true);
+  }
+
+  /// Mencari barang aktif dengan SKU sama di Supabase (untuk deteksi konflik SKU).
+  Future<ItemModel?> fetchRemoteItemBySku(String sku) async {
     final userId = _requireUserId;
     final response = await _client
         .from(_itemsTable)
         .select('*, categories(name)')
         .eq('user_id', userId)
         .eq('is_active', true)
-        .order('updated_at', ascending: false);
-
-    return (response as List<dynamic>)
-        .map((row) => ItemModel.fromJson(row as Map<String, dynamic>))
-        .toList();
+        .ilike('sku', sku.trim())
+        .maybeSingle();
+    if (response == null) return null;
+    return ItemModel.fromJson(response).copyWith(synced: true);
   }
 
-  /// Mengambil daftar kategori milik pengguna yang sedang login.
-  Future<List<CategoryModel>> fetchCategories() async {
+  /// Mengambil daftar kategori dari Supabase.
+  Future<List<CategoryModel>> fetchRemoteCategories() async {
     final userId = _requireUserId;
     final response = await _client
         .from(_categoriesTable)
@@ -63,30 +291,65 @@ class ItemRepository {
         .order('name', ascending: true);
 
     return (response as List<dynamic>)
-        .map((row) => CategoryModel.fromJson(row as Map<String, dynamic>))
+        .map(
+          (row) => CategoryModel.fromJson(
+            row as Map<String, dynamic>,
+          ).copyWith(synced: true),
+        )
         .toList();
   }
 
-  /// Membuat kategori baru di Supabase.
-  Future<CategoryModel> createCategory({
-    required String name,
-    String? description,
-  }) async {
+  /// Mencari kategori di Supabase berdasarkan ID.
+  Future<CategoryModel?> fetchRemoteCategoryById(String categoryId) async {
     final userId = _requireUserId;
-    final model = CategoryModel(
-      id: '',
-      userId: userId,
-      name: name,
-      description: description,
-    );
-
     final response = await _client
         .from(_categoriesTable)
-        .insert(model.toInsertJson())
+        .select()
+        .eq('id', categoryId)
+        .eq('user_id', userId)
+        .maybeSingle();
+    if (response == null) return null;
+    return CategoryModel.fromJson(response).copyWith(synced: true);
+  }
+
+  /// Mencari kategori di Supabase berdasarkan nama (case-insensitive).
+  Future<CategoryModel?> fetchRemoteCategoryByName(String name) async {
+    final userId = _requireUserId;
+    final response = await _client
+        .from(_categoriesTable)
+        .select()
+        .eq('user_id', userId)
+        .ilike('name', name.trim())
+        .maybeSingle();
+    if (response == null) return null;
+    return CategoryModel.fromJson(response).copyWith(synced: true);
+  }
+
+  /// Menyimpan atau memperbarui kategori di Supabase dengan ID stabil.
+  Future<CategoryModel> upsertRemoteCategory(CategoryModel category) async {
+    final userId = _requireUserId;
+    final existing = await fetchRemoteCategoryById(category.id);
+    if (existing != null) {
+      final response = await _client
+          .from(_categoriesTable)
+          .update({
+            'name': category.name.trim(),
+            'description': category.description?.trim(),
+          })
+          .eq('id', category.id)
+          .eq('user_id', userId)
+          .select()
+          .single();
+      return CategoryModel.fromJson(response).copyWith(synced: true);
+    }
+
+    final payload = category.copyWith(userId: userId).toInsertJson();
+    final response = await _client
+        .from(_categoriesTable)
+        .insert(payload)
         .select()
         .single();
-
-    return CategoryModel.fromJson(response);
+    return CategoryModel.fromJson(response).copyWith(synced: true);
   }
 
   /// Mengunggah foto barang ke Supabase Storage pada folder `user_id`
@@ -173,10 +436,12 @@ class ItemRepository {
     return null;
   }
 
-  /// Menambahkan barang baru ke tabel `items` Supabase.
+  /// Menambahkan barang baru ke tabel `items` Supabase dengan ID stabil.
   Future<ItemModel> createItem(ItemModel item) async {
     final userId = _requireUserId;
-    final payload = item.copyWith(userId: userId, isActive: true).toPayload();
+    final payload = item
+        .copyWith(userId: userId, isActive: item.isActive)
+        .toPayload(includeId: item.id.trim().isNotEmpty, includeStock: true);
     payload['image_url'] = isValidImageUrl(item.imageUrl)
         ? item.imageUrl!.trim()
         : null;
@@ -187,13 +452,18 @@ class ItemRepository {
         .select('*, categories(name)')
         .single();
 
-    return ItemModel.fromJson(response);
+    return ItemModel.fromJson(response).copyWith(synced: true);
   }
 
   /// Memperbarui data barang yang sudah ada di Supabase.
-  Future<ItemModel> updateItem(ItemModel item) async {
+  Future<ItemModel> updateItem(
+    ItemModel item, {
+    bool includeStock = false,
+  }) async {
     final userId = _requireUserId;
-    final payload = item.copyWith(userId: userId).toPayload();
+    final payload = item
+        .copyWith(userId: userId)
+        .toPayload(includeId: false, includeStock: includeStock);
     payload['image_url'] = isValidImageUrl(item.imageUrl)
         ? item.imageUrl!.trim()
         : null;
@@ -206,10 +476,10 @@ class ItemRepository {
         .select('*, categories(name)')
         .single();
 
-    return ItemModel.fromJson(response);
+    return ItemModel.fromJson(response).copyWith(synced: true);
   }
 
-  /// Memeriksa apakah barang sudah memiliki riwayat transaksi.
+  /// Memeriksa apakah barang sudah memiliki riwayat transaksi di Supabase.
   Future<bool> hasTransactionHistory(ItemModel item) async {
     if (item.hasTransactions) return true;
 
@@ -221,15 +491,11 @@ class ItemRepository {
           .limit(1);
       return (rows as List<dynamic>).isNotEmpty;
     } on PostgrestException {
-      // Jika tabel stock_transactions belum dibuat, gunakan flag hasTransactions.
       return item.hasTransactions;
     }
   }
 
-  /// Menghapus permanen jika belum ada riwayat transaksi, atau menonaktifkan
-  /// (`is_active = false`) jika sudah memiliki riwayat transaksi.
-  ///
-  /// Mengembalikan `true` jika dihapus permanen, `false` jika dinonaktifkan.
+  /// Menghapus permanen atau menonaktifkan barang di Supabase.
   Future<bool> deleteOrDeactivateItem(ItemModel item) async {
     final userId = _requireUserId;
     final hasHistory = await hasTransactionHistory(item);
@@ -253,7 +519,7 @@ class ItemRepository {
       try {
         await deleteItemImage(item.imageUrl!);
       } catch (_) {
-        // Penghapusan file storage bersifat best-effort setelah record terhapus.
+        // Best-effort cleanup.
       }
     }
     return true;

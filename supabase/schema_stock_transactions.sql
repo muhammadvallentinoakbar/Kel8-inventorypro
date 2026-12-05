@@ -47,18 +47,22 @@ create policy "Users can insert own stock transactions"
   on public.stock_transactions for insert
   with check (auth.uid() = user_id);
 
--- 3. Fungsi PostgreSQL (RPC) Atomik untuk mencatat transaksi & memperbarui stok
+-- 3. Fungsi PostgreSQL (RPC) Atomik & Idempoten untuk mencatat transaksi & memperbarui stok
 -- Menjamin:
+-- - Idempotensi berdasarkan p_id (UUID stabil dari SQLite klien) agar sinkronisasi ulang tidak memproses transaksi dua kali
 -- - Validasi jumlah > 0 dan tipe IN/OUT di sisi database
 -- - Row-level lock (FOR UPDATE) pada barang agar aman terhadap transaksi bersamaan
 -- - Validasi stok keluar tidak melebihi stok tersedia (stok tidak pernah negatif)
 -- - Pencatatan transaksi dan pembaruan stok items berhasil/gagal secara bersamaan
+drop function if exists public.record_stock_transaction(uuid, text, integer, timestamptz, text);
+
 create or replace function public.record_stock_transaction(
   p_item_id uuid,
   p_tipe text,
   p_jumlah integer,
   p_tanggal timestamptz default now(),
-  p_catatan text default null
+  p_catatan text default null,
+  p_id uuid default null
 )
 returns public.stock_transactions
 language plpgsql
@@ -71,6 +75,7 @@ declare
   v_item public.items%rowtype;
   v_new_stock integer;
   v_tx public.stock_transactions%rowtype;
+  v_tx_id uuid;
 begin
   v_user_id := auth.uid();
   if v_user_id is null then
@@ -83,6 +88,21 @@ begin
 
   if p_jumlah is null or p_jumlah <= 0 then
     raise exception 'Jumlah transaksi harus lebih dari 0.' using errcode = '22023';
+  end if;
+
+  -- Cek idempotensi: jika p_id sudah ada di database untuk pengguna ini,
+  -- kembalikan record lama tanpa mengubah stok lagi.
+  if p_id is not null then
+    select *
+    into v_tx
+    from public.stock_transactions
+    where id = p_id
+      and user_id = v_user_id
+    limit 1;
+
+    if found then
+      return v_tx;
+    end if;
   end if;
 
   -- Kunci baris item selama transaksi untuk mencegah race condition
@@ -115,7 +135,10 @@ begin
     v_user_id::text
   );
 
+  v_tx_id := coalesce(p_id, gen_random_uuid());
+
   insert into public.stock_transactions (
+    id,
     item_id,
     user_id,
     tipe,
@@ -126,6 +149,7 @@ begin
     synced
   )
   values (
+    v_tx_id,
     p_item_id,
     v_user_id,
     p_tipe,
@@ -135,7 +159,19 @@ begin
     v_user_identity,
     true
   )
+  on conflict (id) do nothing
   returning * into v_tx;
+
+  -- Jika terjadi race insert paralel dengan id yang sama, ambil record existing dan jangan ubah stok.
+  if not found then
+    select *
+    into v_tx
+    from public.stock_transactions
+    where id = v_tx_id
+      and user_id = v_user_id
+    limit 1;
+    return v_tx;
+  end if;
 
   update public.items
   set stock = v_new_stock,
@@ -147,5 +183,5 @@ begin
 end;
 $$;
 
-grant execute on function public.record_stock_transaction(uuid, text, integer, timestamptz, text)
+grant execute on function public.record_stock_transaction(uuid, text, integer, timestamptz, text, uuid)
   to authenticated;

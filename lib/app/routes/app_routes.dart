@@ -10,4 +10,5 @@ abstract class Routes {
   static const String transactionHistory = '/transactions/history';
   static const String reports = '/reports';
   static const String notifications = '/notifications';
+  static const String profile = '/profile';
 }

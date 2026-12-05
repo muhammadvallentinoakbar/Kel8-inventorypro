@@ -9,6 +9,7 @@ import '../../../widgets/item_image_box.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../items/controllers/item_controller.dart';
 import '../../notifications/controllers/notification_controller.dart';
+import '../../sync/controllers/sync_controller.dart';
 import '../../transactions/controllers/stock_transaction_controller.dart';
 
 /// Halaman utama Dashboard InventoryPro setelah pengguna berhasil login.
@@ -28,6 +29,9 @@ class _DashboardPageState extends State<DashboardPage> {
       : null;
   StockTransactionController get _txController =>
       Get.find<StockTransactionController>();
+  SyncController? get _syncController => Get.isRegistered<SyncController>()
+      ? Get.find<SyncController>()
+      : null;
 
   @override
   void initState() {
@@ -44,9 +48,13 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Future<void> _refreshAll() async {
+    final syncCtrl = _syncController;
+    if (syncCtrl != null && syncCtrl.isOnline.value) {
+      await syncCtrl.syncNow(silent: true);
+    }
     await Future.wait([
-      _itemController.loadInitialData(),
-      _txController.fetchTransactions(),
+      _itemController.loadFromLocalOnly(),
+      _txController.loadFromLocalOnly(),
     ]);
   }
 
@@ -122,7 +130,8 @@ class _DashboardPageState extends State<DashboardPage> {
           Obx(() {
             final isBusy =
                 _itemController.isLoading.value ||
-                _txController.isLoading.value;
+                _txController.isLoading.value ||
+                (_syncController?.isSyncing.value ?? false);
             return IconButton(
               tooltip: 'Muat Ulang Data',
               onPressed: isBusy ? null : _refreshAll,
@@ -138,6 +147,11 @@ class _DashboardPageState extends State<DashboardPage> {
                   : const Icon(Icons.refresh_rounded),
             );
           }),
+          IconButton(
+            tooltip: 'Profil & Sinkronisasi',
+            onPressed: () => Get.toNamed(Routes.profile),
+            icon: const Icon(Icons.manage_accounts_rounded),
+          ),
           Obx(
             () => IconButton(
               tooltip: 'Logout',
@@ -175,6 +189,9 @@ class _DashboardPageState extends State<DashboardPage> {
                             displayName: _authController.displayName,
                             userEmail: _authController.userEmail,
                             categoryCount: _itemController.categories.length,
+                            isOnline: _syncController?.isOnline.value ?? true,
+                            pendingSyncCount:
+                                _syncController?.pendingCount.value ?? 0,
                             isWide: isTabletOrDesktop,
                             onAddItem: () => Get.toNamed(Routes.itemForm),
                           ),
@@ -292,6 +309,8 @@ class _HeroWelcomeCard extends StatelessWidget {
     required this.displayName,
     required this.userEmail,
     required this.categoryCount,
+    required this.isOnline,
+    required this.pendingSyncCount,
     required this.isWide,
     required this.onAddItem,
   });
@@ -299,6 +318,8 @@ class _HeroWelcomeCard extends StatelessWidget {
   final String displayName;
   final String userEmail;
   final int categoryCount;
+  final bool isOnline;
+  final int pendingSyncCount;
   final bool isWide;
   final VoidCallback onAddItem;
 
@@ -354,10 +375,20 @@ class _HeroWelcomeCard extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 6,
                 children: [
-                  const _StatusChip(
-                    icon: Icons.cloud_done_rounded,
-                    label: 'Supabase Cloud Aktif',
-                    color: InventoryPalette.accentEmerald,
+                  _StatusChip(
+                    icon: isOnline
+                        ? Icons.cloud_done_rounded
+                        : Icons.cloud_off_rounded,
+                    label: isOnline
+                        ? (pendingSyncCount > 0
+                              ? '$pendingSyncCount Menunggu Sync'
+                              : 'Online • Tersinkron')
+                        : 'Mode Offline ($pendingSyncCount Pending)',
+                    color: isOnline
+                        ? (pendingSyncCount > 0
+                              ? InventoryPalette.accentAmber
+                              : InventoryPalette.accentEmerald)
+                        : InventoryPalette.accentRose,
                   ),
                   _StatusChip(
                     icon: Icons.category_rounded,
@@ -772,7 +803,7 @@ class _LowStockSection extends StatelessWidget {
                 ),
               ),
               TextButton(
-                onPressed: () => Get.toNamed(Routes.notifications),
+                onPressed: () => Get.toNamed(Routes.items),
                 child: const Text('Lihat Semua'),
               ),
             ],
@@ -816,6 +847,7 @@ class _LowStockSection extends StatelessWidget {
                       children: [
                         ItemImageBox(
                           imageUrl: item.imageUrl,
+                          localImagePath: item.localImagePath,
                           width: 44,
                           height: 44,
                           borderRadius: 12,
@@ -913,7 +945,7 @@ class _RecentItemsSection extends StatelessWidget {
                 ),
               ),
               TextButton(
-                onPressed: () => Get.toNamed(Routes.notifications),
+                onPressed: () => Get.toNamed(Routes.items),
                 child: const Text('Lihat Semua'),
               ),
             ],
@@ -952,6 +984,7 @@ class _RecentItemsSection extends StatelessWidget {
                       children: [
                         ItemImageBox(
                           imageUrl: item.imageUrl,
+                          localImagePath: item.localImagePath,
                           width: 48,
                           height: 48,
                           borderRadius: 12,
@@ -1170,13 +1203,25 @@ class _QuickActionsSection extends StatelessWidget {
             onTap: () => Get.toNamed(Routes.itemForm),
           ),
           const SizedBox(height: 10),
-          _ActionTile(
-            icon: Icons.sync_rounded,
-            color: InventoryPalette.slateMid,
-            title: 'Sinkronkan Data',
-            subtitle: 'Muat ulang stok & transaksi dari Supabase',
-            onTap: onRefresh,
-          ),
+          Obx(() {
+            final syncCtrl = Get.isRegistered<SyncController>()
+                ? Get.find<SyncController>()
+                : null;
+            final pending = syncCtrl?.pendingCount.value ?? 0;
+            final isOnline = syncCtrl?.isOnline.value ?? true;
+            return _ActionTile(
+              icon: Icons.sync_rounded,
+              color: InventoryPalette.slateMid,
+              title: 'Profil & Sinkronisasi Data',
+              subtitle: isOnline
+                  ? (pending > 0
+                        ? '$pending perubahan menunggu dikirim ke Supabase'
+                        : 'Kelola status sync SQLite & Supabase')
+                  : 'Mode offline • $pending perubahan lokal tersimpan',
+              badgeCount: pending,
+              onTap: () => Get.toNamed(Routes.profile),
+            );
+          }),
         ],
       ),
     );

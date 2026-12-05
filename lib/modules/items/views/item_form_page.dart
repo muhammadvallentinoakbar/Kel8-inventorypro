@@ -208,10 +208,11 @@ class _ItemFormPageState extends State<ItemFormPage> {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final existingUrl = _editingItem?.imageUrl;
+    final existingLocalPath = _editingItem?.localImagePath;
     final hasExistingImage =
         !_removeExistingImage &&
-        existingUrl != null &&
-        existingUrl.trim().isNotEmpty;
+        ((existingUrl != null && existingUrl.trim().isNotEmpty) ||
+            (existingLocalPath != null && existingLocalPath.trim().isNotEmpty));
 
     return Scaffold(
       appBar: AppBar(
@@ -454,6 +455,7 @@ class _ItemFormPageState extends State<ItemFormPage> {
             const SizedBox(height: 12),
             ItemImageBox(
               memoryBytes: _pickedImageBytes,
+              localImagePath: hasExistingImage ? _editingItem?.localImagePath : null,
               imageUrl: hasExistingImage ? existingUrl : null,
               height: 180,
               width: double.infinity,
@@ -492,7 +494,9 @@ class _ItemFormPageState extends State<ItemFormPage> {
                     if (_pickedImageBytes != null &&
                         _isEditMode &&
                         !_removeExistingImage &&
-                        (existingUrl?.trim().isNotEmpty ?? false))
+                        ((existingUrl?.trim().isNotEmpty ?? false) ||
+                            (_editingItem?.localImagePath?.trim().isNotEmpty ??
+                                false)))
                       TextButton.icon(
                         onPressed: isBusy
                             ? null

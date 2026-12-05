@@ -23,7 +23,8 @@ class _FakeItemRepository extends ItemRepository {
   final List<ItemModel> _store;
 
   @override
-  Future<List<ItemModel>> fetchItems() async => List<ItemModel>.from(_store);
+  Future<List<ItemModel>> fetchItems({String? userId}) async =>
+      List<ItemModel>.from(_store);
 }
 
 class _FakeStockTransactionRepository extends StockTransactionRepository {
@@ -33,7 +34,7 @@ class _FakeStockTransactionRepository extends StockTransactionRepository {
   final List<StockTransactionModel> _transactions;
 
   @override
-  Future<List<StockTransactionModel>> fetchTransactions() async =>
+  Future<List<StockTransactionModel>> fetchTransactions({String? userId}) async =>
       List<StockTransactionModel>.from(_transactions);
 
   @override
@@ -42,6 +43,8 @@ class _FakeStockTransactionRepository extends StockTransactionRepository {
     required int jumlah,
     required DateTime tanggal,
     String? catatan,
+    String? userId,
+    String? userName,
   }) async {
     final idx = _items.indexWhere((e) => e.id == itemId);
     final item = _items[idx];
@@ -69,6 +72,8 @@ class _FakeStockTransactionRepository extends StockTransactionRepository {
     required int jumlah,
     required DateTime tanggal,
     String? catatan,
+    String? userId,
+    String? userName,
   }) async {
     final idx = _items.indexWhere((e) => e.id == itemId);
     final item = _items[idx];

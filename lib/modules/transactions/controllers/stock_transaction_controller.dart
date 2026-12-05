@@ -7,9 +7,10 @@ import '../../../data/models/stock_transaction_model.dart';
 import '../../../data/remote/supabase_service.dart';
 import '../../../data/repositories/stock_transaction_repository.dart';
 import '../../items/controllers/item_controller.dart';
+import '../../sync/controllers/sync_controller.dart';
 
 /// Controller GetX untuk transaksi stok masuk (IN), stok keluar (OUT),
-/// riwayat transaksi, filter, dan ringkasan harian Dashboard.
+/// riwayat transaksi, filter, dan ringkasan harian Dashboard (offline-first).
 class StockTransactionController extends GetxController {
   StockTransactionController({
     StockTransactionRepository? repository,
@@ -97,7 +98,36 @@ class StockTransactionController extends GetxController {
     return filtered;
   }
 
-  /// Memuat ulang seluruh riwayat transaksi dari Supabase.
+  /// Mengambil daftar transaksi khusus untuk satu barang ([itemId]).
+  List<StockTransactionModel> transactionsForItem(String itemId) {
+    final list = transactions.where((tx) => tx.itemId == itemId).toList();
+    list.sort((a, b) {
+      final dateCmp = b.tanggal.compareTo(a.tanggal);
+      if (dateCmp != 0) return dateCmp;
+      final aCreated = a.createdAt ?? a.tanggal;
+      final bCreated = b.createdAt ?? b.tanggal;
+      return bCreated.compareTo(aCreated);
+    });
+    return list;
+  }
+
+  /// Memuat riwayat transaksi langsung dari SQLite lokal tanpa memanggil cloud.
+  Future<void> loadFromLocalOnly() async {
+    if (!SupabaseService.isInitialized ||
+        !Get.isRegistered<SupabaseService>() ||
+        !SupabaseService.to.isAuthenticated) {
+      return;
+    }
+
+    try {
+      final list = await _repository.fetchTransactions();
+      transactions.assignAll(list);
+    } catch (e) {
+      errorMessage.value = _mapError(e);
+    }
+  }
+
+  /// Memuat ulang riwayat transaksi dari SQLite lokal, lalu menyinkronkan jika online.
   Future<void> fetchTransactions() async {
     if (isLoading.value) return;
     if (!SupabaseService.isInitialized ||
@@ -110,8 +140,11 @@ class StockTransactionController extends GetxController {
     errorMessage.value = null;
 
     try {
-      final list = await _repository.fetchTransactions();
-      transactions.assignAll(list);
+      await loadFromLocalOnly();
+      if (Get.isRegistered<SyncController>() &&
+          Get.find<SyncController>().isOnline.value) {
+        await Get.find<SyncController>().syncNow(silent: true);
+      }
     } catch (e) {
       final message = _mapError(e);
       errorMessage.value = message;
@@ -125,7 +158,8 @@ class StockTransactionController extends GetxController {
     }
   }
 
-  /// Mencatat transaksi **Stok Masuk (IN)** dan menyegarkan item serta riwayat.
+  /// Mencatat transaksi **Stok Masuk (IN)** ke SQLite lokal terlebih dahulu,
+  /// memperbarui stok item serta riwayat, dan menyinkronkan bila online.
   Future<bool> submitStockIn({
     required ItemModel item,
     required int jumlah,
@@ -152,9 +186,11 @@ class StockTransactionController extends GetxController {
       );
 
       await Future.wait([
-        _itemController.loadInitialData(),
-        fetchTransactions(),
+        _itemController.loadFromLocalOnly(),
+        loadFromLocalOnly(),
       ]);
+
+      await _refreshSyncQueueAndMaybeSync();
 
       _showMessage(
         title: 'Stok Masuk Berhasil',
@@ -175,7 +211,7 @@ class StockTransactionController extends GetxController {
   }
 
   /// Mencatat transaksi **Stok Keluar (OUT)** dengan validasi stok lokal & database,
-  /// lalu menyegarkan item serta riwayat.
+  /// lalu memperbarui item, riwayat, serta menyinkronkan bila online.
   Future<bool> submitStockOut({
     required ItemModel item,
     required int jumlah,
@@ -212,9 +248,11 @@ class StockTransactionController extends GetxController {
       );
 
       await Future.wait([
-        _itemController.loadInitialData(),
-        fetchTransactions(),
+        _itemController.loadFromLocalOnly(),
+        loadFromLocalOnly(),
       ]);
+
+      await _refreshSyncQueueAndMaybeSync();
 
       _showMessage(
         title: 'Stok Keluar Berhasil',
@@ -231,6 +269,15 @@ class StockTransactionController extends GetxController {
       return false;
     } finally {
       isSubmitting.value = false;
+    }
+  }
+
+  Future<void> _refreshSyncQueueAndMaybeSync() async {
+    if (!Get.isRegistered<SyncController>()) return;
+    final syncCtrl = Get.find<SyncController>();
+    await syncCtrl.refreshPendingStatus();
+    if (syncCtrl.isOnline.value) {
+      await syncCtrl.syncNow(silent: true);
     }
   }
 
@@ -285,6 +332,9 @@ class StockTransactionController extends GetxController {
       if (error.code == '42P01' || error.code == 'PGRST202') {
         return 'Tabel atau fungsi RPC stock_transactions belum tersedia di Supabase. Jalankan schema_stock_transactions.sql terlebih dahulu.';
       }
+      return error.message;
+    }
+    if (error is StateError) {
       return error.message;
     }
     return error.toString();

@@ -11,8 +11,19 @@ import '../../../data/remote/supabase_service.dart';
 import '../../../data/repositories/item_repository.dart';
 import '../../../data/services/image_picker_service.dart';
 import '../../notifications/controllers/notification_controller.dart';
+import '../../sync/controllers/sync_controller.dart';
 
-/// Controller GetX untuk mengelola daftar barang, filter, foto, CRUD, dan ringkasan stok.
+/// Filter status ketersediaan stok pada daftar barang.
+enum ItemStockStatusFilter {
+  all('Semua Status'),
+  safe('Stok Aman'),
+  low('Stok Menipis');
+
+  const ItemStockStatusFilter(this.label);
+  final String label;
+}
+
+/// Controller GetX untuk mengelola daftar barang, filter, foto, CRUD offline-first, dan ringkasan stok.
 class ItemController extends GetxController {
   ItemController({
     ItemRepository? repository,
@@ -35,6 +46,8 @@ class ItemController extends GetxController {
   final RxBool isUploadingPhoto = false.obs;
   final RxString searchQuery = ''.obs;
   final RxnString selectedCategoryId = RxnString();
+  final Rx<ItemStockStatusFilter> stockStatusFilter =
+      ItemStockStatusFilter.all.obs;
   final RxnString errorMessage = RxnString();
 
   /// Jumlah total produk aktif (digunakan juga pada Dashboard).
@@ -47,10 +60,11 @@ class ItemController extends GetxController {
   /// Jumlah produk dengan kondisi stok menipis (`stock <= minStock`).
   int get lowStockCount => items.where((item) => item.isLowStock).length;
 
-  /// Daftar barang setelah diterapkan filter kategori dan pencarian nama/SKU.
+  /// Daftar barang setelah diterapkan filter kategori, status stok, dan pencarian nama/SKU.
   List<ItemModel> get filteredItems {
     final query = searchQuery.value.trim().toLowerCase();
     final categoryId = selectedCategoryId.value;
+    final statusFilter = stockStatusFilter.value;
 
     return items.where((item) {
       final matchesCategory =
@@ -58,6 +72,13 @@ class ItemController extends GetxController {
           categoryId.isEmpty ||
           item.categoryId == categoryId;
       if (!matchesCategory) return false;
+
+      if (statusFilter == ItemStockStatusFilter.safe && item.isLowStock) {
+        return false;
+      }
+      if (statusFilter == ItemStockStatusFilter.low && !item.isLowStock) {
+        return false;
+      }
 
       if (query.isEmpty) return true;
       return item.name.toLowerCase().contains(query) ||
@@ -75,7 +96,30 @@ class ItemController extends GetxController {
     }
   }
 
-  /// Memuat ulang seluruh barang dan kategori dari Supabase.
+  /// Memuat barang dan kategori langsung dari SQLite lokal tanpa memanggil cloud.
+  Future<void> loadFromLocalOnly() async {
+    if (!SupabaseService.isInitialized ||
+        !Get.isRegistered<SupabaseService>() ||
+        !SupabaseService.to.isAuthenticated) {
+      return;
+    }
+
+    try {
+      final results = await Future.wait([
+        _repository.fetchItems(),
+        _repository.fetchCategories(),
+      ]);
+      items.assignAll(results[0] as List<ItemModel>);
+      categories.assignAll(results[1] as List<CategoryModel>);
+      await _evaluateLowStockNotifications();
+    } catch (e) {
+      final message = _mapError(e);
+      debugPrint('[ItemController] loadFromLocalOnly error: $message');
+      errorMessage.value = message;
+    }
+  }
+
+  /// Memuat data dari SQLite lokal terlebih dahulu, lalu menyinkronkan dengan Supabase jika online.
   Future<void> loadInitialData() async {
     if (isLoading.value) return;
     if (!SupabaseService.isInitialized ||
@@ -87,13 +131,13 @@ class ItemController extends GetxController {
     errorMessage.value = null;
 
     try {
-      final results = await Future.wait([
-        _repository.fetchItems(),
-        _repository.fetchCategories(),
-      ]);
-      items.assignAll(results[0] as List<ItemModel>);
-      categories.assignAll(results[1] as List<CategoryModel>);
-      await _evaluateLowStockNotifications();
+      await loadFromLocalOnly();
+
+      if (Get.isRegistered<SyncController>() &&
+          Get.find<SyncController>().isOnline.value) {
+        await Get.find<SyncController>().syncNow(silent: true);
+      }
+
       debugPrint(
         '[ItemController] Loaded ${items.length} items & '
         '${categories.length} categories for user '
@@ -171,7 +215,7 @@ class ItemController extends GetxController {
     }
   }
 
-  /// Menambahkan kategori baru ke Supabase dan memperbarui daftar kategori.
+  /// Menambahkan kategori baru ke SQLite lokal (`synced = 0`), lalu menyinkronkan jika online.
   Future<CategoryModel?> createCategory(String name) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return null;
@@ -183,9 +227,16 @@ class ItemController extends GetxController {
       categories.sort(
         (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
       );
+
+      await _refreshSyncQueueAndMaybeSync();
+
+      final syncedNow =
+          categories.any((c) => c.id == created.id && c.synced);
       _showMessage(
         title: 'Kategori Ditambahkan',
-        message: 'Kategori "${created.name}" berhasil disimpan.',
+        message: syncedNow
+            ? 'Kategori "${created.name}" berhasil disimpan & disinkronkan.'
+            : 'Kategori "${created.name}" disimpan lokal (menunggu sinkronisasi).',
       );
       return created;
     } catch (e) {
@@ -200,10 +251,8 @@ class ItemController extends GetxController {
     }
   }
 
-  /// Menyimpan barang baru atau memperbarui barang yang sudah ada ke Supabase.
-  ///
-  /// Jika ada foto baru, foto diunggah terlebih dahulu sebelum menyimpan record
-  /// dan sebelum menghapus foto lama agar data tetap aman jika upload gagal.
+  /// Menyimpan barang baru atau pembaruan barang ke SQLite lokal terlebih dahulu (`synced = 0`),
+  /// termasuk menyimpan foto secara lokal, lalu menyinkronkan ke Supabase bila online.
   Future<ItemModel?> saveItem({
     ItemModel? editingItem,
     required String name,
@@ -221,75 +270,68 @@ class ItemController extends GetxController {
     if (isSubmitting.value) return null;
     isSubmitting.value = true;
 
-    final previousImageUrl = editingItem?.imageUrl;
-
     try {
-      String? resolvedImageUrl = removeExistingImage
-          ? null
-          : (ItemRepository.isValidImageUrl(previousImageUrl)
-                ? previousImageUrl!.trim()
-                : null);
-
       final hasNewPhoto = imageBytes != null && imageFileName != null;
       if (hasNewPhoto) {
-        resolvedImageUrl = await uploadItemPhoto(
-          bytes: imageBytes,
-          fileName: imageFileName,
-          mimeType: imageMimeType,
-        );
+        isUploadingPhoto.value = true;
       }
 
-      final payload = ItemModel(
-        id: editingItem?.id ?? '',
-        userId: editingItem?.userId ?? '',
-        categoryId: (categoryId == null || categoryId.isEmpty)
-            ? null
-            : categoryId,
-        name: name.trim(),
-        sku: sku.trim(),
-        unit: unit.trim(),
+      String? categoryName;
+      if (categoryId != null && categoryId.isNotEmpty) {
+        for (final cat in categories) {
+          if (cat.id == categoryId) {
+            categoryName = cat.name;
+            break;
+          }
+        }
+      }
+
+      final savedLocal = await _repository.saveItemLocal(
+        editingItem: editingItem,
+        name: name,
+        sku: sku,
+        categoryId: categoryId,
+        categoryName: categoryName,
+        unit: unit,
         stock: stock,
         minStock: minStock,
-        rackLocation: rackLocation?.trim(),
-        imageUrl: resolvedImageUrl,
-        isActive: editingItem?.isActive ?? true,
-        hasTransactions: editingItem?.hasTransactions ?? false,
+        rackLocation: rackLocation,
+        imageBytes: imageBytes,
+        imageFileName: imageFileName,
+        removeExistingImage: removeExistingImage,
       );
 
-      final ItemModel saved;
       if (editingItem == null) {
-        saved = await _repository.createItem(payload);
-        items.insert(0, saved);
-        _showMessage(
-          title: 'Berhasil',
-          message: hasNewPhoto
-              ? 'Barang "${saved.name}" dan fotonya berhasil disimpan.'
-              : 'Barang "${saved.name}" berhasil ditambahkan.',
-        );
+        items.insert(0, savedLocal);
       } else {
-        saved = await _repository.updateItem(payload);
-        final index = items.indexWhere((element) => element.id == saved.id);
+        final index = items.indexWhere((element) => element.id == savedLocal.id);
         if (index != -1) {
-          items[index] = saved;
+          items[index] = savedLocal;
         } else {
-          items.insert(0, saved);
+          items.insert(0, savedLocal);
         }
-
-        // Hapus foto lama hanya setelah foto pengganti/penghapusan tersimpan di DB.
-        if ((hasNewPhoto || removeExistingImage) &&
-            previousImageUrl != null &&
-            previousImageUrl != resolvedImageUrl) {
-          await deleteStoredPhotoSafely(previousImageUrl);
-        }
-
-        _showMessage(
-          title: 'Berhasil',
-          message: 'Perubahan pada "${saved.name}" berhasil disimpan.',
-        );
       }
 
       await _evaluateLowStockNotifications();
-      return saved;
+      await _refreshSyncQueueAndMaybeSync();
+
+      final latest = findById(savedLocal.id) ?? savedLocal;
+      final isOnline =
+          Get.isRegistered<SyncController>() &&
+          Get.find<SyncController>().isOnline.value;
+
+      _showMessage(
+        title: 'Berhasil',
+        message: editingItem == null
+            ? (latest.synced
+                  ? 'Barang "${latest.name}" berhasil disimpan & disinkronkan.'
+                  : 'Barang "${latest.name}" disimpan di perangkat${isOnline ? '.' : ' (offline, menunggu sinkronisasi).'}')
+            : (latest.synced
+                  ? 'Perubahan pada "${latest.name}" berhasil disimpan & disinkronkan.'
+                  : 'Perubahan "${latest.name}" disimpan lokal (menunggu sinkronisasi).'),
+      );
+
+      return latest;
     } on StorageException catch (e) {
       _showMessage(
         title: 'Gagal Mengunggah Foto',
@@ -312,15 +354,19 @@ class ItemController extends GetxController {
     }
   }
 
-  /// Menghapus permanen atau menonaktifkan barang jika sudah memiliki riwayat transaksi.
+  /// Menghapus permanen atau menonaktifkan barang secara lokal (`synced = 0`),
+  /// lalu menyinkronkan ke Supabase bila online.
   Future<bool> deleteItem(ItemModel item) async {
     if (isSubmitting.value) return false;
     isSubmitting.value = true;
 
     try {
-      final permanentlyDeleted = await _repository.deleteOrDeactivateItem(item);
+      final permanentlyDeleted = await _repository.deleteOrDeactivateItemLocal(
+        item,
+      );
       items.removeWhere((element) => element.id == item.id);
       await _evaluateLowStockNotifications();
+      await _refreshSyncQueueAndMaybeSync();
 
       _showMessage(
         title: permanentlyDeleted ? 'Barang Dihapus' : 'Barang Dinonaktifkan',
@@ -341,13 +387,23 @@ class ItemController extends GetxController {
     }
   }
 
-  /// Membersihkan state lokal saat logout.
+  /// Membersihkan state memori saat logout.
   void clearLocalState() {
     items.clear();
     categories.clear();
     searchQuery.value = '';
     selectedCategoryId.value = null;
+    stockStatusFilter.value = ItemStockStatusFilter.all;
     errorMessage.value = null;
+  }
+
+  Future<void> _refreshSyncQueueAndMaybeSync() async {
+    if (!Get.isRegistered<SyncController>()) return;
+    final syncCtrl = Get.find<SyncController>();
+    await syncCtrl.refreshPendingStatus();
+    if (syncCtrl.isOnline.value) {
+      await syncCtrl.syncNow(silent: true);
+    }
   }
 
   Future<void> _evaluateLowStockNotifications() async {
@@ -389,6 +445,9 @@ class ItemController extends GetxController {
     }
     if (error is StorageException) {
       return 'Gagal mengunggah foto ke Supabase Storage (${error.message}). Pastikan bucket "${ItemRepository.imageBucket}" dan policy RLS Storage sudah dibuat.';
+    }
+    if (error is StateError) {
+      return error.message;
     }
     return error.toString();
   }

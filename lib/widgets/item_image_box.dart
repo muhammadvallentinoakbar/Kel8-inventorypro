@@ -3,13 +3,15 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../core/theme/inventory_palette.dart';
+import '../data/services/local_image_storage.dart';
 
-/// Widget reusable untuk menampilkan foto barang (memory preview, network URL,
-/// atau placeholder saat foto kosong / gagal dimuat).
+/// Widget reusable untuk menampilkan foto barang (memory preview, file lokal,
+/// network URL, atau placeholder saat foto kosong / gagal dimuat).
 class ItemImageBox extends StatelessWidget {
   const ItemImageBox({
     super.key,
     this.imageUrl,
+    this.localImagePath,
     this.memoryBytes,
     this.width,
     this.height,
@@ -19,6 +21,7 @@ class ItemImageBox extends StatelessWidget {
   });
 
   final String? imageUrl;
+  final String? localImagePath;
   final Uint8List? memoryBytes;
   final double? width;
   final double? height;
@@ -29,10 +32,27 @@ class ItemImageBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasUrl = imageUrl != null && imageUrl!.trim().isNotEmpty;
+    final hasLocalPath =
+        localImagePath != null && localImagePath!.trim().isNotEmpty;
+
+    Widget? localWidget;
+    if (memoryBytes == null && hasLocalPath) {
+      localWidget = LocalImageStorage.buildLocalImageWidget(
+        localImagePath!.trim(),
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => _PlaceholderContent(
+          icon: Icons.broken_image_outlined,
+          iconSize: placeholderIconSize,
+          label: emptyLabel == null ? null : 'Gagal memuat foto lokal',
+        ),
+      );
+    }
 
     Widget content;
     if (memoryBytes != null) {
       content = Image.memory(memoryBytes!, fit: BoxFit.cover);
+    } else if (localWidget != null) {
+      content = localWidget;
     } else if (hasUrl) {
       content = Image.network(
         imageUrl!.trim(),

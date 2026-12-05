@@ -1,22 +1,21 @@
-import 'package:supabase_flutter/supabase_flutter.dart';
-
+import '../local/local_inventory_store.dart';
+import '../local/local_store_factory.dart';
 import '../models/item_model.dart';
 import '../models/report_model.dart';
 import '../models/stock_transaction_model.dart';
 import '../remote/supabase_service.dart';
 
-/// Repository untuk mengambil data laporan dari tabel `items` dan
-/// `stock_transactions` di Supabase sesuai pengguna yang login dan periode tanggal.
+/// Repository untuk mengambil data laporan dari SQLite lokal secara offline-first
+/// sesuai pengguna yang login dan periode tanggal.
 class ReportRepository {
-  ReportRepository({SupabaseService? supabaseService})
-    : _supabaseService = supabaseService ?? SupabaseService.to;
+  ReportRepository({
+    SupabaseService? supabaseService,
+    LocalInventoryStore? localStore,
+  }) : _supabaseService = supabaseService ?? SupabaseService.to,
+       _localStore = localStore ?? createDefaultLocalInventoryStore();
 
   final SupabaseService _supabaseService;
-
-  static const String _itemsTable = 'items';
-  static const String _transactionsTable = 'stock_transactions';
-
-  SupabaseClient get _client => _supabaseService.client;
+  final LocalInventoryStore _localStore;
 
   String get _requireUserId {
     final userId = _supabaseService.currentUser?.id;
@@ -26,46 +25,24 @@ class ReportRepository {
     return userId;
   }
 
-  /// Mengambil daftar barang aktif milik pengguna yang sedang login.
+  /// Mengambil daftar barang aktif milik pengguna dari SQLite lokal.
   Future<List<ItemModel>> fetchActiveItems() async {
     final userId = _requireUserId;
-    final response = await _client
-        .from(_itemsTable)
-        .select('*, categories(name)')
-        .eq('user_id', userId)
-        .eq('is_active', true)
-        .order('name', ascending: true);
-
-    return (response as List<dynamic>)
-        .map((row) => ItemModel.fromJson(row as Map<String, dynamic>))
-        .toList();
+    final items = await _localStore.getItems(userId, activeOnly: true);
+    items.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    return items;
   }
 
-  /// Mengambil transaksi stok milik pengguna pada rentang tanggal [dateRange].
-  ///
-  /// Batas tanggal dikonversi ke UTC ISO-8601 agar konsisten dengan kolom
-  /// `timestamptz` pada Supabase.
+  /// Mengambil transaksi stok milik pengguna pada rentang tanggal [dateRange] dari SQLite lokal.
   Future<List<StockTransactionModel>> fetchTransactionsInRange(
     ReportDateRange dateRange,
   ) async {
     final userId = _requireUserId;
-    final startUtc = dateRange.start.toUtc().toIso8601String();
-    final endUtc = dateRange.end.toUtc().toIso8601String();
-
-    final response = await _client
-        .from(_transactionsTable)
-        .select('*, items(name, sku, unit, image_url)')
-        .eq('user_id', userId)
-        .gte('tanggal', startUtc)
-        .lte('tanggal', endUtc)
-        .order('tanggal', ascending: false)
-        .order('created_at', ascending: false);
-
-    return (response as List<dynamic>)
-        .map(
-          (row) => StockTransactionModel.fromJson(row as Map<String, dynamic>),
-        )
-        .toList();
+    return _localStore.getTransactionsInRange(
+      userId,
+      dateRange.start.toUtc(),
+      dateRange.end.toUtc(),
+    );
   }
 
   /// Mengambil data barang aktif dan transaksi pada periode terpilih secara paralel.

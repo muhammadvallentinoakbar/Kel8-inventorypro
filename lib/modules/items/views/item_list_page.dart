@@ -119,6 +119,28 @@ class _ItemListPageState extends State<ItemListPage> {
             );
           }),
           const SizedBox(height: 4),
+          Obx(() {
+            final currentStatus = _controller.stockStatusFilter.value;
+            return SizedBox(
+              height: 40,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                children: ItemStockStatusFilter.values.map((status) {
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(status.label),
+                      selected: currentStatus == status,
+                      onSelected: (_) =>
+                          _controller.stockStatusFilter.value = status,
+                    ),
+                  );
+                }).toList(),
+              ),
+            );
+          }),
+          const SizedBox(height: 4),
           Expanded(
             child: Obx(() {
               if (_controller.isLoading.value && _controller.items.isEmpty) {
@@ -129,7 +151,9 @@ class _ItemListPageState extends State<ItemListPage> {
               if (filtered.isEmpty) {
                 final hasFilter =
                     _controller.searchQuery.value.trim().isNotEmpty ||
-                    _controller.selectedCategoryId.value != null;
+                    _controller.selectedCategoryId.value != null ||
+                    _controller.stockStatusFilter.value !=
+                        ItemStockStatusFilter.all;
 
                 return RefreshIndicator(
                   onRefresh: _controller.loadInitialData,
@@ -173,6 +197,8 @@ class _ItemListPageState extends State<ItemListPage> {
                                   _searchController.clear();
                                   _controller.searchQuery.value = '';
                                   _controller.selectedCategoryId.value = null;
+                                  _controller.stockStatusFilter.value =
+                                      ItemStockStatusFilter.all;
                                 },
                                 icon: const Icon(Icons.filter_alt_off_outlined),
                                 label: const Text('Reset Filter'),
@@ -234,6 +260,7 @@ class _ItemCard extends StatelessWidget {
             children: [
               ItemImageBox(
                 imageUrl: item.imageUrl,
+                localImagePath: item.localImagePath,
                 width: 60,
                 height: 60,
                 borderRadius: 10,
@@ -280,6 +307,26 @@ class _ItemCard extends StatelessWidget {
                           style: Theme.of(context).textTheme.bodyMedium
                               ?.copyWith(color: colorScheme.onSurfaceVariant),
                         ),
+                        if (!item.synced)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.amber.shade50,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: Colors.amber.shade300),
+                            ),
+                            child: Text(
+                              'Belum Sync',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.amber.shade900,
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ],

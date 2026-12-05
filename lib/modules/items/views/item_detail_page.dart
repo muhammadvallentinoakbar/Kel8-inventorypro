@@ -6,6 +6,7 @@ import '../../../app/routes/app_routes.dart';
 import '../../../data/models/item_model.dart';
 import '../../../data/models/stock_transaction_model.dart';
 import '../../../widgets/item_image_box.dart';
+import '../../transactions/controllers/stock_transaction_controller.dart';
 import '../controllers/item_controller.dart';
 
 /// Halaman Detail Barang dengan aksi Edit dan Hapus/Nonaktifkan.
@@ -85,6 +86,7 @@ class ItemDetailPage extends StatelessWidget {
           children: [
             ItemImageBox(
               imageUrl: item.imageUrl,
+              localImagePath: item.localImagePath,
               height: 210,
               width: double.infinity,
               borderRadius: 14,
@@ -228,6 +230,10 @@ class ItemDetailPage extends StatelessWidget {
                 ),
               ],
             ),
+            if (Get.isRegistered<StockTransactionController>()) ...[
+              const SizedBox(height: 22),
+              _ItemMutationHistoryCard(itemId: item.id, unit: item.unit),
+            ],
           ],
         ),
       );
@@ -261,5 +267,127 @@ class _DetailRow extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+class _ItemMutationHistoryCard extends StatelessWidget {
+  const _ItemMutationHistoryCard({required this.itemId, required this.unit});
+
+  final String itemId;
+  final String unit;
+
+  @override
+  Widget build(BuildContext context) {
+    final txController = Get.find<StockTransactionController>();
+
+    return Obx(() {
+      final list = txController.transactionsForItem(itemId).take(10).toList();
+      return Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Riwayat Mutasi Barang',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => Get.toNamed(Routes.transactionHistory),
+                    child: const Text('Lihat Semua'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              if (list.isEmpty)
+                Text(
+                  'Belum ada riwayat mutasi stok untuk barang ini.',
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                )
+              else
+                ListView.separated(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: list.length,
+                  separatorBuilder: (_, _) => const Divider(height: 14),
+                  itemBuilder: (context, index) {
+                    final tx = list[index];
+                    final isIn = tx.isStockIn;
+                    return Row(
+                      children: [
+                        Icon(
+                          isIn
+                              ? Icons.arrow_downward_rounded
+                              : Icons.arrow_upward_rounded,
+                          size: 18,
+                          color: isIn ? Colors.green.shade700 : Colors.red.shade700,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${isIn ? '+' : '-'}${tx.jumlah} $unit (${tx.tipe.code})',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              Text(
+                                DateFormat(
+                                  'dd MMM yyyy, HH:mm',
+                                ).format(tx.tanggal.toLocal()),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                              if (tx.catatan != null &&
+                                  tx.catatan!.trim().isNotEmpty)
+                                Text(
+                                  tx.catatan!,
+                                  style: const TextStyle(fontSize: 12),
+                                ),
+                            ],
+                          ),
+                        ),
+                        if (!tx.synced)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.amber.shade50,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: Colors.amber.shade300),
+                            ),
+                            child: Text(
+                              'Belum Sync',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.amber.shade900,
+                              ),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+            ],
+          ),
+        ),
+      );
+    });
   }
 }

@@ -574,6 +574,7 @@ class _LowStockCard extends StatelessWidget {
             children: [
               ItemImageBox(
                 imageUrl: item.imageUrl,
+                localImagePath: item.localImagePath,
                 width: 64,
                 height: 64,
                 borderRadius: 12,
