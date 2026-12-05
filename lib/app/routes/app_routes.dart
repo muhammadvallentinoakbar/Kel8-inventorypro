@@ -8,4 +8,5 @@ abstract class Routes {
   static const String itemDetail = '/items/detail';
   static const String stockTransaction = '/transactions';
   static const String transactionHistory = '/transactions/history';
+  static const String reports = '/reports';
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 import 'app/routes/app_pages.dart';
 import 'app/routes/app_routes.dart';
@@ -18,6 +19,7 @@ Future<void> main() async {
 }
 
 Future<void> _initializeDependencies() async {
+  await initializeDateFormatting('id_ID', null);
   await SupabaseService.initializeOnce();
   if (!Get.isRegistered<SupabaseService>()) {
     Get.put<SupabaseService>(SupabaseService(), permanent: true);

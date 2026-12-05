@@ -1101,6 +1101,14 @@ class _QuickActionsSection extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           _ActionTile(
+            icon: Icons.assessment_rounded,
+            color: const Color(0xFF7C3AED),
+            title: 'Laporan InventoryPro',
+            subtitle: 'Ringkasan periode, grafik stok & ekspor PDF',
+            onTap: () => Get.toNamed(Routes.reports),
+          ),
+          const SizedBox(height: 10),
+          _ActionTile(
             icon: Icons.list_alt_rounded,
             color: InventoryPalette.accentIndigo,
             title: 'Daftar Barang',
