@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../app/routes/app_routes.dart';
 import '../../../data/remote/supabase_service.dart';
 import '../../items/controllers/item_controller.dart';
+import '../../notifications/controllers/notification_controller.dart';
 import '../../transactions/controllers/stock_transaction_controller.dart';
 
 /// Controller GetX untuk mengelola autentikasi pengguna (Login, Register, Logout, Session).
@@ -217,6 +218,9 @@ class AuthController extends GetxController {
       currentUser.value = null;
       if (Get.isRegistered<ItemController>()) {
         Get.find<ItemController>().clearLocalState();
+      }
+      if (Get.isRegistered<NotificationController>()) {
+        Get.find<NotificationController>().clearLocalState();
       }
       if (Get.isRegistered<StockTransactionController>()) {
         Get.find<StockTransactionController>().clearLocalState();

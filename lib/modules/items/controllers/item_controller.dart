@@ -10,6 +10,7 @@ import '../../../data/models/item_model.dart';
 import '../../../data/remote/supabase_service.dart';
 import '../../../data/repositories/item_repository.dart';
 import '../../../data/services/image_picker_service.dart';
+import '../../notifications/controllers/notification_controller.dart';
 
 /// Controller GetX untuk mengelola daftar barang, filter, foto, CRUD, dan ringkasan stok.
 class ItemController extends GetxController {
@@ -92,6 +93,7 @@ class ItemController extends GetxController {
       ]);
       items.assignAll(results[0] as List<ItemModel>);
       categories.assignAll(results[1] as List<CategoryModel>);
+      await _evaluateLowStockNotifications();
       debugPrint(
         '[ItemController] Loaded ${items.length} items & '
         '${categories.length} categories for user '
@@ -286,6 +288,7 @@ class ItemController extends GetxController {
         );
       }
 
+      await _evaluateLowStockNotifications();
       return saved;
     } on StorageException catch (e) {
       _showMessage(
@@ -317,6 +320,7 @@ class ItemController extends GetxController {
     try {
       final permanentlyDeleted = await _repository.deleteOrDeactivateItem(item);
       items.removeWhere((element) => element.id == item.id);
+      await _evaluateLowStockNotifications();
 
       _showMessage(
         title: permanentlyDeleted ? 'Barang Dihapus' : 'Barang Dinonaktifkan',
@@ -344,6 +348,11 @@ class ItemController extends GetxController {
     searchQuery.value = '';
     selectedCategoryId.value = null;
     errorMessage.value = null;
+  }
+
+  Future<void> _evaluateLowStockNotifications() async {
+    if (!Get.isRegistered<NotificationController>()) return;
+    await Get.find<NotificationController>().evaluateItems(items.toList());
   }
 
   String? validateRequired(String? value, String fieldLabel) {

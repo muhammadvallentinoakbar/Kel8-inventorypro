@@ -8,6 +8,7 @@ import '../../../data/models/item_model.dart';
 import '../../../widgets/item_image_box.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../items/controllers/item_controller.dart';
+import '../../notifications/controllers/notification_controller.dart';
 import '../../transactions/controllers/stock_transaction_controller.dart';
 
 /// Halaman utama Dashboard InventoryPro setelah pengguna berhasil login.
@@ -21,6 +22,10 @@ class DashboardPage extends StatefulWidget {
 class _DashboardPageState extends State<DashboardPage> {
   AuthController get _authController => Get.find<AuthController>();
   ItemController get _itemController => Get.find<ItemController>();
+  NotificationController? get _notificationController =>
+      Get.isRegistered<NotificationController>()
+      ? Get.find<NotificationController>()
+      : null;
   StockTransactionController get _txController =>
       Get.find<StockTransactionController>();
 
@@ -105,6 +110,15 @@ class _DashboardPageState extends State<DashboardPage> {
           ],
         ),
         actions: [
+          Obx(() {
+            final lowCount = _itemController.lowStockCount;
+            final unreadCount = _notificationController?.unreadCount ?? lowCount;
+            return _NotificationBellButton(
+              lowStockCount: lowCount,
+              unreadCount: unreadCount,
+              onPressed: () => Get.toNamed(Routes.notifications),
+            );
+          }),
           Obx(() {
             final isBusy =
                 _itemController.isLoading.value ||
@@ -194,11 +208,15 @@ class _DashboardPageState extends State<DashboardPage> {
                             totalAvailableStock:
                                 _itemController.totalAvailableStock,
                             lowStockCount: _itemController.lowStockCount,
+                            unreadNotificationCount:
+                                _notificationController?.unreadCount ?? 0,
                             totalInToday: _txController.totalInToday,
                             totalOutToday: _txController.totalOutToday,
                             onOpenItems: () => Get.toNamed(Routes.items),
                             onOpenHistory: () =>
                                 Get.toNamed(Routes.transactionHistory),
+                            onOpenNotifications: () =>
+                                Get.toNamed(Routes.notifications),
                           ),
                         ),
                         const SizedBox(height: 24),
@@ -522,20 +540,24 @@ class _SummaryKpiGrid extends StatelessWidget {
     required this.totalProducts,
     required this.totalAvailableStock,
     required this.lowStockCount,
+    required this.unreadNotificationCount,
     required this.totalInToday,
     required this.totalOutToday,
     required this.onOpenItems,
     required this.onOpenHistory,
+    required this.onOpenNotifications,
   });
 
   final bool isWide;
   final int totalProducts;
   final int totalAvailableStock;
   final int lowStockCount;
+  final int unreadNotificationCount;
   final int totalInToday;
   final int totalOutToday;
   final VoidCallback onOpenItems;
   final VoidCallback onOpenHistory;
+  final VoidCallback onOpenNotifications;
 
   @override
   Widget build(BuildContext context) {
@@ -576,10 +598,12 @@ class _SummaryKpiGrid extends StatelessWidget {
       _KpiCard(
         title: 'Stok Menipis',
         value: fmt.format(lowStockCount),
-        subtitle: lowStockCount > 0 ? 'Perlu segera restock' : 'Semua aman',
+        subtitle: unreadNotificationCount > 0
+            ? '$unreadNotificationCount notifikasi belum dibaca'
+            : (lowStockCount > 0 ? 'Perlu segera restock' : 'Semua aman'),
         icon: Icons.warning_amber_rounded,
         accentColor: InventoryPalette.accentAmber,
-        onTap: onOpenItems,
+        onTap: onOpenNotifications,
       ),
     ];
 
@@ -748,7 +772,7 @@ class _LowStockSection extends StatelessWidget {
                 ),
               ),
               TextButton(
-                onPressed: () => Get.toNamed(Routes.items),
+                onPressed: () => Get.toNamed(Routes.notifications),
                 child: const Text('Lihat Semua'),
               ),
             ],
@@ -889,7 +913,7 @@ class _RecentItemsSection extends StatelessWidget {
                 ),
               ),
               TextButton(
-                onPressed: () => Get.toNamed(Routes.items),
+                onPressed: () => Get.toNamed(Routes.notifications),
                 child: const Text('Lihat Semua'),
               ),
             ],
@@ -1092,6 +1116,28 @@ class _QuickActionsSection extends StatelessWidget {
             onTap: () => Get.toNamed(Routes.stockTransaction),
           ),
           const SizedBox(height: 10),
+          Obx(() {
+            final itemCtrl = Get.find<ItemController>();
+            final notifCtrl = Get.isRegistered<NotificationController>()
+                ? Get.find<NotificationController>()
+                : null;
+            final lowCount = itemCtrl.lowStockCount;
+            final unreadCount = notifCtrl?.unreadCount ?? 0;
+            final subtitle = unreadCount > 0
+                ? '$lowCount barang menipis • $unreadCount belum dibaca'
+                : (lowCount > 0
+                      ? '$lowCount barang di bawah batas minimum'
+                      : 'Pantau barang yang perlu segera restock');
+            return _ActionTile(
+              icon: Icons.notifications_active_outlined,
+              color: InventoryPalette.accentAmber,
+              title: 'Notifikasi Stok Menipis',
+              subtitle: subtitle,
+              badgeCount: unreadCount > 0 ? unreadCount : lowCount,
+              onTap: () => Get.toNamed(Routes.notifications),
+            );
+          }),
+          const SizedBox(height: 10),
           _ActionTile(
             icon: Icons.history_rounded,
             color: const Color(0xFF0284C7),
@@ -1143,6 +1189,7 @@ class _ActionTile extends StatelessWidget {
     required this.color,
     required this.title,
     required this.subtitle,
+    this.badgeCount = 0,
     required this.onTap,
   });
 
@@ -1150,6 +1197,7 @@ class _ActionTile extends StatelessWidget {
   final Color color;
   final String title;
   final String subtitle;
+  final int badgeCount;
   final VoidCallback onTap;
 
   @override
@@ -1195,6 +1243,28 @@ class _ActionTile extends StatelessWidget {
                   ],
                 ),
               ),
+              if (badgeCount > 0) ...[
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: InventoryPalette.accentRose,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    badgeCount > 99 ? '99+' : '$badgeCount',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(width: 4),
               const Icon(
                 Icons.chevron_right_rounded,
                 color: InventoryPalette.textMuted,
@@ -1202,6 +1272,69 @@ class _ActionTile extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _NotificationBellButton extends StatelessWidget {
+  const _NotificationBellButton({
+    required this.lowStockCount,
+    required this.unreadCount,
+    required this.onPressed,
+  });
+
+  final int lowStockCount;
+  final int unreadCount;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final displayCount = unreadCount > 0 ? unreadCount : lowStockCount;
+    final badgeColor = unreadCount > 0
+        ? InventoryPalette.accentRose
+        : InventoryPalette.accentAmber;
+
+    return IconButton(
+      tooltip: 'Notifikasi Stok Menipis',
+      onPressed: onPressed,
+      icon: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Icon(
+            displayCount > 0
+                ? Icons.notifications_active_rounded
+                : Icons.notifications_outlined,
+          ),
+          if (displayCount > 0)
+            Positioned(
+              right: -6,
+              top: -4,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                constraints: const BoxConstraints(minWidth: 18, minHeight: 16),
+                decoration: BoxDecoration(
+                  color: badgeColor,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: InventoryPalette.slateDark,
+                    width: 1.5,
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  displayCount > 99 ? '99+' : '$displayCount',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    color: unreadCount > 0
+                        ? Colors.white
+                        : InventoryPalette.slateDark,
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

@@ -7,6 +7,8 @@ import '../../modules/items/bindings/item_binding.dart';
 import '../../modules/items/views/item_detail_page.dart';
 import '../../modules/items/views/item_form_page.dart';
 import '../../modules/items/views/item_list_page.dart';
+import '../../modules/notifications/bindings/notification_binding.dart';
+import '../../modules/notifications/views/low_stock_page.dart';
 import '../../modules/reports/bindings/report_binding.dart';
 import '../../modules/reports/views/report_page.dart';
 import '../../modules/transactions/bindings/stock_transaction_binding.dart';
@@ -55,6 +57,11 @@ class AppPages {
       name: Routes.reports,
       page: () => const ReportPage(),
       binding: ReportBinding(),
+    ),
+    GetPage(
+      name: Routes.notifications,
+      page: () => const LowStockPage(),
+      binding: NotificationBinding(),
     ),
   ];
 }
