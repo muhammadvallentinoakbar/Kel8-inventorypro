@@ -135,11 +135,11 @@ class _RegisterPageState extends State<RegisterPage> {
               () => FilledButton(
                 onPressed: _authController.isLoading.value ? null : _submit,
                 style: FilledButton.styleFrom(
-                  backgroundColor: InventoryAuthPalette.slateDark,
+                  backgroundColor: InventoryAuthPalette.oceanDark,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                 ),
                 child: _authController.isLoading.value
@@ -172,7 +172,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 TextButton(
                   onPressed: () => Get.offNamed(Routes.login),
                   style: TextButton.styleFrom(
-                    foregroundColor: InventoryAuthPalette.accentIndigo,
+                    foregroundColor: InventoryAuthPalette.accentTeal,
                   ),
                   child: const Text(
                     'Masuk di sini',

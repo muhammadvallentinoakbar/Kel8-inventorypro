@@ -198,10 +198,10 @@ void main() {
     expect(find.text('Satuan wajib diisi.'), findsOneWidget);
   });
 
-  testWidgets('Wide desktop layout renders InventoryPro showcase on LoginPage', (
+  testWidgets('Wide desktop layout fills 100% screen on Login and Register', (
     WidgetTester tester,
   ) async {
-    await tester.binding.setSurfaceSize(const Size(1200, 900));
+    await tester.binding.setSurfaceSize(const Size(1366, 768));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     await tester.pumpWidget(
@@ -209,8 +209,21 @@ void main() {
     );
 
     expect(find.text('InventoryPro'), findsOneWidget);
+    expect(find.text('Ringkasan Gudang Real-Time'), findsOneWidget);
     expect(find.text('Pelacakan SKU & Rak'), findsOneWidget);
     expect(find.text('Selamat Datang'), findsOneWidget);
+
+    // Verify full 100vw x 100vh coverage (no outer margin box)
+    final scaffoldSize = tester.getSize(find.byType(Scaffold));
+    expect(scaffoldSize, const Size(1366, 768));
+
+    // Also verify 1280x720 compact laptop height on RegisterPage
+    await tester.binding.setSurfaceSize(const Size(1280, 720));
+    await tester.tap(find.text('Daftar di sini'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Buat Akun InventoryPro'), findsOneWidget);
+    expect(tester.getSize(find.byType(Scaffold)), const Size(1280, 720));
   });
 
   testWidgets('DashboardPage renders cleanly on mobile and wide desktop', (

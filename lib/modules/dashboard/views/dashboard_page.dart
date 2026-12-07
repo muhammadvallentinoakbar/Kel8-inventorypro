@@ -12,6 +12,18 @@ import '../../notifications/controllers/notification_controller.dart';
 import '../../sync/controllers/sync_controller.dart';
 import '../../transactions/controllers/stock_transaction_controller.dart';
 
+class _DashColors {
+  _DashColors._();
+
+  static const Color oceanDark = Color(0xFF0B1F2E);
+  static const Color oceanMid = Color(0xFF102E42);
+  static const Color oceanTeal = Color(0xFF134154);
+  static const Color pageBg = Color(0xFFF4F7FA);
+  static const Color surfaceTint = Color(0xFFF8FAFC);
+  static const Color border = Color(0xFFE2E8F0);
+  static const Color accentTeal = Color(0xFF0D9488);
+}
+
 /// Halaman utama Dashboard InventoryPro setelah pengguna berhasil login.
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
@@ -61,6 +73,7 @@ class _DashboardPageState extends State<DashboardPage> {
   Future<void> _confirmLogout(BuildContext context) async {
     final shouldLogout = await Get.dialog<bool>(
       AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text('Konfirmasi Logout'),
         content: const Text('Apakah Anda yakin ingin keluar dari InventoryPro?'),
         actions: [
@@ -70,7 +83,10 @@ class _DashboardPageState extends State<DashboardPage> {
           ),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: InventoryPalette.slateDark,
+              backgroundColor: _DashColors.oceanDark,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
             ),
             onPressed: () => Get.back(result: true),
             child: const Text('Logout'),
@@ -87,32 +103,56 @@ class _DashboardPageState extends State<DashboardPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: InventoryPalette.pageBackground,
+      backgroundColor: _DashColors.pageBg,
       appBar: AppBar(
-        backgroundColor: InventoryPalette.slateDark,
+        backgroundColor: _DashColors.oceanDark,
         foregroundColor: Colors.white,
         elevation: 0,
-        titleSpacing: 16,
+        toolbarHeight: 66,
+        titleSpacing: 20,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(
+            height: 1,
+            color: Colors.white.withValues(alpha: 0.08),
+          ),
+        ),
         title: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(7),
+              padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: InventoryPalette.accentAmber,
-                borderRadius: BorderRadius.circular(10),
+                gradient: const LinearGradient(
+                  colors: [
+                    _DashColors.accentTeal,
+                    InventoryPalette.accentEmerald,
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(11),
+                boxShadow: [
+                  BoxShadow(
+                    color: _DashColors.accentTeal.withValues(alpha: 0.35),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
               ),
               child: const Icon(
                 Icons.inventory_2_rounded,
-                size: 18,
-                color: InventoryPalette.slateDark,
+                size: 20,
+                color: Colors.white,
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             const Flexible(
               child: Text(
                 'Dashboard InventoryPro',
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 18,
+                  letterSpacing: -0.2,
+                ),
               ),
             ),
           ],
@@ -161,26 +201,90 @@ class _DashboardPageState extends State<DashboardPage> {
               icon: const Icon(Icons.logout_rounded),
             ),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: 8),
         ],
       ),
       body: RefreshIndicator(
+        color: _DashColors.accentTeal,
         onRefresh: _refreshAll,
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final isTabletOrDesktop = constraints.maxWidth >= 720;
-            final isWideDesktop = constraints.maxWidth >= 960;
+            final w = constraints.maxWidth;
+            final isTablet = w >= 720;
+            final isDesktop = w >= 960;
+            final isTriple = w >= 1280;
+            final isKpiRow = w >= 1000;
+            final hPad = w >= 1280 ? 32.0 : (isTablet ? 24.0 : 16.0);
+
+            final lowStock = Obx(
+              () => _LowStockSection(
+                allItems: _itemController.items.toList(),
+                isLoading: _itemController.isLoading.value,
+              ),
+            );
+            final recent = Obx(
+              () => _RecentItemsSection(
+                allItems: _itemController.items.toList(),
+                isLoading: _itemController.isLoading.value,
+              ),
+            );
+            final quick = _QuickActionsSection(onRefresh: _refreshAll);
+
+            Widget bodyLayout;
+            if (isTriple) {
+              bodyLayout = IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(flex: 4, child: lowStock),
+                    const SizedBox(width: 20),
+                    Expanded(flex: 4, child: recent),
+                    const SizedBox(width: 20),
+                    Expanded(flex: 3, child: quick),
+                  ],
+                ),
+              );
+            } else if (isDesktop) {
+              bodyLayout = IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      flex: 6,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          lowStock,
+                          const SizedBox(height: 20),
+                          recent,
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 20),
+                    Expanded(flex: 4, child: quick),
+                  ],
+                ),
+              );
+            } else {
+              bodyLayout = Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  quick,
+                  const SizedBox(height: 20),
+                  lowStock,
+                  const SizedBox(height: 20),
+                  recent,
+                ],
+              );
+            }
 
             return ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: EdgeInsets.symmetric(
-                horizontal: isTabletOrDesktop ? 28 : 16,
-                vertical: 20,
-              ),
+              padding: EdgeInsets.symmetric(horizontal: hPad, vertical: 24),
               children: [
                 Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1160),
+                    constraints: const BoxConstraints(maxWidth: 1800),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -192,11 +296,11 @@ class _DashboardPageState extends State<DashboardPage> {
                             isOnline: _syncController?.isOnline.value ?? true,
                             pendingSyncCount:
                                 _syncController?.pendingCount.value ?? 0,
-                            isWide: isTabletOrDesktop,
+                            isWide: isTablet,
                             onAddItem: () => Get.toNamed(Routes.itemForm),
                           ),
                         ),
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 22),
                         Obx(() {
                           final err =
                               _itemController.errorMessage.value ??
@@ -205,7 +309,7 @@ class _DashboardPageState extends State<DashboardPage> {
                             return const SizedBox.shrink();
                           }
                           return Padding(
-                            padding: const EdgeInsets.only(bottom: 18),
+                            padding: const EdgeInsets.only(bottom: 20),
                             child: _ErrorBannerCard(
                               message: err,
                               onRetry: _refreshAll,
@@ -216,11 +320,13 @@ class _DashboardPageState extends State<DashboardPage> {
                           title: 'Ringkasan Stok Barang',
                           subtitle:
                               'Pantau total produk dan status ketersediaan stok',
+                          leadingIcon: Icons.analytics_outlined,
+                          accentColor: _DashColors.accentTeal,
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 14),
                         Obx(
                           () => _SummaryKpiGrid(
-                            isWide: isTabletOrDesktop,
+                            isWide: isKpiRow,
                             totalProducts: _itemController.totalProducts,
                             totalAvailableStock:
                                 _itemController.totalAvailableStock,
@@ -236,61 +342,8 @@ class _DashboardPageState extends State<DashboardPage> {
                                 Get.toNamed(Routes.notifications),
                           ),
                         ),
-                        const SizedBox(height: 24),
-                        if (isWideDesktop)
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                flex: 6,
-                                child: Column(
-                                  children: [
-                                    Obx(
-                                      () => _LowStockSection(
-                                        allItems: _itemController.items
-                                            .toList(),
-                                        isLoading:
-                                            _itemController.isLoading.value,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 20),
-                                    Obx(
-                                      () => _RecentItemsSection(
-                                        allItems: _itemController.items
-                                            .toList(),
-                                        isLoading:
-                                            _itemController.isLoading.value,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 20),
-                              Expanded(
-                                flex: 4,
-                                child: _QuickActionsSection(
-                                  onRefresh: _refreshAll,
-                                ),
-                              ),
-                            ],
-                          )
-                        else ...[
-                          _QuickActionsSection(onRefresh: _refreshAll),
-                          const SizedBox(height: 20),
-                          Obx(
-                            () => _LowStockSection(
-                              allItems: _itemController.items.toList(),
-                              isLoading: _itemController.isLoading.value,
-                            ),
-                          ),
-                          const SizedBox(height: 20),
-                          Obx(
-                            () => _RecentItemsSection(
-                              allItems: _itemController.items.toList(),
-                              isLoading: _itemController.isLoading.value,
-                            ),
-                          ),
-                        ],
+                        const SizedBox(height: 28),
+                        bodyLayout,
                       ],
                     ),
                   ),
@@ -328,40 +381,81 @@ class _HeroWelcomeCard extends StatelessWidget {
     final initial = displayName.trim().isNotEmpty
         ? displayName.trim()[0].toUpperCase()
         : 'U';
+    final today = DateFormat('EEEE, d MMMM y').format(DateTime.now());
 
     final userInfoRow = Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Container(
-          width: 56,
-          height: 56,
+          width: 62,
+          height: 62,
           decoration: BoxDecoration(
-            color: InventoryPalette.accentAmber,
-            borderRadius: BorderRadius.circular(16),
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [_DashColors.accentTeal, InventoryPalette.accentEmerald],
+            ),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.25),
+              width: 1.5,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: _DashColors.accentTeal.withValues(alpha: 0.35),
+                blurRadius: 16,
+                offset: const Offset(0, 6),
+              ),
+            ],
           ),
           alignment: Alignment.center,
           child: Text(
             initial,
             style: const TextStyle(
-              fontSize: 24,
+              fontSize: 26,
               fontWeight: FontWeight.w800,
-              color: InventoryPalette.slateDark,
+              color: Colors.white,
             ),
           ),
         ),
-        const SizedBox(width: 16),
+        const SizedBox(width: 18),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Row(
+                children: [
+                  const Icon(
+                    Icons.calendar_today_rounded,
+                    size: 12,
+                    color: Color(0xFF99F6E4),
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      today,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Color(0xFF99F6E4),
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.2,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 5),
               Text(
                 'Halo, $displayName',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                   color: Colors.white,
                   fontWeight: FontWeight.w800,
+                  letterSpacing: -0.3,
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 2),
               Text(
                 userEmail,
                 overflow: TextOverflow.ellipsis,
@@ -370,7 +464,7 @@ class _HeroWelcomeCard extends StatelessWidget {
                   fontSize: 13.5,
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               Wrap(
                 spacing: 8,
                 runSpacing: 6,
@@ -393,7 +487,7 @@ class _HeroWelcomeCard extends StatelessWidget {
                   _StatusChip(
                     icon: Icons.category_rounded,
                     label: '$categoryCount Kategori',
-                    color: InventoryPalette.accentAmber,
+                    color: const Color(0xFF5EEAD4),
                   ),
                 ],
               ),
@@ -406,12 +500,17 @@ class _HeroWelcomeCard extends StatelessWidget {
     final addButton = FilledButton.icon(
       onPressed: onAddItem,
       style: FilledButton.styleFrom(
-        backgroundColor: InventoryPalette.accentAmber,
-        foregroundColor: InventoryPalette.slateDark,
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+        backgroundColor: Colors.white,
+        foregroundColor: _DashColors.oceanDark,
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
+        elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
-      icon: const Icon(Icons.add_box_rounded, size: 20),
+      icon: const Icon(
+        Icons.add_box_rounded,
+        size: 20,
+        color: _DashColors.accentTeal,
+      ),
       label: const Text(
         'Tambah Barang',
         style: TextStyle(fontWeight: FontWeight.w700),
@@ -424,36 +523,84 @@ class _HeroWelcomeCard extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            InventoryPalette.slateDark,
-            InventoryPalette.slateMid,
-            Color(0xFF1E1B4B),
+            _DashColors.oceanDark,
+            _DashColors.oceanMid,
+            _DashColors.oceanTeal,
           ],
         ),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
         boxShadow: [
           BoxShadow(
-            color: InventoryPalette.slateDark.withValues(alpha: 0.14),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
+            color: _DashColors.oceanDark.withValues(alpha: 0.16),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
           ),
         ],
       ),
-      padding: EdgeInsets.all(isWide ? 24 : 18),
-      child: isWide
-          ? Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(child: userInfoRow),
-                const SizedBox(width: 16),
-                addButton,
-              ],
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [userInfoRow, const SizedBox(height: 16), addButton],
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          Positioned.fill(child: CustomPaint(painter: _HeroGridPainter())),
+          Positioned(
+            right: -50,
+            top: -50,
+            child: Container(
+              width: 200,
+              height: 200,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: _DashColors.accentTeal.withValues(alpha: 0.16),
+              ),
             ),
+          ),
+          Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: isWide ? 30 : 18,
+              vertical: isWide ? 26 : 18,
+            ),
+            child: isWide
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(child: userInfoRow),
+                      const SizedBox(width: 20),
+                      addButton,
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      userInfoRow,
+                      const SizedBox(height: 16),
+                      addButton,
+                    ],
+                  ),
+          ),
+        ],
+      ),
     );
   }
+}
+
+class _HeroGridPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.03)
+      ..strokeWidth = 1;
+
+    const step = 32.0;
+    for (double x = 0; x < size.width; x += step) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
+    }
+    for (double y = 0; y < size.height; y += step) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _StatusChip extends StatelessWidget {
@@ -470,11 +617,11 @@ class _StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -513,7 +660,7 @@ class _ErrorBannerCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: colorScheme.error.withValues(alpha: 0.3)),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
         children: [
           Icon(
@@ -535,32 +682,86 @@ class _ErrorBannerCard extends StatelessWidget {
 }
 
 class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.title, required this.subtitle});
+  const _SectionHeader({
+    required this.title,
+    required this.subtitle,
+    this.leadingIcon,
+    this.accentColor = _DashColors.accentTeal,
+  });
 
   final String title;
   final String subtitle;
+  final IconData? leadingIcon;
+  final Color accentColor;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
+    return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w800,
-            color: InventoryPalette.slateDark,
+        if (leadingIcon != null) ...[
+          Container(
+            margin: const EdgeInsets.only(top: 2),
+            padding: const EdgeInsets.all(7),
+            decoration: BoxDecoration(
+              color: accentColor.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(leadingIcon, size: 17, color: accentColor),
           ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          subtitle,
-          style: const TextStyle(
-            color: InventoryPalette.textMuted,
-            fontSize: 13,
+          const SizedBox(width: 10),
+        ],
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: _DashColors.oceanDark,
+                  letterSpacing: -0.2,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                style: const TextStyle(
+                  color: InventoryPalette.textMuted,
+                  fontSize: 12.5,
+                ),
+              ),
+            ],
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Wadah kartu seragam bergaya SaaS untuk semua section.
+class _SectionCard extends StatelessWidget {
+  const _SectionCard({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _DashColors.border),
+        boxShadow: [
+          BoxShadow(
+            color: _DashColors.oceanDark.withValues(alpha: 0.04),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.all(22),
+      child: child,
     );
   }
 }
@@ -607,7 +808,7 @@ class _SummaryKpiGrid extends StatelessWidget {
         value: fmt.format(totalAvailableStock),
         subtitle: 'Akumulasi seluruh barang',
         icon: Icons.warehouse_rounded,
-        accentColor: const Color(0xFF0284C7),
+        accentColor: _DashColors.accentTeal,
         onTap: onOpenItems,
       ),
       _KpiCard(
@@ -639,13 +840,16 @@ class _SummaryKpiGrid extends StatelessWidget {
     ];
 
     if (isWide) {
-      return Row(
-        children: [
-          for (var i = 0; i < cards.length; i++) ...[
-            Expanded(child: cards[i]),
-            if (i < cards.length - 1) const SizedBox(width: 12),
+      return IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < cards.length; i++) ...[
+              Expanded(child: cards[i]),
+              if (i < cards.length - 1) const SizedBox(width: 14),
+            ],
           ],
-        ],
+        ),
       );
     }
 
@@ -696,11 +900,11 @@ class _KpiCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: InventoryPalette.cardBorder),
+        border: Border.all(color: _DashColors.border),
         boxShadow: [
           BoxShadow(
-            color: InventoryPalette.slateDark.withValues(alpha: 0.04),
-            blurRadius: 12,
+            color: _DashColors.oceanDark.withValues(alpha: 0.04),
+            blurRadius: 14,
             offset: const Offset(0, 4),
           ),
         ],
@@ -710,60 +914,178 @@ class _KpiCard extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: accentColor.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(icon, color: accentColor, size: 22),
+          child: Stack(
+            children: [
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                child: Container(
+                  height: 3.5,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [accentColor, accentColor.withValues(alpha: 0.5)],
                     ),
-                    if (onTap != null)
-                      const Icon(
-                        Icons.arrow_forward_ios_rounded,
-                        size: 14,
-                        color: InventoryPalette.textMuted,
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: accentColor.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(icon, color: accentColor, size: 22),
+                        ),
+                        if (onTap != null)
+                          Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: _DashColors.surfaceTint,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Icon(
+                              Icons.arrow_forward_ios_rounded,
+                              size: 12,
+                              color: InventoryPalette.textMuted,
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      value,
+                      style: Theme.of(context).textTheme.headlineMedium
+                          ?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: _DashColors.oceanDark,
+                            letterSpacing: -0.5,
+                          ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: _DashColors.oceanDark,
+                        fontSize: 13.5,
                       ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: InventoryPalette.textMuted,
+                        fontSize: 12,
+                      ),
+                    ),
                   ],
                 ),
-                const SizedBox(height: 14),
-                Text(
-                  value,
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: InventoryPalette.slateDark,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: InventoryPalette.slateDark,
-                    fontSize: 13.5,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: InventoryPalette.textMuted,
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Baris barang yang dipakai bersama oleh section "Perlu Perhatian" & "Terbaru".
+class _StockItemRow extends StatelessWidget {
+  const _StockItemRow({
+    required this.item,
+    required this.imageSize,
+    required this.showMinStock,
+  });
+
+  final ItemModel item;
+  final double imageSize;
+  final bool showMinStock;
+
+  @override
+  Widget build(BuildContext context) {
+    final isLow = showMinStock ? true : item.isLowStock;
+
+    return InkWell(
+      onTap: () => Get.toNamed(Routes.itemDetail, arguments: item),
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+        child: Row(
+          children: [
+            ItemImageBox(
+              imageUrl: item.imageUrl,
+              localImagePath: item.localImagePath,
+              width: imageSize,
+              height: imageSize,
+              borderRadius: 12,
+              placeholderIconSize: 22,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: _DashColors.oceanDark,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'SKU: ${item.sku} • ${item.categoryName ?? 'Tanpa Kategori'}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: InventoryPalette.textMuted,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: isLow
+                    ? const Color(0xFFFEF3C7)
+                    : const Color(0xFFDCFCE7),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: isLow
+                      ? const Color(0xFFFDE68A)
+                      : const Color(0xFFBBF7D0),
+                ),
+              ),
+              child: Text(
+                showMinStock
+                    ? '${item.stock}/${item.minStock} ${item.unit}'
+                    : '${item.stock} ${item.unit}',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: isLow
+                      ? const Color(0xFFB45309)
+                      : const Color(0xFF15803D),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -783,13 +1105,7 @@ class _LowStockSection extends StatelessWidget {
         .take(5)
         .toList();
 
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: InventoryPalette.cardBorder),
-      ),
-      padding: const EdgeInsets.all(18),
+    return _SectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -800,15 +1116,23 @@ class _LowStockSection extends StatelessWidget {
                 child: _SectionHeader(
                   title: 'Perlu Perhatian Stok',
                   subtitle: 'Barang dengan stok mendekati atau di bawah minimum',
+                  leadingIcon: Icons.warning_amber_rounded,
+                  accentColor: InventoryPalette.accentAmber,
                 ),
               ),
               TextButton(
                 onPressed: () => Get.toNamed(Routes.items),
-                child: const Text('Lihat Semua'),
+                style: TextButton.styleFrom(
+                  foregroundColor: _DashColors.accentTeal,
+                ),
+                child: const Text(
+                  'Lihat Semua',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           if (isLoading && allItems.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 28),
@@ -831,80 +1155,18 @@ class _LowStockSection extends StatelessWidget {
                   'Tidak ada barang yang berada di bawah batas stok minimum.',
             )
           else
-            ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: lowStockItems.length,
-              separatorBuilder: (_, _) => const Divider(height: 16),
-              itemBuilder: (context, index) {
-                final item = lowStockItems[index];
-                return InkWell(
-                  onTap: () => Get.toNamed(Routes.itemDetail, arguments: item),
-                  borderRadius: BorderRadius.circular(12),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      children: [
-                        ItemImageBox(
-                          imageUrl: item.imageUrl,
-                          localImagePath: item.localImagePath,
-                          width: 44,
-                          height: 44,
-                          borderRadius: 12,
-                          placeholderIconSize: 22,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                item.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  color: InventoryPalette.slateDark,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'SKU: ${item.sku} • ${item.categoryName ?? 'Tanpa Kategori'}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: InventoryPalette.textMuted,
-                                  fontSize: 12.5,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.orange.shade50,
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: Colors.orange.shade200),
-                          ),
-                          child: Text(
-                            '${item.stock}/${item.minStock} ${item.unit}',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.orange.shade900,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+            Column(
+              children: [
+                for (var i = 0; i < lowStockItems.length; i++) ...[
+                  _StockItemRow(
+                    item: lowStockItems[i],
+                    imageSize: 46,
+                    showMinStock: true,
                   ),
-                );
-              },
+                  if (i < lowStockItems.length - 1)
+                    const Divider(height: 14, color: Color(0xFFF1F5F9)),
+                ],
+              ],
             ),
         ],
       ),
@@ -925,13 +1187,7 @@ class _RecentItemsSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final recentItems = allItems.take(5).toList();
 
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: InventoryPalette.cardBorder),
-      ),
-      padding: const EdgeInsets.all(18),
+    return _SectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -942,15 +1198,23 @@ class _RecentItemsSection extends StatelessWidget {
                 child: _SectionHeader(
                   title: 'Barang Terbaru',
                   subtitle: 'Daftar barang yang terakhir diperbarui',
+                  leadingIcon: Icons.inventory_2_outlined,
+                  accentColor: InventoryPalette.accentIndigo,
                 ),
               ),
               TextButton(
                 onPressed: () => Get.toNamed(Routes.items),
-                child: const Text('Lihat Semua'),
+                style: TextButton.styleFrom(
+                  foregroundColor: _DashColors.accentTeal,
+                ),
+                child: const Text(
+                  'Lihat Semua',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           if (isLoading && allItems.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 28),
@@ -966,90 +1230,18 @@ class _RecentItemsSection extends StatelessWidget {
               onAction: () => Get.toNamed(Routes.itemForm),
             )
           else
-            ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: recentItems.length,
-              separatorBuilder: (_, _) => const Divider(height: 16),
-              itemBuilder: (context, index) {
-                final item = recentItems[index];
-                final isLow = item.isLowStock;
-
-                return InkWell(
-                  onTap: () => Get.toNamed(Routes.itemDetail, arguments: item),
-                  borderRadius: BorderRadius.circular(12),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      children: [
-                        ItemImageBox(
-                          imageUrl: item.imageUrl,
-                          localImagePath: item.localImagePath,
-                          width: 48,
-                          height: 48,
-                          borderRadius: 12,
-                          placeholderIconSize: 22,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                item.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  color: InventoryPalette.slateDark,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'SKU: ${item.sku} • ${item.categoryName ?? 'Tanpa Kategori'}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: InventoryPalette.textMuted,
-                                  fontSize: 12.5,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isLow
-                                ? Colors.orange.shade50
-                                : Colors.green.shade50,
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: isLow
-                                  ? Colors.orange.shade200
-                                  : Colors.green.shade200,
-                            ),
-                          ),
-                          child: Text(
-                            '${item.stock} ${item.unit}',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: isLow
-                                  ? Colors.orange.shade900
-                                  : Colors.green.shade900,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+            Column(
+              children: [
+                for (var i = 0; i < recentItems.length; i++) ...[
+                  _StockItemRow(
+                    item: recentItems[i],
+                    imageSize: 46,
+                    showMinStock: false,
                   ),
-                );
-              },
+                  if (i < recentItems.length - 1)
+                    const Divider(height: 14, color: Color(0xFFF1F5F9)),
+                ],
+              ],
             ),
         ],
       ),
@@ -1076,10 +1268,11 @@ class _EmptyLowStockState extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 28),
       decoration: BoxDecoration(
-        color: InventoryPalette.inputFill,
+        color: _DashColors.surfaceTint,
         borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _DashColors.border),
       ),
       child: Column(
         children: [
@@ -1090,7 +1283,7 @@ class _EmptyLowStockState extends StatelessWidget {
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontWeight: FontWeight.w700,
-              color: InventoryPalette.slateDark,
+              color: _DashColors.oceanDark,
             ),
           ),
           const SizedBox(height: 4),
@@ -1107,7 +1300,7 @@ class _EmptyLowStockState extends StatelessWidget {
             FilledButton.icon(
               onPressed: onAction,
               style: FilledButton.styleFrom(
-                backgroundColor: InventoryPalette.slateDark,
+                backgroundColor: _DashColors.oceanDark,
               ),
               icon: const Icon(Icons.add_rounded),
               label: Text(actionLabel!),
@@ -1126,21 +1319,17 @@ class _QuickActionsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: InventoryPalette.cardBorder),
-      ),
-      padding: const EdgeInsets.all(18),
+    return _SectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const _SectionHeader(
             title: 'Manajemen Barang & Stok',
             subtitle: 'Akses cepat modul inventaris dan transaksi',
+            leadingIcon: Icons.grid_view_rounded,
+            accentColor: _DashColors.accentTeal,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           _ActionTile(
             icon: Icons.swap_vert_rounded,
             color: InventoryPalette.accentEmerald,
@@ -1197,7 +1386,7 @@ class _QuickActionsSection extends StatelessWidget {
           const SizedBox(height: 10),
           _ActionTile(
             icon: Icons.add_box_outlined,
-            color: InventoryPalette.accentAmber,
+            color: _DashColors.accentTeal,
             title: 'Tambah Barang',
             subtitle: 'Input barang baru, stok awal & foto',
             onTap: () => Get.toNamed(Routes.itemForm),
@@ -1211,7 +1400,7 @@ class _QuickActionsSection extends StatelessWidget {
             final isOnline = syncCtrl?.isOnline.value ?? true;
             return _ActionTile(
               icon: Icons.sync_rounded,
-              color: InventoryPalette.slateMid,
+              color: _DashColors.oceanMid,
               title: 'Profil & Sinkronisasi Data',
               subtitle: isOnline
                   ? (pending > 0
@@ -1247,74 +1436,81 @@ class _ActionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: InventoryPalette.inputFill,
-      borderRadius: BorderRadius.circular(14),
+    return Container(
+      decoration: BoxDecoration(
+        color: _DashColors.surfaceTint,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _DashColors.border),
+      ),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, color: color, size: 22),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: InventoryPalette.slateDark,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: const TextStyle(
-                        color: InventoryPalette.textMuted,
-                        fontSize: 12.5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (badgeCount > 0) ...[
-                const SizedBox(width: 8),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(13),
+            child: Row(
+              children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
+                  padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: InventoryPalette.accentRose,
-                    borderRadius: BorderRadius.circular(20),
+                    color: color.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(11),
                   ),
-                  child: Text(
-                    badgeCount > 99 ? '99+' : '$badgeCount',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w800,
+                  child: Icon(icon, color: color, size: 20),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: _DashColors.oceanDark,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        style: const TextStyle(
+                          color: InventoryPalette.textMuted,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (badgeCount > 0) ...[
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: InventoryPalette.accentRose,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      badgeCount > 99 ? '99+' : '$badgeCount',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
+                ],
+                const SizedBox(width: 4),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  color: InventoryPalette.textMuted,
                 ),
               ],
-              const SizedBox(width: 4),
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: InventoryPalette.textMuted,
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -1362,7 +1558,7 @@ class _NotificationBellButton extends StatelessWidget {
                   color: badgeColor,
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
-                    color: InventoryPalette.slateDark,
+                    color: _DashColors.oceanDark,
                     width: 1.5,
                   ),
                 ),
@@ -1374,7 +1570,7 @@ class _NotificationBellButton extends StatelessWidget {
                     fontWeight: FontWeight.w800,
                     color: unreadCount > 0
                         ? Colors.white
-                        : InventoryPalette.slateDark,
+                        : _DashColors.oceanDark,
                   ),
                 ),
               ),
