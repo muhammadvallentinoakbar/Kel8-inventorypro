@@ -28,11 +28,15 @@ class AppPages {
       name: Routes.login,
       page: () => const LoginPage(),
       middlewares: [GuestMiddleware()],
+      transition: Transition.fadeIn,
+      transitionDuration: const Duration(milliseconds: 240),
     ),
     GetPage(
       name: Routes.register,
       page: () => const RegisterPage(),
       middlewares: [GuestMiddleware()],
+      transition: Transition.fadeIn,
+      transitionDuration: const Duration(milliseconds: 240),
     ),
     GetPage(
       name: Routes.dashboard,
@@ -51,6 +55,8 @@ class AppPages {
       page: () => const ItemFormPage(),
       binding: ItemBinding(),
       middlewares: [AuthMiddleware()],
+      transition: Transition.fadeIn,
+      transitionDuration: const Duration(milliseconds: 240),
     ),
     GetPage(
       name: Routes.itemDetail,

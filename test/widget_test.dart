@@ -25,6 +25,49 @@ class _FakeItemRepository extends ItemRepository {
   @override
   Future<List<ItemModel>> fetchItems({String? userId}) async =>
       List<ItemModel>.from(_store);
+
+  @override
+  Future<ItemModel> saveItemLocal({
+    ItemModel? editingItem,
+    required String name,
+    required String sku,
+    String? categoryId,
+    String? categoryName,
+    required String unit,
+    required int stock,
+    required int minStock,
+    String? rackLocation,
+    Uint8List? imageBytes,
+    String? imageFileName,
+    bool removeExistingImage = false,
+    String? userId,
+  }) async {
+    final updated = (editingItem ??
+            ItemModel(
+              id: 'item-new',
+              userId: userId ?? 'user-1',
+              name: name,
+              sku: sku,
+              unit: unit,
+              stock: stock,
+              minStock: minStock,
+            ))
+        .copyWith(
+          name: name.trim(),
+          sku: sku.trim(),
+          unit: unit.trim(),
+          minStock: minStock,
+          rackLocation: rackLocation?.trim(),
+          synced: true,
+        );
+    final idx = _store.indexWhere((e) => e.id == updated.id);
+    if (idx != -1) {
+      _store[idx] = updated;
+    } else {
+      _store.insert(0, updated);
+    }
+    return updated;
+  }
 }
 
 class _FakeStockTransactionRepository extends StockTransactionRepository {
@@ -170,6 +213,22 @@ void main() {
     expect(find.text('Email wajib diisi.'), findsOneWidget);
     expect(find.text('Password wajib diisi.'), findsOneWidget);
     expect(find.text('Konfirmasi password wajib diisi.'), findsOneWidget);
+
+    // Password strength indicator updates visually as user types
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Password'),
+      '123',
+    );
+    await tester.pump();
+    expect(find.text('Kekuatan Password'), findsOneWidget);
+    expect(find.text('Terlalu pendek (min. 6 karakter)'), findsOneWidget);
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Password'),
+      'InventoryPro2026!',
+    );
+    await tester.pump();
+    expect(find.text('Sangat Kuat'), findsOneWidget);
   });
 
   testWidgets('ItemListPage empty state and ItemFormPage validation', (
@@ -190,6 +249,8 @@ void main() {
 
     expect(find.text('Tambah Barang'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Simpan Barang'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Simpan Barang'));
     await tester.pump();
 
@@ -313,7 +374,7 @@ void main() {
   testWidgets('ItemFormPage shows photo controls in add mode', (
     WidgetTester tester,
   ) async {
-    await tester.binding.setSurfaceSize(const Size(800, 1200));
+    await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     await tester.pumpWidget(
@@ -321,12 +382,17 @@ void main() {
     );
     expect(find.text('Kamera'), findsOneWidget);
     expect(find.text('Galeri'), findsOneWidget);
+
+    await tester.binding.setSurfaceSize(const Size(1366, 768));
+    await tester.pumpAndSettle();
+    expect(find.text('Identitas & Kategori Barang'), findsOneWidget);
+    expect(find.text('Stok & Lokasi Penyimpanan'), findsOneWidget);
   });
 
   testWidgets('ItemList, ItemDetail, and ItemForm edit mode show photo UI', (
     WidgetTester tester,
   ) async {
-    await tester.binding.setSurfaceSize(const Size(800, 1200));
+    await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     const existingItem = ItemModel(
@@ -347,6 +413,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.text('Scanner Barcode'), findsOneWidget);
+    expect(find.text('Total: 1'), findsOneWidget);
+
+    await tester.binding.setSurfaceSize(const Size(1366, 768));
+    await tester.pumpAndSettle();
     expect(find.text('Scanner Barcode'), findsOneWidget);
 
     await tester.tap(find.text('Scanner Barcode'));
@@ -516,5 +587,61 @@ void main() {
     expect(find.text('Printer Thermal'), findsOneWidget);
     expect(find.text('+5 unit (IN)'), findsOneWidget);
     expect(find.text('Dicatat oleh: Vallentino'), findsOneWidget);
+  });
+
+  testWidgets('ItemFormPage shows Edit Barang Berhasil dialog after editing item', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1200, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    const existingItem = ItemModel(
+      id: 'item-edit-1',
+      userId: 'user-1',
+      name: 'Scanner Lama',
+      sku: 'SCN-001',
+      unit: 'unit',
+      stock: 10,
+      minStock: 2,
+    );
+    final fakeRepo = _FakeItemRepository([existingItem]);
+    Get.delete<ItemController>(force: true);
+    Get.delete<ItemRepository>(force: true);
+    Get.put<ItemRepository>(fakeRepo, permanent: true);
+    final ctrl = Get.put<ItemController>(
+      ItemController(repository: fakeRepo),
+      permanent: true,
+    );
+    ctrl.items.assignAll([existingItem]);
+
+    await tester.pumpWidget(
+      GetMaterialApp(initialRoute: Routes.items, getPages: AppPages.pages),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Scanner Lama'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Edit Barang'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Nama Barang *'),
+      'Scanner Baru',
+    );
+    await tester.tap(find.text('Simpan Perubahan'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Edit Barang Berhasil'), findsOneWidget);
+    expect(
+      find.textContaining('Perubahan pada "Scanner Baru" (SCN-001)'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Detail Barang'), findsOneWidget);
+    expect(find.text('Scanner Baru'), findsOneWidget);
   });
 }

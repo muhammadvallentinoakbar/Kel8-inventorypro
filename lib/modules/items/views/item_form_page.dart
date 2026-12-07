@@ -4,11 +4,22 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../core/theme/inventory_palette.dart';
 import '../../../data/models/item_model.dart';
 import '../../../widgets/item_image_box.dart';
+import '../../../widgets/saas_motion.dart';
 import '../controllers/item_controller.dart';
 
-/// Halaman Form Tambah dan Edit Barang.
+class _FormColors {
+  _FormColors._();
+
+  static const Color oceanDark = Color(0xFF0B1F2E);
+  static const Color pageBg = Color(0xFFF4F7FA);
+  static const Color accentTeal = Color(0xFF0D9488);
+  static const Color border = Color(0xFFE2E8F0);
+}
+
+/// Halaman Form Tambah dan Edit Barang bergaya Modern SaaS Dashboard.
 class ItemFormPage extends StatefulWidget {
   const ItemFormPage({super.key});
 
@@ -32,6 +43,7 @@ class _ItemFormPageState extends State<ItemFormPage> {
   String? _pickedImageName;
   String? _pickedImageMimeType;
   bool _removeExistingImage = false;
+  bool _hasValidationFeedback = false;
 
   ItemController get _controller => Get.find<ItemController>();
   bool get _isEditMode => _editingItem != null;
@@ -94,30 +106,79 @@ class _ItemFormPageState extends State<ItemFormPage> {
         child: Container(
           decoration: const BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
           ),
-          padding: const EdgeInsets.symmetric(vertical: 12),
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(
+                  color: InventoryPalette.inputBorder,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
               const ListTile(
+                contentPadding: EdgeInsets.symmetric(horizontal: 8),
                 title: Text(
                   'Pilih Sumber Foto',
-                  style: TextStyle(fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: _FormColors.oceanDark,
+                  ),
                 ),
                 subtitle: Text('Format JPG, PNG, atau WEBP (maks. 5 MB)'),
               ),
+              const Divider(height: 8),
               ListTile(
-                leading: const Icon(Icons.camera_alt_outlined),
-                title: const Text('Ambil dari Kamera'),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                leading: Container(
+                  padding: const EdgeInsets.all(9),
+                  decoration: BoxDecoration(
+                    color: _FormColors.accentTeal.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(
+                    Icons.camera_alt_outlined,
+                    color: _FormColors.accentTeal,
+                  ),
+                ),
+                title: const Text(
+                  'Ambil dari Kamera',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
                 onTap: () {
                   Get.back();
                   _pickImage(ImageSource.camera);
                 },
               ),
+              const SizedBox(height: 4),
               ListTile(
-                leading: const Icon(Icons.photo_library_outlined),
-                title: const Text('Pilih dari Galeri'),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                leading: Container(
+                  padding: const EdgeInsets.all(9),
+                  decoration: BoxDecoration(
+                    color: InventoryPalette.accentIndigo.withValues(
+                      alpha: 0.12,
+                    ),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(
+                    Icons.photo_library_outlined,
+                    color: InventoryPalette.accentIndigo,
+                  ),
+                ),
+                title: const Text(
+                  'Pilih dari Galeri',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
                 onTap: () {
                   Get.back();
                   _pickImage(ImageSource.gallery);
@@ -136,25 +197,40 @@ class _ItemFormPageState extends State<ItemFormPage> {
 
     final createdName = await Get.dialog<String>(
       AlertDialog(
-        title: const Text('Tambah Kategori Baru'),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text(
+          'Tambah Kategori Baru',
+          style: TextStyle(
+            fontWeight: FontWeight.w800,
+            color: _FormColors.oceanDark,
+          ),
+        ),
         content: Form(
           key: formKey,
-          child: TextFormField(
-            controller: categoryNameController,
-            autofocus: true,
-            textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(
-              labelText: 'Nama Kategori',
-              hintText: 'Contoh: Elektronik, ATK, Bahan Baku',
-              border: OutlineInputBorder(),
+          child: SaasFocusField(
+            child: TextFormField(
+              controller: categoryNameController,
+              autofocus: true,
+              textCapitalization: TextCapitalization.words,
+              decoration: _buildInputDecoration(
+                label: 'Nama Kategori',
+                hint: 'Contoh: Elektronik, ATK, Bahan Baku',
+                prefixIcon: Icons.category_outlined,
+              ),
+              validator: (value) =>
+                  _controller.validateRequired(value, 'Nama kategori'),
             ),
-            validator: (value) =>
-                _controller.validateRequired(value, 'Nama kategori'),
           ),
         ),
         actions: [
           TextButton(onPressed: () => Get.back(), child: const Text('Batal')),
           FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: _FormColors.oceanDark,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
             onPressed: () {
               if (formKey.currentState?.validate() ?? false) {
                 Get.back(result: categoryNameController.text.trim());
@@ -180,7 +256,11 @@ class _ItemFormPageState extends State<ItemFormPage> {
 
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) {
+      setState(() => _hasValidationFeedback = true);
       return;
+    }
+    if (_hasValidationFeedback) {
+      setState(() => _hasValidationFeedback = false);
     }
     FocusScope.of(context).unfocus();
 
@@ -197,16 +277,135 @@ class _ItemFormPageState extends State<ItemFormPage> {
       imageFileName: _pickedImageName,
       imageMimeType: _pickedImageMimeType,
       removeExistingImage: _removeExistingImage,
+      showSuccessSnackbar: !_isEditMode,
     );
 
     if (saved != null && mounted) {
-      Get.back(result: saved);
+      if (_isEditMode) {
+        await _showEditSuccessDialog(saved);
+      }
+      if (mounted) {
+        Get.back(result: saved);
+      }
     }
+  }
+
+  Future<void> _showEditSuccessDialog(ItemModel saved) async {
+    await Get.dialog<void>(
+      AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        contentPadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: InventoryPalette.accentEmerald.withValues(alpha: 0.14),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.check_circle_rounded,
+                color: InventoryPalette.accentEmerald,
+                size: 42,
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Edit Barang Berhasil',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: 18,
+                color: _FormColors.oceanDark,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              saved.synced
+                  ? 'Perubahan pada "${saved.name}" (${saved.sku}) berhasil disimpan & disinkronkan.'
+                  : 'Perubahan pada "${saved.name}" (${saved.sku}) berhasil disimpan.',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: InventoryPalette.textMuted,
+                fontSize: 13.5,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: _FormColors.oceanDark,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                onPressed: () => Get.back(),
+                child: const Text(
+                  'OK',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      barrierDismissible: false,
+    );
+  }
+
+  InputDecoration _buildInputDecoration({
+    required String label,
+    String? hint,
+    String? helperText,
+    required IconData prefixIcon,
+  }) {
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      helperText: helperText,
+      labelStyle: const TextStyle(
+        color: InventoryPalette.textMuted,
+        fontSize: 13.5,
+        fontWeight: FontWeight.w500,
+      ),
+      prefixIcon: Icon(
+        prefixIcon,
+        size: 20,
+        color: InventoryPalette.textMuted,
+      ),
+      filled: true,
+      fillColor: InventoryPalette.inputFill,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: InventoryPalette.inputBorder),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: InventoryPalette.inputBorder),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: _FormColors.accentTeal, width: 1.8),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Color(0xFFDC2626)),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Color(0xFFDC2626), width: 1.8),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     final existingUrl = _editingItem?.imageUrl;
     final existingLocalPath = _editingItem?.localImagePath;
     final hasExistingImage =
@@ -215,301 +414,603 @@ class _ItemFormPageState extends State<ItemFormPage> {
             (existingLocalPath != null && existingLocalPath.trim().isNotEmpty));
 
     return Scaffold(
+      backgroundColor: _FormColors.pageBg,
       appBar: AppBar(
-        title: Text(_isEditMode ? 'Edit Barang' : 'Tambah Barang'),
+        backgroundColor: _FormColors.oceanDark,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        toolbarHeight: 64,
+        leading: IconButton(
+          tooltip: 'Kembali',
+          onPressed: () => Get.back(),
+          icon: Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(Icons.arrow_back_rounded, size: 18),
+          ),
+        ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(
+            height: 1,
+            color: Colors.white.withValues(alpha: 0.08),
+          ),
+        ),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(7),
+              decoration: BoxDecoration(
+                color: _FormColors.accentTeal.withValues(alpha: 0.25),
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: Icon(
+                _isEditMode ? Icons.edit_note_rounded : Icons.add_box_rounded,
+                size: 19,
+                color: const Color(0xFF5EEAD4),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Text(
+                _isEditMode ? 'Edit Barang' : 'Tambah Barang',
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+        ),
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 520),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _buildImageSection(
-                      colorScheme: colorScheme,
-                      hasExistingImage: hasExistingImage,
-                      existingUrl: existingUrl,
-                    ),
-                    const SizedBox(height: 20),
-                    TextFormField(
-                      controller: _nameController,
-                      textCapitalization: TextCapitalization.words,
-                      textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(
-                        labelText: 'Nama Barang *',
-                        hintText: 'Contoh: Kertas A4 80gsm',
-                        prefixIcon: Icon(Icons.inventory_2_outlined),
-                        border: OutlineInputBorder(),
-                      ),
-                      validator: (value) =>
-                          _controller.validateRequired(value, 'Nama barang'),
-                    ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      controller: _skuController,
-                      textCapitalization: TextCapitalization.characters,
-                      textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(
-                        labelText: 'SKU / Kode Barang *',
-                        hintText: 'Contoh: KRT-A4-001',
-                        prefixIcon: Icon(Icons.qr_code_outlined),
-                        border: OutlineInputBorder(),
-                      ),
-                      validator: (value) => _controller.validateRequired(
-                        value,
-                        'SKU atau kode barang',
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Obx(() {
-                      final categories = _controller.categories;
-                      final validSelectedId =
-                          categories.any((c) => c.id == _selectedCategoryId)
-                          ? _selectedCategoryId
-                          : null;
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final w = constraints.maxWidth;
+            final isWide = w >= 900;
+            final isTwoColInputs = w >= 1100;
+            final isNarrowPhone = w < 480;
+            final hPad = w >= 1280 ? 32.0 : (isWide ? 24.0 : 16.0);
 
-                      return Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: DropdownButtonFormField<String?>(
-                              initialValue: validSelectedId,
-                              decoration: const InputDecoration(
-                                labelText: 'Kategori',
-                                prefixIcon: Icon(Icons.category_outlined),
-                                border: OutlineInputBorder(),
-                              ),
-                              items: [
-                                const DropdownMenuItem<String?>(
-                                  value: null,
-                                  child: Text('Tanpa Kategori'),
-                                ),
-                                ...categories.map(
-                                  (category) => DropdownMenuItem<String?>(
-                                    value: category.id,
-                                    child: Text(category.name),
-                                  ),
-                                ),
-                              ],
-                              onChanged: (value) {
-                                setState(() {
-                                  _selectedCategoryId = value;
-                                });
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          IconButton.filledTonal(
-                            tooltip: 'Tambah Kategori Baru',
-                            onPressed: _showAddCategoryDialog,
-                            icon: const Icon(Icons.add_rounded),
-                          ),
-                        ],
-                      );
-                    }),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      controller: _unitController,
-                      textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(
-                        labelText: 'Satuan *',
-                        hintText: 'Contoh: pcs, box, rim, kg, unit',
-                        prefixIcon: Icon(Icons.straighten_outlined),
-                        border: OutlineInputBorder(),
+            return SingleChildScrollView(
+              padding: EdgeInsets.symmetric(horizontal: hPad, vertical: 22),
+              child: SizedBox(
+                width: w - hPad * 2,
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SaasEntrance(
+                        child: _FormIntroBanner(isEditMode: _isEditMode),
                       ),
-                      validator: (value) =>
-                          _controller.validateRequired(value, 'Satuan'),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextFormField(
-                            controller: _stockController,
-                            readOnly: _isEditMode,
-                            enabled: !_isEditMode,
-                            keyboardType: TextInputType.number,
-                            textInputAction: TextInputAction.next,
-                            decoration: InputDecoration(
-                              labelText: _isEditMode
-                                  ? 'Stok Saat Ini'
-                                  : 'Stok Awal *',
-                              helperText: _isEditMode
-                                  ? 'Ubah via Transaksi Stok'
-                                  : null,
-                              prefixIcon: const Icon(Icons.numbers_outlined),
-                              border: const OutlineInputBorder(),
+                      const SizedBox(height: 18),
+                      if (isWide)
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              flex: 4,
+                              child: SaasEntrance(
+                                delay: const Duration(milliseconds: 80),
+                                child: _buildImageSection(
+                                  hasExistingImage: hasExistingImage,
+                                  existingUrl: existingUrl,
+                                  previewHeight: 260,
+                                ),
+                              ),
                             ),
-                            validator: (value) => _isEditMode
-                                ? null
-                                : _controller.validateNonNegativeInt(
-                                    value,
-                                    'Stok awal',
-                                  ),
+                            const SizedBox(width: 22),
+                            Expanded(
+                              flex: 8,
+                              child: SaasEntrance(
+                                delay: const Duration(milliseconds: 140),
+                                child: _buildDetailsCard(
+                                  isTwoColInputs: isTwoColInputs,
+                                  isNarrowPhone: isNarrowPhone,
+                                ),
+                              ),
+                            ),
+                          ],
+                        )
+                      else ...[
+                        SaasEntrance(
+                          delay: const Duration(milliseconds: 60),
+                          child: _buildImageSection(
+                            hasExistingImage: hasExistingImage,
+                            existingUrl: existingUrl,
+                            previewHeight: 190,
                           ),
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: TextFormField(
-                            controller: _minStockController,
-                            keyboardType: TextInputType.number,
-                            textInputAction: TextInputAction.next,
-                            decoration: const InputDecoration(
-                              labelText: 'Stok Minimum *',
-                              prefixIcon: Icon(Icons.warning_amber_outlined),
-                              border: OutlineInputBorder(),
-                            ),
-                            validator: (value) => _controller
-                                .validateNonNegativeInt(value, 'Stok minimum'),
+                        const SizedBox(height: 18),
+                        SaasEntrance(
+                          delay: const Duration(milliseconds: 120),
+                          child: _buildDetailsCard(
+                            isTwoColInputs: false,
+                            isNarrowPhone: isNarrowPhone,
                           ),
                         ),
                       ],
-                    ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      controller: _rackController,
-                      textInputAction: TextInputAction.done,
-                      decoration: const InputDecoration(
-                        labelText: 'Lokasi Rak',
-                        hintText: 'Contoh: Rak A-02',
-                        prefixIcon: Icon(Icons.shelves),
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    Obx(() {
-                      final isBusy = _controller.isSubmitting.value;
-                      final isUploading = _controller.isUploadingPhoto.value;
-                      return FilledButton.icon(
-                        onPressed: isBusy ? null : _submit,
-                        style: FilledButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                        ),
-                        icon: isBusy
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Icon(Icons.save_outlined),
-                        label: Text(
-                          isUploading
-                              ? 'Mengunggah Foto...'
-                              : isBusy
-                              ? 'Menyimpan...'
-                              : _isEditMode
-                              ? 'Simpan Perubahan'
-                              : 'Simpan Barang',
-                        ),
-                      );
-                    }),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ),
+            );
+          },
         ),
       ),
     );
   }
 
-  Widget _buildImageSection({
-    required ColorScheme colorScheme,
-    required bool hasExistingImage,
-    required String? existingUrl,
+  Widget _buildDetailsCard({
+    required bool isTwoColInputs,
+    required bool isNarrowPhone,
   }) {
-    final hasAnyPhoto = _pickedImageBytes != null || hasExistingImage;
+    final nameField = SaasFocusField(
+      child: TextFormField(
+        controller: _nameController,
+        textCapitalization: TextCapitalization.words,
+        textInputAction: TextInputAction.next,
+        decoration: _buildInputDecoration(
+          label: 'Nama Barang *',
+          hint: 'Contoh: Kertas A4 80gsm',
+          prefixIcon: Icons.inventory_2_outlined,
+        ),
+        validator: (value) =>
+            _controller.validateRequired(value, 'Nama barang'),
+      ),
+    );
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
-              runSpacing: 4,
-              children: [
-                Text(
-                  'Foto Barang',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
-                ),
-                Text(
-                  'JPG, PNG, WEBP • Maks. 5 MB',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
+    final skuField = SaasFocusField(
+      child: TextFormField(
+        controller: _skuController,
+        textCapitalization: TextCapitalization.characters,
+        textInputAction: TextInputAction.next,
+        decoration: _buildInputDecoration(
+          label: 'SKU / Kode Barang *',
+          hint: 'Contoh: KRT-A4-001',
+          prefixIcon: Icons.qr_code_outlined,
+        ),
+        validator: (value) =>
+            _controller.validateRequired(value, 'SKU atau kode barang'),
+      ),
+    );
+
+    final categorySelector = Obx(() {
+      final categories = _controller.categories;
+      final validSelectedId = categories.any((c) => c.id == _selectedCategoryId)
+          ? _selectedCategoryId
+          : null;
+      final selectedCatName = validSelectedId == null
+          ? null
+          : categories.firstWhere((c) => c.id == validSelectedId).name;
+
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: SaasFocusField(
+                  child: DropdownButtonFormField<String?>(
+                    initialValue: validSelectedId,
+                    decoration: _buildInputDecoration(
+                      label: 'Kategori',
+                      prefixIcon: Icons.category_outlined,
+                    ),
+                    items: [
+                      const DropdownMenuItem<String?>(
+                        value: null,
+                        child: Text('Tanpa Kategori'),
+                      ),
+                      ...categories.map(
+                        (category) => DropdownMenuItem<String?>(
+                          value: category.id,
+                          child: Text(category.name),
+                        ),
+                      ),
+                    ],
+                    onChanged: (value) {
+                      setState(() {
+                        _selectedCategoryId = value;
+                      });
+                    },
                   ),
                 ),
+              ),
+              const SizedBox(width: 8),
+              _AddCategoryButton(onPressed: _showAddCategoryDialog),
+            ],
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic,
+            child: selectedCatName == null
+                ? const SizedBox.shrink()
+                : Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: _FormColors.accentTeal.withValues(
+                              alpha: 0.10,
+                            ),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.check_circle_outline_rounded,
+                                size: 14,
+                                color: _FormColors.accentTeal,
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                'Kategori dipilih: $selectedCatName',
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: _FormColors.accentTeal,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+          ),
+        ],
+      );
+    });
+
+    final unitField = SaasFocusField(
+      child: TextFormField(
+        controller: _unitController,
+        textInputAction: TextInputAction.next,
+        decoration: _buildInputDecoration(
+          label: 'Satuan *',
+          hint: 'Contoh: pcs, box, rim, kg, unit',
+          prefixIcon: Icons.straighten_outlined,
+        ),
+        validator: (value) => _controller.validateRequired(value, 'Satuan'),
+      ),
+    );
+
+    final stockField = SaasFocusField(
+      child: TextFormField(
+        controller: _stockController,
+        readOnly: _isEditMode,
+        enabled: !_isEditMode,
+        keyboardType: TextInputType.number,
+        textInputAction: TextInputAction.next,
+        decoration: _buildInputDecoration(
+          label: _isEditMode ? 'Stok Saat Ini' : 'Stok Awal *',
+          helperText: _isEditMode ? 'Ubah via Transaksi Stok' : null,
+          prefixIcon: Icons.numbers_outlined,
+        ),
+        validator: (value) => _isEditMode
+            ? null
+            : _controller.validateNonNegativeInt(value, 'Stok awal'),
+      ),
+    );
+
+    final minStockField = SaasFocusField(
+      child: TextFormField(
+        controller: _minStockController,
+        keyboardType: TextInputType.number,
+        textInputAction: TextInputAction.next,
+        decoration: _buildInputDecoration(
+          label: 'Stok Minimum *',
+          prefixIcon: Icons.warning_amber_outlined,
+        ),
+        validator: (value) =>
+            _controller.validateNonNegativeInt(value, 'Stok minimum'),
+      ),
+    );
+
+    final rackField = SaasFocusField(
+      child: TextFormField(
+        controller: _rackController,
+        textInputAction: TextInputAction.done,
+        decoration: _buildInputDecoration(
+          label: 'Lokasi Rak',
+          hint: 'Contoh: Rak A-02',
+          prefixIcon: Icons.shelves,
+        ),
+      ),
+    );
+
+    return SaasHoverCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const _CardSectionTitle(
+            icon: Icons.inventory_2_outlined,
+            color: _FormColors.accentTeal,
+            title: 'Identitas & Kategori Barang',
+            subtitle: 'Lengkapi nama, SKU, kategori, dan satuan barang',
+          ),
+          const SizedBox(height: 18),
+          if (isTwoColInputs) ...[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(flex: 3, child: nameField),
+                const SizedBox(width: 14),
+                Expanded(flex: 2, child: skuField),
               ],
             ),
-            const SizedBox(height: 12),
-            ItemImageBox(
+            const SizedBox(height: 14),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(flex: 3, child: categorySelector),
+                const SizedBox(width: 14),
+                Expanded(flex: 2, child: unitField),
+              ],
+            ),
+          ] else ...[
+            nameField,
+            const SizedBox(height: 14),
+            skuField,
+            const SizedBox(height: 14),
+            categorySelector,
+            const SizedBox(height: 14),
+            unitField,
+          ],
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 20),
+            child: Divider(color: _FormColors.border, height: 1),
+          ),
+          const _CardSectionTitle(
+            icon: Icons.warehouse_outlined,
+            color: InventoryPalette.accentIndigo,
+            title: 'Stok & Lokasi Penyimpanan',
+            subtitle: 'Atur jumlah stok, batas minimum peringatan, dan rak',
+          ),
+          const SizedBox(height: 16),
+          if (isTwoColInputs)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: stockField),
+                const SizedBox(width: 14),
+                Expanded(child: minStockField),
+                const SizedBox(width: 14),
+                Expanded(child: rackField),
+              ],
+            )
+          else if (isNarrowPhone) ...[
+            stockField,
+            const SizedBox(height: 14),
+            minStockField,
+            const SizedBox(height: 14),
+            rackField,
+          ] else ...[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: stockField),
+                const SizedBox(width: 12),
+                Expanded(child: minStockField),
+              ],
+            ),
+            const SizedBox(height: 14),
+            rackField,
+          ],
+          AnimatedSize(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic,
+            child: _hasValidationFeedback
+                ? Padding(
+                    padding: const EdgeInsets.only(top: 16),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFEF2F2),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFFECACA)),
+                      ),
+                      child: const Row(
+                        children: [
+                          Icon(
+                            Icons.info_outline_rounded,
+                            size: 18,
+                            color: Color(0xFFDC2626),
+                          ),
+                          SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Periksa kembali kolom wajib yang ditandai merah sebelum menyimpan.',
+                              style: TextStyle(
+                                color: Color(0xFF991B1B),
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
+          const SizedBox(height: 24),
+          Obx(() {
+            final isBusy = _controller.isSubmitting.value;
+            final isUploading = _controller.isUploadingPhoto.value;
+            final label = isUploading
+                ? 'Mengunggah Foto...'
+                : isBusy
+                ? 'Menyimpan...'
+                : _isEditMode
+                ? 'Simpan Perubahan'
+                : 'Simpan Barang';
+
+            return SaasActionButton(
+              onPressed: _submit,
+              isLoading: isBusy,
+              backgroundColor: _FormColors.oceanDark,
+              icon: Icons.save_outlined,
+              label: label,
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildImageSection({
+    required bool hasExistingImage,
+    required String? existingUrl,
+    required double previewHeight,
+  }) {
+    final hasAnyPhoto = _pickedImageBytes != null || hasExistingImage;
+    final previewKey = _pickedImageBytes != null
+        ? 'memory_${_pickedImageName ?? ''}_${_pickedImageBytes!.length}'
+        : (hasExistingImage
+              ? 'existing_${existingUrl ?? _editingItem?.localImagePath ?? ''}'
+              : 'empty');
+
+    return SaasHoverCard(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.photo_camera_outlined,
+                    size: 18,
+                    color: _FormColors.accentTeal,
+                  ),
+                  SizedBox(width: 8),
+                  Text(
+                    'Foto Barang',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: _FormColors.oceanDark,
+                      fontSize: 15,
+                    ),
+                  ),
+                ],
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: InventoryPalette.inputFill,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: _FormColors.border),
+                ),
+                child: const Text(
+                  'JPG, PNG, WEBP • Maks. 5 MB',
+                  style: TextStyle(
+                    color: InventoryPalette.textMuted,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 240),
+            switchInCurve: Curves.easeOutCubic,
+            child: ItemImageBox(
+              key: ValueKey(previewKey),
               memoryBytes: _pickedImageBytes,
-              localImagePath: hasExistingImage ? _editingItem?.localImagePath : null,
+              localImagePath: hasExistingImage
+                  ? _editingItem?.localImagePath
+                  : null,
               imageUrl: hasExistingImage ? existingUrl : null,
-              height: 180,
+              height: previewHeight,
               width: double.infinity,
-              borderRadius: 12,
+              borderRadius: 14,
               placeholderIconSize: 44,
               emptyLabel: 'Belum ada foto',
             ),
-            const SizedBox(height: 12),
-            Obx(() {
-              final isBusy = _controller.isSubmitting.value;
-              return Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  if (!hasAnyPhoto) ...[
-                    OutlinedButton.icon(
-                      onPressed: isBusy
-                          ? null
-                          : () => _pickImage(ImageSource.camera),
-                      icon: const Icon(Icons.camera_alt_outlined),
-                      label: const Text('Kamera'),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: isBusy
-                          ? null
-                          : () => _pickImage(ImageSource.gallery),
-                      icon: const Icon(Icons.photo_library_outlined),
-                      label: const Text('Galeri'),
-                    ),
-                  ] else ...[
-                    OutlinedButton.icon(
-                      onPressed: isBusy ? null : _showPhotoSourceSheet,
-                      icon: const Icon(Icons.swap_horiz_rounded),
-                      label: const Text('Ganti Foto'),
-                    ),
-                    if (_pickedImageBytes != null &&
-                        _isEditMode &&
-                        !_removeExistingImage &&
-                        ((existingUrl?.trim().isNotEmpty ?? false) ||
-                            (_editingItem?.localImagePath?.trim().isNotEmpty ??
-                                false)))
-                      TextButton.icon(
-                        onPressed: isBusy
-                            ? null
-                            : () {
-                                setState(() {
-                                  _pickedImageBytes = null;
-                                  _pickedImageName = null;
-                                  _pickedImageMimeType = null;
-                                });
-                              },
-                        icon: const Icon(Icons.undo_rounded),
-                        label: const Text('Batalkan Pilihan'),
+          ),
+          const SizedBox(height: 14),
+          Obx(() {
+            final isBusy = _controller.isSubmitting.value;
+            return Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (!hasAnyPhoto) ...[
+                  OutlinedButton.icon(
+                    onPressed: isBusy
+                        ? null
+                        : () => _pickImage(ImageSource.camera),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: _FormColors.oceanDark,
+                      side: const BorderSide(
+                        color: InventoryPalette.inputBorder,
                       ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    icon: const Icon(Icons.camera_alt_outlined, size: 18),
+                    label: const Text('Kamera'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: isBusy
+                        ? null
+                        : () => _pickImage(ImageSource.gallery),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: _FormColors.oceanDark,
+                      side: const BorderSide(
+                        color: InventoryPalette.inputBorder,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    icon: const Icon(Icons.photo_library_outlined, size: 18),
+                    label: const Text('Galeri'),
+                  ),
+                ] else ...[
+                  OutlinedButton.icon(
+                    onPressed: isBusy ? null : _showPhotoSourceSheet,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: _FormColors.oceanDark,
+                      side: const BorderSide(
+                        color: InventoryPalette.inputBorder,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    icon: const Icon(Icons.swap_horiz_rounded, size: 18),
+                    label: const Text('Ganti Foto'),
+                  ),
+                  if (_pickedImageBytes != null &&
+                      _isEditMode &&
+                      !_removeExistingImage &&
+                      ((existingUrl?.trim().isNotEmpty ?? false) ||
+                          (_editingItem?.localImagePath?.trim().isNotEmpty ??
+                              false)))
                     TextButton.icon(
                       onPressed: isBusy
                           ? null
@@ -518,19 +1019,232 @@ class _ItemFormPageState extends State<ItemFormPage> {
                                 _pickedImageBytes = null;
                                 _pickedImageName = null;
                                 _pickedImageMimeType = null;
-                                _removeExistingImage = true;
                               });
                             },
-                      icon: const Icon(Icons.delete_outline),
-                      label: const Text('Hapus Foto'),
+                      icon: const Icon(Icons.undo_rounded, size: 18),
+                      label: const Text('Batalkan Pilihan'),
                     ),
-                  ],
+                  TextButton.icon(
+                    onPressed: isBusy
+                        ? null
+                        : () {
+                            setState(() {
+                              _pickedImageBytes = null;
+                              _pickedImageName = null;
+                              _pickedImageMimeType = null;
+                              _removeExistingImage = true;
+                            });
+                          },
+                    style: TextButton.styleFrom(
+                      foregroundColor: InventoryPalette.accentRose,
+                    ),
+                    icon: const Icon(Icons.delete_outline, size: 18),
+                    label: const Text('Hapus Foto'),
+                  ),
                 ],
-              );
-            }),
-          ],
+              ],
+            );
+          }),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(11),
+            decoration: BoxDecoration(
+              color: InventoryPalette.inputFill,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: _FormColors.border),
+            ),
+            child: const Row(
+              children: [
+                Icon(
+                  Icons.cloud_upload_outlined,
+                  size: 16,
+                  color: _FormColors.accentTeal,
+                ),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Foto tersimpan aman dan tersinkron ke Supabase Storage.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: InventoryPalette.textMuted,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AddCategoryButton extends StatefulWidget {
+  const _AddCategoryButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  State<_AddCategoryButton> createState() => _AddCategoryButtonState();
+}
+
+class _AddCategoryButtonState extends State<_AddCategoryButton> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: AnimatedScale(
+        scale: _hovered ? 1.05 : 1.0,
+        duration: const Duration(milliseconds: 140),
+        child: SizedBox(
+          height: 50,
+          width: 50,
+          child: IconButton.filledTonal(
+            tooltip: 'Tambah Kategori Baru',
+            style: IconButton.styleFrom(
+              backgroundColor: _FormColors.accentTeal.withValues(
+                alpha: _hovered ? 0.20 : 0.12,
+              ),
+              foregroundColor: _FormColors.accentTeal,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            onPressed: widget.onPressed,
+            icon: const Icon(Icons.add_rounded),
+          ),
         ),
       ),
+    );
+  }
+}
+
+class _FormIntroBanner extends StatelessWidget {
+  const _FormIntroBanner({required this.isEditMode});
+
+  final bool isEditMode;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [_FormColors.oceanDark, Color(0xFF134154)],
+        ),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: _FormColors.oceanDark.withValues(alpha: 0.14),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(
+              isEditMode
+                  ? Icons.edit_document
+                  : Icons.add_shopping_cart_rounded,
+              color: const Color(0xFF5EEAD4),
+              size: 22,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isEditMode
+                      ? 'Perbarui Informasi Produk'
+                      : 'Registrasi Produk Gudang Baru',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  isEditMode
+                      ? 'Ubah detail barang atau perbarui foto; stok diatur melalui transaksi.'
+                      : 'Isi detail produk, tentukan batas stok minimum, dan unggah foto barang.',
+                  style: const TextStyle(
+                    color: Color(0xFFCBD5E1),
+                    fontSize: 12.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CardSectionTitle extends StatelessWidget {
+  const _CardSectionTitle({
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.subtitle,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(icon, size: 18, color: color),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 15,
+                  color: _FormColors.oceanDark,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                style: const TextStyle(
+                  color: InventoryPalette.textMuted,
+                  fontSize: 12.5,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

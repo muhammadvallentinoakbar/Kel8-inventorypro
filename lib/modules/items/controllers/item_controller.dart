@@ -266,6 +266,7 @@ class ItemController extends GetxController {
     String? imageFileName,
     String? imageMimeType,
     bool removeExistingImage = false,
+    bool showSuccessSnackbar = true,
   }) async {
     if (isSubmitting.value) return null;
     isSubmitting.value = true;
@@ -320,16 +321,18 @@ class ItemController extends GetxController {
           Get.isRegistered<SyncController>() &&
           Get.find<SyncController>().isOnline.value;
 
-      _showMessage(
-        title: 'Berhasil',
-        message: editingItem == null
-            ? (latest.synced
-                  ? 'Barang "${latest.name}" berhasil disimpan & disinkronkan.'
-                  : 'Barang "${latest.name}" disimpan di perangkat${isOnline ? '.' : ' (offline, menunggu sinkronisasi).'}')
-            : (latest.synced
-                  ? 'Perubahan pada "${latest.name}" berhasil disimpan & disinkronkan.'
-                  : 'Perubahan "${latest.name}" disimpan lokal (menunggu sinkronisasi).'),
-      );
+      if (showSuccessSnackbar) {
+        _showMessage(
+          title: editingItem == null ? 'Berhasil' : 'Edit Barang Berhasil',
+          message: editingItem == null
+              ? (latest.synced
+                    ? 'Barang "${latest.name}" berhasil disimpan & disinkronkan.'
+                    : 'Barang "${latest.name}" disimpan di perangkat${isOnline ? '.' : ' (offline, menunggu sinkronisasi).'}')
+              : (latest.synced
+                    ? 'Perubahan pada "${latest.name}" berhasil disimpan & disinkronkan.'
+                    : 'Perubahan "${latest.name}" disimpan lokal (menunggu sinkronisasi).'),
+        );
+      }
 
       return latest;
     } on StorageException catch (e) {

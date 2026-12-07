@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../app/routes/app_routes.dart';
+import '../../../widgets/saas_motion.dart';
 import '../controllers/auth_controller.dart';
 import '../widgets/auth_shell.dart';
 
@@ -55,109 +56,111 @@ class _RegisterPageState extends State<RegisterPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TextFormField(
-              controller: _nameController,
-              textCapitalization: TextCapitalization.words,
-              textInputAction: TextInputAction.next,
-              decoration: buildAuthInputDecoration(
-                label: 'Nama Lengkap',
-                hint: 'Masukkan nama Anda',
-                prefixIcon: Icons.person_outline_rounded,
-              ),
-              validator: _authController.validateName,
-            ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _emailController,
-              keyboardType: TextInputType.emailAddress,
-              textInputAction: TextInputAction.next,
-              decoration: buildAuthInputDecoration(
-                label: 'Email',
-                hint: 'nama@perusahaan.com',
-                prefixIcon: Icons.email_outlined,
-              ),
-              validator: _authController.validateEmail,
-            ),
-            const SizedBox(height: 14),
-            Obx(
-              () => TextFormField(
-                controller: _passwordController,
-                obscureText: _authController.obscureRegisterPassword.value,
+            SaasFocusField(
+              child: TextFormField(
+                controller: _nameController,
+                textCapitalization: TextCapitalization.words,
                 textInputAction: TextInputAction.next,
                 decoration: buildAuthInputDecoration(
-                  label: 'Password',
-                  prefixIcon: Icons.lock_outline_rounded,
-                  suffixIcon: IconButton(
-                    onPressed: () {
-                      _authController.obscureRegisterPassword.toggle();
-                    },
-                    icon: Icon(
-                      _authController.obscureRegisterPassword.value
-                          ? Icons.visibility_outlined
-                          : Icons.visibility_off_outlined,
-                      color: InventoryAuthPalette.textMuted,
-                    ),
-                  ),
+                  label: 'Nama Lengkap',
+                  hint: 'Masukkan nama Anda',
+                  prefixIcon: Icons.person_outline_rounded,
                 ),
-                validator: _authController.validatePassword,
+                validator: _authController.validateName,
+              ),
+            ),
+            const SizedBox(height: 14),
+            SaasFocusField(
+              child: TextFormField(
+                controller: _emailController,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                decoration: buildAuthInputDecoration(
+                  label: 'Email',
+                  hint: 'nama@perusahaan.com',
+                  prefixIcon: Icons.email_outlined,
+                ),
+                validator: _authController.validateEmail,
               ),
             ),
             const SizedBox(height: 14),
             Obx(
-              () => TextFormField(
-                controller: _confirmPasswordController,
-                obscureText: _authController.obscureConfirmPassword.value,
-                textInputAction: TextInputAction.done,
-                onFieldSubmitted: (_) => _submit(),
-                decoration: buildAuthInputDecoration(
-                  label: 'Konfirmasi Password',
-                  prefixIcon: Icons.lock_reset_outlined,
-                  suffixIcon: IconButton(
-                    onPressed: () {
-                      _authController.obscureConfirmPassword.toggle();
-                    },
-                    icon: Icon(
-                      _authController.obscureConfirmPassword.value
-                          ? Icons.visibility_outlined
-                          : Icons.visibility_off_outlined,
-                      color: InventoryAuthPalette.textMuted,
+              () => SaasFocusField(
+                child: TextFormField(
+                  controller: _passwordController,
+                  obscureText: _authController.obscureRegisterPassword.value,
+                  textInputAction: TextInputAction.next,
+                  onChanged: (_) => setState(() {}),
+                  decoration: buildAuthInputDecoration(
+                    label: 'Password',
+                    prefixIcon: Icons.lock_outline_rounded,
+                    suffixIcon: IconButton(
+                      onPressed: () {
+                        _authController.obscureRegisterPassword.toggle();
+                      },
+                      icon: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 180),
+                        child: Icon(
+                          _authController.obscureRegisterPassword.value
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                          key: ValueKey(
+                            _authController.obscureRegisterPassword.value,
+                          ),
+                          color: InventoryAuthPalette.textMuted,
+                        ),
+                      ),
                     ),
                   ),
+                  validator: _authController.validatePassword,
                 ),
-                validator: (value) => _authController.validateConfirmPassword(
-                  value,
-                  _passwordController.text,
+              ),
+            ),
+            PasswordStrengthIndicator(password: _passwordController.text),
+            const SizedBox(height: 14),
+            Obx(
+              () => SaasFocusField(
+                child: TextFormField(
+                  controller: _confirmPasswordController,
+                  obscureText: _authController.obscureConfirmPassword.value,
+                  textInputAction: TextInputAction.done,
+                  onFieldSubmitted: (_) => _submit(),
+                  decoration: buildAuthInputDecoration(
+                    label: 'Konfirmasi Password',
+                    prefixIcon: Icons.lock_reset_outlined,
+                    suffixIcon: IconButton(
+                      onPressed: () {
+                        _authController.obscureConfirmPassword.toggle();
+                      },
+                      icon: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 180),
+                        child: Icon(
+                          _authController.obscureConfirmPassword.value
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                          key: ValueKey(
+                            _authController.obscureConfirmPassword.value,
+                          ),
+                          color: InventoryAuthPalette.textMuted,
+                        ),
+                      ),
+                    ),
+                  ),
+                  validator: (value) => _authController.validateConfirmPassword(
+                    value,
+                    _passwordController.text,
+                  ),
                 ),
               ),
             ),
             const SizedBox(height: 22),
             Obx(
-              () => FilledButton(
-                onPressed: _authController.isLoading.value ? null : _submit,
-                style: FilledButton.styleFrom(
-                  backgroundColor: InventoryAuthPalette.oceanDark,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: _authController.isLoading.value
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Text(
-                        'Daftar',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 15,
-                        ),
-                      ),
+              () => SaasActionButton(
+                onPressed: _submit,
+                isLoading: _authController.isLoading.value,
+                backgroundColor: InventoryAuthPalette.oceanDark,
+                icon: Icons.person_add_alt_1_rounded,
+                label: 'Daftar',
               ),
             ),
             const SizedBox(height: 14),

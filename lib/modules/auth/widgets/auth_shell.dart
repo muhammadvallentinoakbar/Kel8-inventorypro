@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/inventory_palette.dart';
+import '../../../widgets/saas_motion.dart';
 
 /// Palet warna autentikasi bertema website SaaS Inventory modern.
 class InventoryAuthPalette {
@@ -232,35 +233,40 @@ class AuthShell extends StatelessWidget {
                           const SizedBox(height: 24),
 
                           // Center Form Content
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 440),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Text(
-                                  formTitle,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .headlineMedium
-                                      ?.copyWith(
-                                        fontWeight: FontWeight.w800,
-                                        color: InventoryAuthPalette.oceanDark,
-                                        letterSpacing: -0.4,
-                                      ),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  formSubtitle,
-                                  style: Theme.of(context).textTheme.bodyMedium
-                                      ?.copyWith(
-                                        color: InventoryAuthPalette.textMuted,
-                                        fontSize: 14.5,
-                                        height: 1.45,
-                                      ),
-                                ),
-                                const SizedBox(height: 28),
-                                formChild,
-                              ],
+                          SaasEntrance(
+                            delay: const Duration(milliseconds: 60),
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 440),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Text(
+                                    formTitle,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .headlineMedium
+                                        ?.copyWith(
+                                          fontWeight: FontWeight.w800,
+                                          color: InventoryAuthPalette.oceanDark,
+                                          letterSpacing: -0.4,
+                                        ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    formSubtitle,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodyMedium
+                                        ?.copyWith(
+                                          color: InventoryAuthPalette.textMuted,
+                                          fontSize: 14.5,
+                                          height: 1.45,
+                                        ),
+                                  ),
+                                  const SizedBox(height: 28),
+                                  formChild,
+                                ],
+                              ),
                             ),
                           ),
                           const SizedBox(height: 24),
@@ -345,42 +351,44 @@ class AuthShell extends StatelessWidget {
                   ),
                 _MobileBrandHeader(compact: showBackButton),
                 SizedBox(height: showBackButton ? 10 : 16),
-                Container(
-                  padding: EdgeInsets.all(showBackButton ? 20 : 24),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                    boxShadow: [
-                      BoxShadow(
-                        color: InventoryAuthPalette.oceanDark.withValues(
-                          alpha: 0.08,
+                SaasEntrance(
+                  child: Container(
+                    padding: EdgeInsets.all(showBackButton ? 20 : 24),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: InventoryAuthPalette.oceanDark.withValues(
+                            alpha: 0.08,
+                          ),
+                          blurRadius: 24,
+                          offset: const Offset(0, 10),
                         ),
-                        blurRadius: 24,
-                        offset: const Offset(0, 10),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        formTitle,
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          color: InventoryAuthPalette.oceanDark,
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          formTitle,
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                color: InventoryAuthPalette.oceanDark,
+                              ),
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        formSubtitle,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: InventoryAuthPalette.textMuted,
+                        const SizedBox(height: 4),
+                        Text(
+                          formSubtitle,
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(color: InventoryAuthPalette.textMuted),
                         ),
-                      ),
-                      const SizedBox(height: 20),
-                      formChild,
-                    ],
+                        const SizedBox(height: 20),
+                        formChild,
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -560,19 +568,12 @@ class _BrandShowcasePanel extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 10),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
+                      const SaasGlassPill(
+                        padding: EdgeInsets.symmetric(
                           horizontal: 10,
                           vertical: 4,
                         ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.10),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.16),
-                          ),
-                        ),
-                        child: const Text(
+                        child: Text(
                           'CLOUD INVENTORY',
                           style: TextStyle(
                             color: Color(0xFF99F6E4),
@@ -587,36 +588,41 @@ class _BrandShowcasePanel extends StatelessWidget {
                   SizedBox(height: isCompactHeight ? 18 : 26),
 
                   // 2. Hero Copy + Realistic Light SaaS Web App Mockup
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Kendali Penuh atas Stok, Gudang, & Arus Barang.',
-                        style:
-                            (isCompactHeight
-                                    ? Theme.of(context).textTheme.headlineSmall
-                                    : Theme.of(
-                                        context,
-                                      ).textTheme.headlineMedium)
-                                ?.copyWith(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w800,
-                                  height: 1.2,
-                                  letterSpacing: -0.5,
-                                ),
-                      ),
-                      const SizedBox(height: 10),
-                      const Text(
-                        'Dirancang untuk bisnis modern: lacak ribuan SKU, kelola transaksi masuk dan keluar secara atomik, dan pantau ketersediaan stok secara real-time.',
-                        style: TextStyle(
-                          color: Color(0xFFCBD5E1),
-                          height: 1.5,
-                          fontSize: 14,
+                  SaasEntrance(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Kendali Penuh atas Stok, Gudang, & Arus Barang.',
+                          style:
+                              (isCompactHeight
+                                      ? Theme.of(context).textTheme.headlineSmall
+                                      : Theme.of(
+                                          context,
+                                        ).textTheme.headlineMedium)
+                                  ?.copyWith(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w800,
+                                    height: 1.2,
+                                    letterSpacing: -0.5,
+                                  ),
                         ),
-                      ),
-                      SizedBox(height: isCompactHeight ? 16 : 24),
-                      _SaasWebAppPreview(compact: isCompactHeight),
-                    ],
+                        const SizedBox(height: 10),
+                        const Text(
+                          'Dirancang untuk bisnis modern: lacak ribuan SKU, kelola transaksi masuk dan keluar secara atomik, dan pantau ketersediaan stok secara real-time.',
+                          style: TextStyle(
+                            color: Color(0xFFCBD5E1),
+                            height: 1.5,
+                            fontSize: 14,
+                          ),
+                        ),
+                        SizedBox(height: isCompactHeight ? 16 : 24),
+                        SaasFloating(
+                          amplitude: 5,
+                          child: _SaasWebAppPreview(compact: isCompactHeight),
+                        ),
+                      ],
+                    ),
                   ),
                   SizedBox(height: isCompactHeight ? 18 : 24),
 
