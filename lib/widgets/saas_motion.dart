@@ -257,6 +257,7 @@ class SaasActionButton extends StatefulWidget {
     this.foregroundColor = Colors.white,
     this.borderRadius = 12,
     this.verticalPadding = 16,
+    this.gradient,
   });
 
   final VoidCallback? onPressed;
@@ -267,6 +268,7 @@ class SaasActionButton extends StatefulWidget {
   final Color foregroundColor;
   final double borderRadius;
   final double verticalPadding;
+  final Gradient? gradient;
 
   @override
   State<SaasActionButton> createState() => _SaasActionButtonState();
@@ -309,34 +311,43 @@ class _SaasActionButtonState extends State<SaasActionButton> {
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
             decoration: BoxDecoration(
+              gradient: (!isDisabled && widget.gradient != null)
+                  ? widget.gradient
+                  : null,
+              color: (isDisabled && widget.gradient != null)
+                  ? widget.backgroundColor.withValues(alpha: 0.65)
+                  : null,
               borderRadius: BorderRadius.circular(widget.borderRadius),
               boxShadow: (!isDisabled && _isHovered)
                   ? [
                       BoxShadow(
-                        color: widget.backgroundColor.withValues(alpha: 0.28),
-                        blurRadius: 16,
-                        offset: const Offset(0, 6),
+                        color: widget.backgroundColor.withValues(alpha: 0.34),
+                        blurRadius: 18,
+                        offset: const Offset(0, 7),
                       ),
                     ]
                   : [
                       BoxShadow(
-                        color: widget.backgroundColor.withValues(alpha: 0.12),
-                        blurRadius: 8,
-                        offset: const Offset(0, 3),
+                        color: widget.backgroundColor.withValues(alpha: 0.18),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
                       ),
                     ],
             ),
             child: FilledButton(
               onPressed: isDisabled ? null : widget.onPressed,
               style: FilledButton.styleFrom(
-                backgroundColor: widget.backgroundColor,
+                backgroundColor: widget.gradient != null
+                    ? Colors.transparent
+                    : widget.backgroundColor,
                 foregroundColor: widget.foregroundColor,
-                disabledBackgroundColor: widget.backgroundColor.withValues(
-                  alpha: 0.65,
-                ),
+                disabledBackgroundColor: widget.gradient != null
+                    ? Colors.transparent
+                    : widget.backgroundColor.withValues(alpha: 0.65),
                 disabledForegroundColor: widget.foregroundColor.withValues(
                   alpha: 0.9,
                 ),
+                shadowColor: Colors.transparent,
                 padding: EdgeInsets.symmetric(
                   horizontal: 20,
                   vertical: widget.verticalPadding,

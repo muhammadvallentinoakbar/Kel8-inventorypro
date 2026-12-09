@@ -270,7 +270,8 @@ void main() {
     );
 
     expect(find.text('InventoryPro'), findsOneWidget);
-    expect(find.text('Ringkasan Gudang Real-Time'), findsOneWidget);
+    expect(find.text('Ringkasan Gudang Real-Time'), findsNothing);
+    expect(find.text('Cloud Inventory'), findsOneWidget);
     expect(find.text('Pelacakan SKU & Rak'), findsOneWidget);
     expect(find.text('Selamat Datang'), findsOneWidget);
 
@@ -285,6 +286,46 @@ void main() {
 
     expect(find.text('Buat Akun InventoryPro'), findsOneWidget);
     expect(tester.getSize(find.byType(Scaffold)), const Size(1280, 720));
+  });
+
+  testWidgets('Mobile phone layout renders cleanly on Login and Register', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(393, 852));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      GetMaterialApp(initialRoute: Routes.login, getPages: AppPages.pages),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('InventoryPro'), findsOneWidget);
+    expect(find.text('Cloud Inventory'), findsOneWidget);
+    expect(find.text('Sistem Gudang Cloud'), findsOneWidget);
+    expect(find.text('Selamat Datang'), findsOneWidget);
+    expect(find.text('Pelacakan SKU & Rak'), findsOneWidget);
+    expect(find.text('Sinkronisasi Cloud'), findsOneWidget);
+    expect(
+      find.text('Enkripsi Sesi & Row Level Security Aktif'),
+      findsOneWidget,
+    );
+
+    // Ensure hero copy stays completely above the white form card pill
+    final subtitleBottom = tester
+        .getBottomLeft(
+          find.text(
+            'Lacak ribuan SKU dan kelola transaksi masuk & keluar secara real-time.',
+          ),
+        )
+        .dy;
+    final badgeTop = tester.getTopLeft(find.text('Sistem Gudang Cloud')).dy;
+    expect(subtitleBottom, lessThan(badgeTop));
+
+    await tester.tap(find.text('Daftar di sini'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Buat Akun InventoryPro'), findsOneWidget);
+    expect(find.text('Daftar'), findsOneWidget);
   });
 
   testWidgets('DashboardPage renders cleanly on mobile and wide desktop', (

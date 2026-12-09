@@ -50,6 +50,7 @@ class _LoginPageState extends State<LoginPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SaasFocusField(
+              focusColor: InventoryAuthPalette.primaryBlue,
               child: TextFormField(
                 controller: _emailController,
                 keyboardType: TextInputType.emailAddress,
@@ -65,6 +66,7 @@ class _LoginPageState extends State<LoginPage> {
             const SizedBox(height: 16),
             Obx(
               () => SaasFocusField(
+                focusColor: InventoryAuthPalette.primaryBlue,
                 child: TextFormField(
                   controller: _passwordController,
                   obscureText: _authController.obscureLoginPassword.value,
@@ -100,24 +102,47 @@ class _LoginPageState extends State<LoginPage> {
               () => SaasActionButton(
                 onPressed: _submit,
                 isLoading: _authController.isLoading.value,
-                backgroundColor: InventoryAuthPalette.oceanDark,
+                backgroundColor: InventoryAuthPalette.primaryBlue,
+                gradient: InventoryAuthPalette.ctaGradient,
+                borderRadius: 16,
                 icon: Icons.login_rounded,
                 label: 'Masuk',
               ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 16),
+            const Row(
+              children: [
+                Expanded(child: Divider(color: Color(0xFFE2E8F0))),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 12),
+                  child: Text(
+                    'atau',
+                    style: TextStyle(
+                      color: InventoryAuthPalette.textMuted,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+                Expanded(child: Divider(color: Color(0xFFE2E8F0))),
+              ],
+            ),
+            const SizedBox(height: 10),
             Wrap(
               alignment: WrapAlignment.center,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 const Text(
                   'Belum punya akun?',
-                  style: TextStyle(color: InventoryAuthPalette.textMuted),
+                  style: TextStyle(
+                    color: InventoryAuthPalette.textMuted,
+                    fontSize: 13,
+                  ),
                 ),
                 TextButton(
                   onPressed: () => Get.toNamed(Routes.register),
                   style: TextButton.styleFrom(
-                    foregroundColor: InventoryAuthPalette.accentTeal,
+                    foregroundColor: InventoryAuthPalette.primaryBlue,
                   ),
                   child: const Text(
                     'Daftar di sini',
