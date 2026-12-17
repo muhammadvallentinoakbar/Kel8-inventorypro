@@ -10,16 +10,39 @@ import '../../../widgets/item_image_box.dart';
 import '../../../widgets/saas_motion.dart';
 import '../controllers/item_controller.dart';
 
+/// Palet warna Luxury Dark Gold untuk halaman Tambah & Edit Barang.
 class _FormColors {
   _FormColors._();
 
-  static const Color oceanDark = Color(0xFF0B1F2E);
-  static const Color pageBg = Color(0xFFF4F7FA);
-  static const Color accentTeal = Color(0xFF0D9488);
-  static const Color border = Color(0xFFE2E8F0);
+  static const Color bgPrimary = Color(0xFF090909);
+  static const Color bgSecondary = Color(0xFF151515);
+  static const Color cardBg = Color(0xFF1E1E1E);
+  static const Color cardInner = Color(0xFF111111);
+
+  static const Color goldPrimary = Color(0xFFD4AF37);
+  static const Color goldHighlight = Color(0xFFFFD978);
+  static const Color goldDeep = Color(0xFF9E7718);
+
+  static const Color textPrimary = Color(0xFFFFFFFF);
+  static const Color textSecondary = Color(0xFFA3A3A3);
+
+  static const Color inputBorder = Color(0xFF332D22);
+  static const Color roseAlert = Color(0xFFF43F5E);
+
+  static const LinearGradient goldGradient = LinearGradient(
+    begin: Alignment.centerLeft,
+    end: Alignment.centerRight,
+    colors: [Color(0xFFFFD978), Color(0xFFD4AF37), Color(0xFFA67C1E)],
+  );
+
+  static const TextStyle inputTextStyle = TextStyle(
+    color: textPrimary,
+    fontSize: 14,
+    fontWeight: FontWeight.w500,
+  );
 }
 
-/// Halaman Form Tambah dan Edit Barang bergaya Modern SaaS Dashboard.
+/// Halaman Form Tambah dan Edit Barang bertema Luxury Dark Gold.
 class ItemFormPage extends StatefulWidget {
   const ItemFormPage({super.key});
 
@@ -111,6 +134,29 @@ class _ItemFormPageState extends State<ItemFormPage> {
     super.dispose();
   }
 
+  ThemeData _buildLuxuryDarkTheme(BuildContext context) {
+    final base = Theme.of(context);
+    return base.copyWith(
+      brightness: Brightness.dark,
+      scaffoldBackgroundColor: _FormColors.bgPrimary,
+      canvasColor: _FormColors.cardBg,
+      colorScheme: base.colorScheme.copyWith(
+        brightness: Brightness.dark,
+        primary: _FormColors.goldPrimary,
+        onPrimary: _FormColors.bgPrimary,
+        secondary: _FormColors.goldHighlight,
+        surface: _FormColors.cardBg,
+        onSurface: _FormColors.textPrimary,
+        error: const Color(0xFFFCA5A5),
+      ),
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: _FormColors.goldHighlight,
+        selectionColor: _FormColors.goldPrimary.withValues(alpha: 0.28),
+        selectionHandleColor: _FormColors.goldHighlight,
+      ),
+    );
+  }
+
   Future<void> _pickImage(ImageSource source) async {
     final result = await _controller.pickItemPhoto(source, context: context);
     if (result == null || !mounted) return;
@@ -155,34 +201,56 @@ class _ItemFormPageState extends State<ItemFormPage> {
     if (existingManual.isNotEmpty && existingManual != candidate) {
       final confirmed = await showDialog<bool>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          title: const Text(
-            'Ganti Lokasi Penyimpanan?',
-            style: TextStyle(
-              fontWeight: FontWeight.w800,
-              color: _FormColors.oceanDark,
-            ),
-          ),
-          content: Text(
-            'Lokasi penyimpanan saat ini berisi "$existingManual". '
-            'Apakah Anda setuju menggantinya dengan alamat GPS "$candidate"?',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Pertahankan'),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: _FormColors.oceanDark,
+        builder: (dialogContext) => Theme(
+          data: _buildLuxuryDarkTheme(dialogContext),
+          child: AlertDialog(
+            backgroundColor: _FormColors.bgSecondary,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(22),
+              side: BorderSide(
+                color: _FormColors.goldPrimary.withValues(alpha: 0.35),
               ),
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Gunakan Alamat GPS'),
             ),
-          ],
+            title: const Text(
+              'Ganti Lokasi Penyimpanan?',
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                color: _FormColors.textPrimary,
+              ),
+            ),
+            content: Text(
+              'Lokasi penyimpanan saat ini berisi "$existingManual". '
+              'Apakah Anda setuju menggantinya dengan alamat GPS "$candidate"?',
+              style: const TextStyle(color: _FormColors.textSecondary),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                style: TextButton.styleFrom(
+                  foregroundColor: _FormColors.textSecondary,
+                ),
+                child: const Text('Pertahankan'),
+              ),
+              Container(
+                decoration: BoxDecoration(
+                  gradient: _FormColors.goldGradient,
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Colors.transparent,
+                    foregroundColor: _FormColors.bgPrimary,
+                    shadowColor: Colors.transparent,
+                  ),
+                  onPressed: () => Navigator.of(dialogContext).pop(true),
+                  child: const Text(
+                    'Gunakan Alamat GPS',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       );
       if (confirmed != true || !mounted) return;
@@ -211,89 +279,115 @@ class _ItemFormPageState extends State<ItemFormPage> {
 
   Future<void> _showPhotoSourceSheet() async {
     await Get.bottomSheet<void>(
-      SafeArea(
-        child: Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-          ),
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 40,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: 12),
-                decoration: BoxDecoration(
-                  color: InventoryPalette.inputBorder,
-                  borderRadius: BorderRadius.circular(4),
+      Theme(
+        data: _buildLuxuryDarkTheme(context),
+        child: SafeArea(
+          child: Container(
+            decoration: BoxDecoration(
+              color: _FormColors.bgSecondary,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(24),
+              ),
+              border: Border(
+                top: BorderSide(
+                  color: _FormColors.goldPrimary.withValues(alpha: 0.45),
                 ),
               ),
-              const ListTile(
-                contentPadding: EdgeInsets.symmetric(horizontal: 8),
-                title: Text(
-                  'Pilih Sumber Foto',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    color: _FormColors.oceanDark,
-                  ),
-                ),
-                subtitle: Text('Format JPG, PNG, atau WEBP (maks. 5 MB)'),
-              ),
-              const Divider(height: 8),
-              ListTile(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                leading: Container(
-                  padding: const EdgeInsets.all(9),
+            ),
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 12),
                   decoration: BoxDecoration(
-                    color: _FormColors.accentTeal.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(
-                    Icons.camera_alt_outlined,
-                    color: _FormColors.accentTeal,
+                    color: _FormColors.goldPrimary.withValues(alpha: 0.40),
+                    borderRadius: BorderRadius.circular(4),
                   ),
                 ),
-                title: const Text(
-                  'Ambil dari Kamera',
-                  style: TextStyle(fontWeight: FontWeight.w600),
-                ),
-                onTap: () {
-                  Get.back();
-                  _pickImage(ImageSource.camera);
-                },
-              ),
-              const SizedBox(height: 4),
-              ListTile(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                leading: Container(
-                  padding: const EdgeInsets.all(9),
-                  decoration: BoxDecoration(
-                    color: InventoryPalette.accentIndigo.withValues(
-                      alpha: 0.12,
+                const ListTile(
+                  contentPadding: EdgeInsets.symmetric(horizontal: 8),
+                  title: Text(
+                    'Pilih Sumber Foto',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: _FormColors.textPrimary,
                     ),
-                    borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(
-                    Icons.photo_library_outlined,
-                    color: InventoryPalette.accentIndigo,
+                  subtitle: Text(
+                    'Format JPG, PNG, atau WEBP (maks. 5 MB)',
+                    style: TextStyle(color: _FormColors.textSecondary),
                   ),
                 ),
-                title: const Text(
-                  'Pilih dari Galeri',
-                  style: TextStyle(fontWeight: FontWeight.w600),
+                Divider(
+                  height: 8,
+                  color: _FormColors.goldPrimary.withValues(alpha: 0.16),
                 ),
-                onTap: () {
-                  Get.back();
-                  _pickImage(ImageSource.gallery);
-                },
-              ),
-            ],
+                ListTile(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  leading: Container(
+                    padding: const EdgeInsets.all(9),
+                    decoration: BoxDecoration(
+                      color: _FormColors.cardBg,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: _FormColors.goldPrimary.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.camera_alt_outlined,
+                      color: _FormColors.goldHighlight,
+                    ),
+                  ),
+                  title: const Text(
+                    'Ambil dari Kamera',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: _FormColors.textPrimary,
+                    ),
+                  ),
+                  onTap: () {
+                    Get.back();
+                    _pickImage(ImageSource.camera);
+                  },
+                ),
+                const SizedBox(height: 4),
+                ListTile(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  leading: Container(
+                    padding: const EdgeInsets.all(9),
+                    decoration: BoxDecoration(
+                      color: _FormColors.cardBg,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: _FormColors.goldPrimary.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.photo_library_outlined,
+                      color: _FormColors.goldPrimary,
+                    ),
+                  ),
+                  title: const Text(
+                    'Pilih dari Galeri',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: _FormColors.textPrimary,
+                    ),
+                  ),
+                  onTap: () {
+                    Get.back();
+                    _pickImage(ImageSource.gallery);
+                  },
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -305,49 +399,78 @@ class _ItemFormPageState extends State<ItemFormPage> {
     final formKey = GlobalKey<FormState>();
 
     final createdName = await Get.dialog<String>(
-      AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
-          'Tambah Kategori Baru',
-          style: TextStyle(
-            fontWeight: FontWeight.w800,
-            color: _FormColors.oceanDark,
-          ),
-        ),
-        content: Form(
-          key: formKey,
-          child: SaasFocusField(
-            child: TextFormField(
-              controller: categoryNameController,
-              autofocus: true,
-              textCapitalization: TextCapitalization.words,
-              decoration: _buildInputDecoration(
-                label: 'Nama Kategori',
-                hint: 'Contoh: Elektronik, ATK, Bahan Baku',
-                prefixIcon: Icons.category_outlined,
-              ),
-              validator: (value) =>
-                  _controller.validateRequired(value, 'Nama kategori'),
+      Theme(
+        data: _buildLuxuryDarkTheme(context),
+        child: AlertDialog(
+          backgroundColor: _FormColors.bgSecondary,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+            side: BorderSide(
+              color: _FormColors.goldPrimary.withValues(alpha: 0.35),
             ),
           ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Get.back(), child: const Text('Batal')),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: _FormColors.oceanDark,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
+          title: const Text(
+            'Tambah Kategori Baru',
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              color: _FormColors.textPrimary,
+            ),
+          ),
+          content: Form(
+            key: formKey,
+            child: SaasFocusField(
+              focusColor: _FormColors.goldPrimary,
+              child: TextFormField(
+                controller: categoryNameController,
+                autofocus: true,
+                textCapitalization: TextCapitalization.words,
+                style: _FormColors.inputTextStyle,
+                cursorColor: _FormColors.goldHighlight,
+                decoration: _buildInputDecoration(
+                  label: 'Nama Kategori',
+                  hint: 'Contoh: Elektronik, ATK, Bahan Baku',
+                  prefixIcon: Icons.category_outlined,
+                ),
+                validator: (value) =>
+                    _controller.validateRequired(value, 'Nama kategori'),
               ),
             ),
-            onPressed: () {
-              if (formKey.currentState?.validate() ?? false) {
-                Get.back(result: categoryNameController.text.trim());
-              }
-            },
-            child: const Text('Simpan'),
           ),
-        ],
+          actions: [
+            TextButton(
+              onPressed: () => Get.back(),
+              style: TextButton.styleFrom(
+                foregroundColor: _FormColors.textSecondary,
+              ),
+              child: const Text('Batal'),
+            ),
+            Container(
+              decoration: BoxDecoration(
+                gradient: _FormColors.goldGradient,
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: Colors.transparent,
+                  foregroundColor: _FormColors.bgPrimary,
+                  shadowColor: Colors.transparent,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                ),
+                onPressed: () {
+                  if (formKey.currentState?.validate() ?? false) {
+                    Get.back(result: categoryNameController.text.trim());
+                  }
+                },
+                child: const Text(
+                  'Simpan',
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
 
@@ -410,66 +533,87 @@ class _ItemFormPageState extends State<ItemFormPage> {
 
   Future<void> _showEditSuccessDialog(ItemModel saved) async {
     await Get.dialog<void>(
-      AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        contentPadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: InventoryPalette.accentEmerald.withValues(alpha: 0.14),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.check_circle_rounded,
-                color: InventoryPalette.accentEmerald,
-                size: 42,
-              ),
+      Theme(
+        data: _buildLuxuryDarkTheme(context),
+        child: AlertDialog(
+          backgroundColor: _FormColors.bgSecondary,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+            side: BorderSide(
+              color: _FormColors.goldPrimary.withValues(alpha: 0.35),
             ),
-            const SizedBox(height: 16),
-            const Text(
-              'Edit Barang Berhasil',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontWeight: FontWeight.w800,
-                fontSize: 18,
-                color: _FormColors.oceanDark,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              saved.synced
-                  ? 'Perubahan pada "${saved.name}" (${saved.sku}) berhasil disimpan & disinkronkan.'
-                  : 'Perubahan pada "${saved.name}" (${saved.sku}) berhasil disimpan.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: InventoryPalette.textMuted,
-                fontSize: 13.5,
-                height: 1.4,
-              ),
-            ),
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: _FormColors.oceanDark,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+          ),
+          contentPadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: InventoryPalette.accentEmerald.withValues(alpha: 0.16),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: InventoryPalette.accentEmerald.withValues(
+                      alpha: 0.45,
+                    ),
                   ),
                 ),
-                onPressed: () => Get.back(),
-                child: const Text(
-                  'OK',
-                  style: TextStyle(fontWeight: FontWeight.w700),
+                child: const Icon(
+                  Icons.check_circle_rounded,
+                  color: InventoryPalette.accentEmerald,
+                  size: 42,
                 ),
               ),
-            ),
-          ],
+              const SizedBox(height: 16),
+              const Text(
+                'Edit Barang Berhasil',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 18,
+                  color: _FormColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                saved.synced
+                    ? 'Perubahan pada "${saved.name}" (${saved.sku}) berhasil disimpan & disinkronkan.'
+                    : 'Perubahan pada "${saved.name}" (${saved.sku}) berhasil disimpan.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: _FormColors.textSecondary,
+                  fontSize: 13.5,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: _FormColors.goldGradient,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Colors.transparent,
+                      foregroundColor: _FormColors.bgPrimary,
+                      shadowColor: Colors.transparent,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: () => Get.back(),
+                    child: const Text(
+                      'OK',
+                      style: TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
       barrierDismissible: false,
@@ -487,38 +631,75 @@ class _ItemFormPageState extends State<ItemFormPage> {
       hintText: hint,
       helperText: helperText,
       labelStyle: const TextStyle(
-        color: InventoryPalette.textMuted,
+        color: _FormColors.textSecondary,
         fontSize: 13.5,
+        fontWeight: FontWeight.w500,
+      ),
+      floatingLabelStyle: const TextStyle(
+        color: _FormColors.goldHighlight,
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+      ),
+      hintStyle: const TextStyle(color: Color(0xFF6B665D), fontSize: 13.5),
+      helperStyle: const TextStyle(
+        color: _FormColors.textSecondary,
+        fontSize: 11.5,
+      ),
+      errorStyle: const TextStyle(
+        color: Color(0xFFFCA5A5),
+        fontSize: 11.5,
         fontWeight: FontWeight.w500,
       ),
       prefixIcon: Icon(
         prefixIcon,
         size: 20,
-        color: InventoryPalette.textMuted,
+        color: _FormColors.goldPrimary,
       ),
       filled: true,
-      fillColor: InventoryPalette.inputFill,
+      fillColor: _FormColors.bgSecondary,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: InventoryPalette.inputBorder),
+        borderRadius: BorderRadius.circular(13),
+        borderSide: const BorderSide(color: _FormColors.inputBorder),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: InventoryPalette.inputBorder),
+        borderRadius: BorderRadius.circular(13),
+        borderSide: const BorderSide(color: _FormColors.inputBorder),
+      ),
+      disabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(13),
+        borderSide: BorderSide(
+          color: _FormColors.inputBorder.withValues(alpha: 0.6),
+        ),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: _FormColors.accentTeal, width: 1.8),
+        borderRadius: BorderRadius.circular(13),
+        borderSide: const BorderSide(
+          color: _FormColors.goldHighlight,
+          width: 1.7,
+        ),
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFDC2626)),
+        borderRadius: BorderRadius.circular(13),
+        borderSide: const BorderSide(color: Color(0xFFEF4444)),
       ),
       focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFDC2626), width: 1.8),
+        borderRadius: BorderRadius.circular(13),
+        borderSide: const BorderSide(color: Color(0xFFF87171), width: 1.7),
       ),
+    );
+  }
+
+  ButtonStyle _goldOutlineButtonStyle() {
+    return OutlinedButton.styleFrom(
+      backgroundColor: _FormColors.bgSecondary,
+      foregroundColor: _FormColors.goldHighlight,
+      disabledForegroundColor: _FormColors.textSecondary,
+      side: BorderSide(
+        color: _FormColors.goldPrimary.withValues(alpha: 0.45),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     );
   }
 
@@ -531,131 +712,212 @@ class _ItemFormPageState extends State<ItemFormPage> {
         ((existingUrl != null && existingUrl.trim().isNotEmpty) ||
             (existingLocalPath != null && existingLocalPath.trim().isNotEmpty));
 
-    return Scaffold(
-      backgroundColor: _FormColors.pageBg,
-      appBar: AppBar(
-        backgroundColor: _FormColors.oceanDark,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        toolbarHeight: 64,
-        leading: IconButton(
-          tooltip: 'Kembali',
-          onPressed: () => Get.back(),
-          icon: Container(
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(10),
+    return Theme(
+      data: _buildLuxuryDarkTheme(context),
+      child: Scaffold(
+        backgroundColor: _FormColors.bgPrimary,
+        appBar: AppBar(
+          backgroundColor: _FormColors.bgPrimary,
+          foregroundColor: _FormColors.textPrimary,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          toolbarHeight: 68,
+          flexibleSpace: Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFF060606), Color(0xFF101010)],
+              ),
             ),
-            child: const Icon(Icons.arrow_back_rounded, size: 18),
           ),
-        ),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(
-            height: 1,
-            color: Colors.white.withValues(alpha: 0.08),
-          ),
-        ),
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(7),
+          leading: _LuxuryAppBarBackButton(onPressed: () => Get.back()),
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(1),
+            child: Container(
+              height: 1,
               decoration: BoxDecoration(
-                color: _FormColors.accentTeal.withValues(alpha: 0.25),
-                borderRadius: BorderRadius.circular(9),
-              ),
-              child: Icon(
-                _isEditMode ? Icons.edit_note_rounded : Icons.add_box_rounded,
-                size: 19,
-                color: const Color(0xFF5EEAD4),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Flexible(
-              child: Text(
-                _isEditMode ? 'Edit Barang' : 'Tambah Barang',
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w700),
+                gradient: LinearGradient(
+                  colors: [
+                    Colors.transparent,
+                    _FormColors.goldPrimary.withValues(alpha: 0.42),
+                    _FormColors.goldHighlight.withValues(alpha: 0.55),
+                    _FormColors.goldPrimary.withValues(alpha: 0.42),
+                    Colors.transparent,
+                  ],
+                ),
               ),
             ),
-          ],
-        ),
-      ),
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final w = constraints.maxWidth;
-            final isWide = w >= 900;
-            final isTwoColInputs = w >= 1100;
-            final isNarrowPhone = w < 480;
-            final hPad = w >= 1280 ? 32.0 : (isWide ? 24.0 : 16.0);
-
-            return SingleChildScrollView(
-              padding: EdgeInsets.symmetric(horizontal: hPad, vertical: 22),
-              child: SizedBox(
-                width: w - hPad * 2,
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SaasEntrance(
-                        child: _FormIntroBanner(isEditMode: _isEditMode),
-                      ),
-                      const SizedBox(height: 18),
-                      if (isWide)
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              flex: 4,
-                              child: SaasEntrance(
-                                delay: const Duration(milliseconds: 80),
-                                child: _buildImageSection(
-                                  hasExistingImage: hasExistingImage,
-                                  existingUrl: existingUrl,
-                                  previewHeight: 260,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 22),
-                            Expanded(
-                              flex: 8,
-                              child: SaasEntrance(
-                                delay: const Duration(milliseconds: 140),
-                                child: _buildDetailsCard(
-                                  isTwoColInputs: isTwoColInputs,
-                                  isNarrowPhone: isNarrowPhone,
-                                ),
-                              ),
-                            ),
-                          ],
-                        )
-                      else ...[
-                        SaasEntrance(
-                          delay: const Duration(milliseconds: 60),
-                          child: _buildImageSection(
-                            hasExistingImage: hasExistingImage,
-                            existingUrl: existingUrl,
-                            previewHeight: 190,
-                          ),
-                        ),
-                        const SizedBox(height: 18),
-                        SaasEntrance(
-                          delay: const Duration(milliseconds: 120),
-                          child: _buildDetailsCard(
-                            isTwoColInputs: false,
-                            isNarrowPhone: isNarrowPhone,
-                          ),
-                        ),
-                      ],
+          ),
+          title: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      _FormColors.goldHighlight,
+                      _FormColors.goldPrimary,
+                      _FormColors.goldDeep,
                     ],
+                  ),
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(
+                    color: _FormColors.goldHighlight.withValues(alpha: 0.55),
+                    width: 0.8,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: _FormColors.goldPrimary.withValues(alpha: 0.28),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: Icon(
+                  _isEditMode
+                      ? Icons.edit_note_rounded
+                      : Icons.inventory_2_rounded,
+                  size: 19,
+                  color: _FormColors.bgPrimary,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Flexible(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _isEditMode ? 'Edit Barang' : 'Tambah Barang',
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 17,
+                        color: _FormColors.textPrimary,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                    const Text(
+                      'InventoryPro',
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: _FormColors.goldHighlight,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        body: Stack(
+          children: [
+            // Subtle luxury radial gold glow on deep black canvas
+            Positioned(
+              top: -110,
+              right: -90,
+              child: IgnorePointer(
+                child: Container(
+                  width: 340,
+                  height: 340,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [
+                        _FormColors.goldPrimary.withValues(alpha: 0.08),
+                        Colors.transparent,
+                      ],
+                    ),
                   ),
                 ),
               ),
-            );
-          },
+            ),
+            SafeArea(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final w = constraints.maxWidth;
+                  final isWide = w >= 900;
+                  final isTwoColInputs = w >= 1100;
+                  final isNarrowPhone = w < 480;
+                  final hPad = w >= 1280 ? 32.0 : (isWide ? 24.0 : 16.0);
+
+                  return SingleChildScrollView(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: hPad,
+                      vertical: 22,
+                    ),
+                    child: SizedBox(
+                      width: w - hPad * 2,
+                      child: Form(
+                        key: _formKey,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            SaasEntrance(
+                              child: _FormIntroBanner(isEditMode: _isEditMode),
+                            ),
+                            const SizedBox(height: 18),
+                            if (isWide)
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    flex: 4,
+                                    child: SaasEntrance(
+                                      delay: const Duration(milliseconds: 80),
+                                      child: _buildImageSection(
+                                        hasExistingImage: hasExistingImage,
+                                        existingUrl: existingUrl,
+                                        previewHeight: 260,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 22),
+                                  Expanded(
+                                    flex: 8,
+                                    child: SaasEntrance(
+                                      delay: const Duration(milliseconds: 140),
+                                      child: _buildDetailsCard(
+                                        isTwoColInputs: isTwoColInputs,
+                                        isNarrowPhone: isNarrowPhone,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              )
+                            else ...[
+                              SaasEntrance(
+                                delay: const Duration(milliseconds: 60),
+                                child: _buildImageSection(
+                                  hasExistingImage: hasExistingImage,
+                                  existingUrl: existingUrl,
+                                  previewHeight: 190,
+                                ),
+                              ),
+                              const SizedBox(height: 18),
+                              SaasEntrance(
+                                delay: const Duration(milliseconds: 120),
+                                child: _buildDetailsCard(
+                                  isTwoColInputs: false,
+                                  isNarrowPhone: isNarrowPhone,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -666,10 +928,13 @@ class _ItemFormPageState extends State<ItemFormPage> {
     required bool isNarrowPhone,
   }) {
     final nameField = SaasFocusField(
+      focusColor: _FormColors.goldPrimary,
       child: TextFormField(
         controller: _nameController,
         textCapitalization: TextCapitalization.words,
         textInputAction: TextInputAction.next,
+        style: _FormColors.inputTextStyle,
+        cursorColor: _FormColors.goldHighlight,
         decoration: _buildInputDecoration(
           label: 'Nama Barang *',
           hint: 'Contoh: Kertas A4 80gsm',
@@ -681,10 +946,13 @@ class _ItemFormPageState extends State<ItemFormPage> {
     );
 
     final skuField = SaasFocusField(
+      focusColor: _FormColors.goldPrimary,
       child: TextFormField(
         controller: _skuController,
         textCapitalization: TextCapitalization.characters,
         textInputAction: TextInputAction.next,
+        style: _FormColors.inputTextStyle,
+        cursorColor: _FormColors.goldHighlight,
         decoration: _buildInputDecoration(
           label: 'SKU / Kode Barang *',
           hint: 'Contoh: KRT-A4-001',
@@ -712,8 +980,12 @@ class _ItemFormPageState extends State<ItemFormPage> {
             children: [
               Expanded(
                 child: SaasFocusField(
+                  focusColor: _FormColors.goldPrimary,
                   child: DropdownButtonFormField<String?>(
                     initialValue: validSelectedId,
+                    dropdownColor: _FormColors.cardBg,
+                    iconEnabledColor: _FormColors.goldHighlight,
+                    style: _FormColors.inputTextStyle,
                     decoration: _buildInputDecoration(
                       label: 'Kategori',
                       prefixIcon: Icons.category_outlined,
@@ -721,12 +993,20 @@ class _ItemFormPageState extends State<ItemFormPage> {
                     items: [
                       const DropdownMenuItem<String?>(
                         value: null,
-                        child: Text('Tanpa Kategori'),
+                        child: Text(
+                          'Tanpa Kategori',
+                          style: TextStyle(color: _FormColors.textSecondary),
+                        ),
                       ),
                       ...categories.map(
                         (category) => DropdownMenuItem<String?>(
                           value: category.id,
-                          child: Text(category.name),
+                          child: Text(
+                            category.name,
+                            style: const TextStyle(
+                              color: _FormColors.textPrimary,
+                            ),
+                          ),
                         ),
                       ),
                     ],
@@ -757,10 +1037,15 @@ class _ItemFormPageState extends State<ItemFormPage> {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: _FormColors.accentTeal.withValues(
-                              alpha: 0.10,
+                            color: _FormColors.goldPrimary.withValues(
+                              alpha: 0.14,
                             ),
                             borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: _FormColors.goldPrimary.withValues(
+                                alpha: 0.40,
+                              ),
+                            ),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -768,7 +1053,7 @@ class _ItemFormPageState extends State<ItemFormPage> {
                               const Icon(
                                 Icons.check_circle_outline_rounded,
                                 size: 14,
-                                color: _FormColors.accentTeal,
+                                color: _FormColors.goldHighlight,
                               ),
                               const SizedBox(width: 5),
                               Text(
@@ -776,7 +1061,7 @@ class _ItemFormPageState extends State<ItemFormPage> {
                                 style: const TextStyle(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w600,
-                                  color: _FormColors.accentTeal,
+                                  color: _FormColors.goldHighlight,
                                 ),
                               ),
                             ],
@@ -791,9 +1076,12 @@ class _ItemFormPageState extends State<ItemFormPage> {
     });
 
     final unitField = SaasFocusField(
+      focusColor: _FormColors.goldPrimary,
       child: TextFormField(
         controller: _unitController,
         textInputAction: TextInputAction.next,
+        style: _FormColors.inputTextStyle,
+        cursorColor: _FormColors.goldHighlight,
         decoration: _buildInputDecoration(
           label: 'Satuan *',
           hint: 'Contoh: pcs, box, rim, kg, unit',
@@ -804,12 +1092,21 @@ class _ItemFormPageState extends State<ItemFormPage> {
     );
 
     final stockField = SaasFocusField(
+      focusColor: _FormColors.goldPrimary,
       child: TextFormField(
         controller: _stockController,
         readOnly: _isEditMode,
         enabled: !_isEditMode,
         keyboardType: TextInputType.number,
         textInputAction: TextInputAction.next,
+        style: _isEditMode
+            ? const TextStyle(
+                color: _FormColors.textSecondary,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              )
+            : _FormColors.inputTextStyle,
+        cursorColor: _FormColors.goldHighlight,
         decoration: _buildInputDecoration(
           label: _isEditMode ? 'Stok Saat Ini' : 'Stok Awal *',
           helperText: _isEditMode ? 'Ubah via Transaksi Stok' : null,
@@ -822,10 +1119,13 @@ class _ItemFormPageState extends State<ItemFormPage> {
     );
 
     final minStockField = SaasFocusField(
+      focusColor: _FormColors.goldPrimary,
       child: TextFormField(
         controller: _minStockController,
         keyboardType: TextInputType.number,
         textInputAction: TextInputAction.next,
+        style: _FormColors.inputTextStyle,
+        cursorColor: _FormColors.goldHighlight,
         decoration: _buildInputDecoration(
           label: 'Stok Minimum *',
           prefixIcon: Icons.warning_amber_outlined,
@@ -836,9 +1136,12 @@ class _ItemFormPageState extends State<ItemFormPage> {
     );
 
     final rackField = SaasFocusField(
+      focusColor: _FormColors.goldPrimary,
       child: TextFormField(
         controller: _rackController,
         textInputAction: TextInputAction.done,
+        style: _FormColors.inputTextStyle,
+        cursorColor: _FormColors.goldHighlight,
         decoration: _buildInputDecoration(
           label: 'Lokasi Rak / Penyimpanan',
           hint: 'Contoh: Rak A-02 atau Gudang Utama',
@@ -848,12 +1151,23 @@ class _ItemFormPageState extends State<ItemFormPage> {
     );
 
     return SaasHoverCard(
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          _FormColors.cardBg.withValues(alpha: 0.96),
+          _FormColors.bgSecondary.withValues(alpha: 0.98),
+        ],
+      ),
+      borderColor: _FormColors.goldPrimary.withValues(alpha: 0.25),
+      hoverBorderColor: _FormColors.goldHighlight,
+      shadowColor: Colors.black,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const _CardSectionTitle(
             icon: Icons.inventory_2_outlined,
-            color: _FormColors.accentTeal,
+            color: _FormColors.goldHighlight,
             title: 'Identitas & Kategori Barang',
             subtitle: 'Lengkapi nama, SKU, kategori, dan satuan barang',
           ),
@@ -885,13 +1199,24 @@ class _ItemFormPageState extends State<ItemFormPage> {
             const SizedBox(height: 14),
             unitField,
           ],
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 20),
-            child: Divider(color: _FormColors.border, height: 1),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 20),
+            child: Container(
+              height: 1,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    Colors.transparent,
+                    _FormColors.goldPrimary.withValues(alpha: 0.35),
+                    Colors.transparent,
+                  ],
+                ),
+              ),
+            ),
           ),
           const _CardSectionTitle(
             icon: Icons.warehouse_outlined,
-            color: InventoryPalette.accentIndigo,
+            color: _FormColors.goldPrimary,
             title: 'Stok & Lokasi Penyimpanan',
             subtitle: 'Atur jumlah stok, batas minimum peringatan, dan rak',
           ),
@@ -939,23 +1264,25 @@ class _ItemFormPageState extends State<ItemFormPage> {
                         vertical: 10,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFEF2F2),
+                        color: const Color(0xFF281316),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFFECACA)),
+                        border: Border.all(
+                          color: _FormColors.roseAlert.withValues(alpha: 0.45),
+                        ),
                       ),
                       child: const Row(
                         children: [
                           Icon(
                             Icons.info_outline_rounded,
                             size: 18,
-                            color: Color(0xFFDC2626),
+                            color: Color(0xFFFCA5A5),
                           ),
                           SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               'Periksa kembali kolom wajib yang ditandai merah sebelum menyimpan.',
                               style: TextStyle(
-                                color: Color(0xFF991B1B),
+                                color: Color(0xFFFEE2E2),
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -982,7 +1309,10 @@ class _ItemFormPageState extends State<ItemFormPage> {
             return SaasActionButton(
               onPressed: _submit,
               isLoading: isBusy,
-              backgroundColor: _FormColors.oceanDark,
+              backgroundColor: _FormColors.goldPrimary,
+              foregroundColor: _FormColors.bgPrimary,
+              gradient: _FormColors.goldGradient,
+              borderRadius: 14,
               icon: Icons.save_outlined,
               label: label,
             );
@@ -994,11 +1324,13 @@ class _ItemFormPageState extends State<ItemFormPage> {
 
   Widget _buildGpsLocationPanel() {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: InventoryPalette.inputFill,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _FormColors.border),
+        color: _FormColors.bgSecondary,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: _FormColors.goldPrimary.withValues(alpha: 0.24),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1006,15 +1338,18 @@ class _ItemFormPageState extends State<ItemFormPage> {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(7),
+                padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: _FormColors.accentTeal.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(9),
+                  color: _FormColors.cardBg,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: _FormColors.goldPrimary.withValues(alpha: 0.35),
+                  ),
                 ),
                 child: const Icon(
                   Icons.location_on_outlined,
                   size: 18,
-                  color: _FormColors.accentTeal,
+                  color: _FormColors.goldHighlight,
                 ),
               ),
               const SizedBox(width: 10),
@@ -1027,14 +1362,14 @@ class _ItemFormPageState extends State<ItemFormPage> {
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 13.5,
-                        color: _FormColors.oceanDark,
+                        color: _FormColors.textPrimary,
                       ),
                     ),
                     Text(
                       'Catat koordinat GPS dan alamat otomatis tanpa menimpa input manual.',
                       style: TextStyle(
                         fontSize: 11.5,
-                        color: InventoryPalette.textMuted,
+                        color: _FormColors.textSecondary,
                       ),
                     ),
                   ],
@@ -1060,9 +1395,11 @@ class _ItemFormPageState extends State<ItemFormPage> {
                       vertical: 10,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: _FormColors.cardInner,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: _FormColors.border),
+                      border: Border.all(
+                        color: _FormColors.goldPrimary.withValues(alpha: 0.30),
+                      ),
                     ),
                     child: const Row(
                       children: [
@@ -1071,7 +1408,7 @@ class _ItemFormPageState extends State<ItemFormPage> {
                           height: 16,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: _FormColors.accentTeal,
+                            color: _FormColors.goldHighlight,
                           ),
                         ),
                         SizedBox(width: 10),
@@ -1080,7 +1417,7 @@ class _ItemFormPageState extends State<ItemFormPage> {
                             'Mengambil koordinat GPS & mengonversi alamat...',
                             style: TextStyle(
                               fontSize: 12.5,
-                              color: _FormColors.oceanDark,
+                              color: _FormColors.textPrimary,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -1099,13 +1436,13 @@ class _ItemFormPageState extends State<ItemFormPage> {
                     ),
                     decoration: BoxDecoration(
                       color: _hasLocationData
-                          ? const Color(0xFFFFFBEB)
-                          : const Color(0xFFFEF2F2),
+                          ? const Color(0xFF28200D)
+                          : const Color(0xFF281316),
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(
                         color: _hasLocationData
-                            ? const Color(0xFFFDE68A)
-                            : const Color(0xFFFECACA),
+                            ? _FormColors.goldPrimary.withValues(alpha: 0.45)
+                            : _FormColors.roseAlert.withValues(alpha: 0.45),
                       ),
                     ),
                     child: Row(
@@ -1117,8 +1454,8 @@ class _ItemFormPageState extends State<ItemFormPage> {
                               : Icons.error_outline_rounded,
                           size: 16,
                           color: _hasLocationData
-                              ? Colors.amber.shade800
-                              : const Color(0xFFDC2626),
+                              ? _FormColors.goldHighlight
+                              : const Color(0xFFFCA5A5),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
@@ -1127,8 +1464,8 @@ class _ItemFormPageState extends State<ItemFormPage> {
                             style: TextStyle(
                               fontSize: 12,
                               color: _hasLocationData
-                                  ? Colors.amber.shade900
-                                  : const Color(0xFF991B1B),
+                                  ? _FormColors.goldHighlight
+                                  : const Color(0xFFFEE2E2),
                             ),
                           ),
                         ),
@@ -1145,25 +1482,27 @@ class _ItemFormPageState extends State<ItemFormPage> {
                       vertical: 9,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFFBEB),
+                      color: const Color(0xFF28200D),
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFFDE68A)),
+                      border: Border.all(
+                        color: _FormColors.goldPrimary.withValues(alpha: 0.45),
+                      ),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(
+                        const Icon(
                           Icons.info_outline_rounded,
                           size: 16,
-                          color: Colors.amber.shade800,
+                          color: _FormColors.goldHighlight,
                         ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             _locationWarning!,
-                            style: TextStyle(
+                            style: const TextStyle(
                               fontSize: 12,
-                              color: Colors.amber.shade900,
+                              color: _FormColors.goldHighlight,
                             ),
                           ),
                         ),
@@ -1174,9 +1513,11 @@ class _ItemFormPageState extends State<ItemFormPage> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: _FormColors.cardInner,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: _FormColors.border),
+                      border: Border.all(
+                        color: _FormColors.goldPrimary.withValues(alpha: 0.25),
+                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1233,32 +1574,22 @@ class _ItemFormPageState extends State<ItemFormPage> {
                     if (!_hasLocationData)
                       OutlinedButton.icon(
                         onPressed: disabled ? null : _fetchLocation,
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: _FormColors.oceanDark,
-                          side: const BorderSide(
-                            color: InventoryPalette.inputBorder,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
+                        style: _goldOutlineButtonStyle(),
                         icon: const Icon(Icons.my_location_rounded, size: 18),
-                        label: const Text('Ambil Lokasi Sekarang'),
+                        label: const Text(
+                          'Ambil Lokasi Sekarang',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
                       )
                     else ...[
                       OutlinedButton.icon(
                         onPressed: disabled ? null : _fetchLocation,
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: _FormColors.oceanDark,
-                          side: const BorderSide(
-                            color: InventoryPalette.inputBorder,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
+                        style: _goldOutlineButtonStyle(),
                         icon: const Icon(Icons.refresh_rounded, size: 18),
-                        label: const Text('Perbarui Lokasi'),
+                        label: const Text(
+                          'Perbarui Lokasi',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
                       ),
                       if (_locationAddress != null &&
                           _locationAddress!.trim().isNotEmpty)
@@ -1266,27 +1597,20 @@ class _ItemFormPageState extends State<ItemFormPage> {
                           onPressed: disabled
                               ? null
                               : _applyLocationToRackField,
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: _FormColors.accentTeal,
-                            side: BorderSide(
-                              color: _FormColors.accentTeal.withValues(
-                                alpha: 0.45,
-                              ),
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
+                          style: _goldOutlineButtonStyle(),
                           icon: const Icon(
                             Icons.content_paste_go_rounded,
                             size: 18,
                           ),
-                          label: const Text('Salin ke Lokasi Rak'),
+                          label: const Text(
+                            'Salin ke Lokasi Rak',
+                            style: TextStyle(fontWeight: FontWeight.w600),
+                          ),
                         ),
                       TextButton.icon(
                         onPressed: disabled ? null : _clearGpsLocation,
                         style: TextButton.styleFrom(
-                          foregroundColor: InventoryPalette.accentRose,
+                          foregroundColor: const Color(0xFFFCA5A5),
                         ),
                         icon: const Icon(Icons.delete_outline, size: 18),
                         label: const Text('Hapus Lokasi'),
@@ -1316,6 +1640,17 @@ class _ItemFormPageState extends State<ItemFormPage> {
 
     return SaasHoverCard(
       padding: const EdgeInsets.all(20),
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          _FormColors.cardBg.withValues(alpha: 0.96),
+          _FormColors.bgSecondary.withValues(alpha: 0.98),
+        ],
+      ),
+      borderColor: _FormColors.goldPrimary.withValues(alpha: 0.28),
+      hoverBorderColor: _FormColors.goldHighlight,
+      shadowColor: Colors.black,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1331,30 +1666,32 @@ class _ItemFormPageState extends State<ItemFormPage> {
                   Icon(
                     Icons.photo_camera_outlined,
                     size: 18,
-                    color: _FormColors.accentTeal,
+                    color: _FormColors.goldHighlight,
                   ),
                   SizedBox(width: 8),
                   Text(
                     'Foto Barang',
                     style: TextStyle(
                       fontWeight: FontWeight.w800,
-                      color: _FormColors.oceanDark,
+                      color: _FormColors.textPrimary,
                       fontSize: 15,
                     ),
                   ),
                 ],
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
-                  color: InventoryPalette.inputFill,
+                  color: _FormColors.cardInner,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: _FormColors.border),
+                  border: Border.all(
+                    color: _FormColors.goldPrimary.withValues(alpha: 0.28),
+                  ),
                 ),
                 child: const Text(
                   'JPG, PNG, WEBP • Maks. 5 MB',
                   style: TextStyle(
-                    color: InventoryPalette.textMuted,
+                    color: _FormColors.textSecondary,
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                   ),
@@ -1378,6 +1715,9 @@ class _ItemFormPageState extends State<ItemFormPage> {
               borderRadius: 14,
               placeholderIconSize: 44,
               emptyLabel: 'Belum ada foto',
+              backgroundColor: _FormColors.bgSecondary,
+              borderColor: _FormColors.goldPrimary.withValues(alpha: 0.28),
+              placeholderIconColor: _FormColors.goldPrimary,
             ),
           ),
           const SizedBox(height: 14),
@@ -1392,48 +1732,33 @@ class _ItemFormPageState extends State<ItemFormPage> {
                     onPressed: isBusy
                         ? null
                         : () => _pickImage(ImageSource.camera),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: _FormColors.oceanDark,
-                      side: const BorderSide(
-                        color: InventoryPalette.inputBorder,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
+                    style: _goldOutlineButtonStyle(),
                     icon: const Icon(Icons.camera_alt_outlined, size: 18),
-                    label: const Text('Kamera'),
+                    label: const Text(
+                      'Kamera',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
                   ),
                   OutlinedButton.icon(
                     onPressed: isBusy
                         ? null
                         : () => _pickImage(ImageSource.gallery),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: _FormColors.oceanDark,
-                      side: const BorderSide(
-                        color: InventoryPalette.inputBorder,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
+                    style: _goldOutlineButtonStyle(),
                     icon: const Icon(Icons.photo_library_outlined, size: 18),
-                    label: const Text('Galeri'),
+                    label: const Text(
+                      'Galeri',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
                   ),
                 ] else ...[
                   OutlinedButton.icon(
                     onPressed: isBusy ? null : _showPhotoSourceSheet,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: _FormColors.oceanDark,
-                      side: const BorderSide(
-                        color: InventoryPalette.inputBorder,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
+                    style: _goldOutlineButtonStyle(),
                     icon: const Icon(Icons.swap_horiz_rounded, size: 18),
-                    label: const Text('Ganti Foto'),
+                    label: const Text(
+                      'Ganti Foto',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
                   ),
                   if (_pickedImageBytes != null &&
                       _isEditMode &&
@@ -1451,6 +1776,9 @@ class _ItemFormPageState extends State<ItemFormPage> {
                                 _pickedImageMimeType = null;
                               });
                             },
+                      style: TextButton.styleFrom(
+                        foregroundColor: _FormColors.goldHighlight,
+                      ),
                       icon: const Icon(Icons.undo_rounded, size: 18),
                       label: const Text('Batalkan Pilihan'),
                     ),
@@ -1466,7 +1794,7 @@ class _ItemFormPageState extends State<ItemFormPage> {
                             });
                           },
                     style: TextButton.styleFrom(
-                      foregroundColor: InventoryPalette.accentRose,
+                      foregroundColor: const Color(0xFFFCA5A5),
                     ),
                     icon: const Icon(Icons.delete_outline, size: 18),
                     label: const Text('Hapus Foto'),
@@ -1479,16 +1807,18 @@ class _ItemFormPageState extends State<ItemFormPage> {
           Container(
             padding: const EdgeInsets.all(11),
             decoration: BoxDecoration(
-              color: InventoryPalette.inputFill,
+              color: _FormColors.bgSecondary,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: _FormColors.border),
+              border: Border.all(
+                color: _FormColors.goldPrimary.withValues(alpha: 0.20),
+              ),
             ),
             child: const Row(
               children: [
                 Icon(
                   Icons.cloud_upload_outlined,
                   size: 16,
-                  color: _FormColors.accentTeal,
+                  color: _FormColors.goldHighlight,
                 ),
                 SizedBox(width: 8),
                 Expanded(
@@ -1496,7 +1826,7 @@ class _ItemFormPageState extends State<ItemFormPage> {
                     'Foto tersimpan aman dan tersinkron ke Supabase Storage.',
                     style: TextStyle(
                       fontSize: 12,
-                      color: InventoryPalette.textMuted,
+                      color: _FormColors.textSecondary,
                     ),
                   ),
                 ),
@@ -1504,6 +1834,52 @@ class _ItemFormPageState extends State<ItemFormPage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _LuxuryAppBarBackButton extends StatefulWidget {
+  const _LuxuryAppBarBackButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  State<_LuxuryAppBarBackButton> createState() =>
+      _LuxuryAppBarBackButtonState();
+}
+
+class _LuxuryAppBarBackButtonState extends State<_LuxuryAppBarBackButton> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: IconButton(
+        tooltip: 'Kembali',
+        onPressed: widget.onPressed,
+        icon: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.all(7),
+          decoration: BoxDecoration(
+            color: _hovered
+                ? _FormColors.goldPrimary.withValues(alpha: 0.16)
+                : _FormColors.bgSecondary,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: _FormColors.goldPrimary.withValues(
+                alpha: _hovered ? 0.55 : 0.22,
+              ),
+            ),
+          ),
+          child: const Icon(
+            Icons.arrow_back_rounded,
+            size: 18,
+            color: _FormColors.goldHighlight,
+          ),
+        ),
       ),
     );
   }
@@ -1529,21 +1905,32 @@ class _AddCategoryButtonState extends State<_AddCategoryButton> {
       child: AnimatedScale(
         scale: _hovered ? 1.05 : 1.0,
         duration: const Duration(milliseconds: 140),
-        child: SizedBox(
+        child: Container(
           height: 50,
           width: 50,
-          child: IconButton.filledTonal(
-            tooltip: 'Tambah Kategori Baru',
-            style: IconButton.styleFrom(
-              backgroundColor: _FormColors.accentTeal.withValues(
-                alpha: _hovered ? 0.20 : 0.12,
-              ),
-              foregroundColor: _FormColors.accentTeal,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+          decoration: BoxDecoration(
+            color: _hovered
+                ? _FormColors.goldPrimary.withValues(alpha: 0.22)
+                : _FormColors.bgSecondary,
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(
+              color: _FormColors.goldPrimary.withValues(
+                alpha: _hovered ? 0.72 : 0.38,
               ),
             ),
+            boxShadow: _hovered
+                ? [
+                    BoxShadow(
+                      color: _FormColors.goldPrimary.withValues(alpha: 0.20),
+                      blurRadius: 10,
+                    ),
+                  ]
+                : const [],
+          ),
+          child: IconButton(
+            tooltip: 'Tambah Kategori Baru',
             onPressed: widget.onPressed,
+            color: _FormColors.goldHighlight,
             icon: const Icon(Icons.add_rounded),
           ),
         ),
@@ -1560,59 +1947,152 @@ class _FormIntroBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [_FormColors.oceanDark, Color(0xFF134154)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          stops: [0.0, 0.55, 1.0],
+          colors: [
+            Color(0xFF0C0C0E),
+            _FormColors.bgSecondary,
+            Color(0xFF231C0F),
+          ],
         ),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: _FormColors.goldPrimary.withValues(alpha: 0.36),
+          width: 1.15,
+        ),
         boxShadow: [
           BoxShadow(
-            color: _FormColors.oceanDark.withValues(alpha: 0.14),
+            color: Colors.black.withValues(alpha: 0.48),
+            blurRadius: 22,
+            offset: const Offset(0, 10),
+          ),
+          BoxShadow(
+            color: _FormColors.goldPrimary.withValues(alpha: 0.08),
             blurRadius: 18,
-            offset: const Offset(0, 6),
+            spreadRadius: -2,
           ),
         ],
       ),
-      child: Row(
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
         children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(
-              isEditMode
-                  ? Icons.edit_document
-                  : Icons.add_shopping_cart_rounded,
-              color: const Color(0xFF5EEAD4),
-              size: 22,
+          // Ilustrasi latar gudang modern bertonasi gelap elegan
+          Positioned.fill(
+            child: Opacity(
+              opacity: 0.24,
+              child: ColorFiltered(
+                colorFilter: const ColorFilter.matrix(<double>[
+                  0.36, 0.48, 0.16, 0, 0,
+                  0.30, 0.44, 0.14, 0, 0,
+                  0.20, 0.30, 0.12, 0, 0,
+                  0, 0, 0, 1, 0,
+                ]),
+                child: Image.asset(
+                  'assets/images/warehouse_bg.jpg',
+                  fit: BoxFit.cover,
+                  alignment: Alignment.center,
+                  errorBuilder: (context, error, stackTrace) =>
+                      const SizedBox.shrink(),
+                ),
+              ),
             ),
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  isEditMode
-                      ? 'Perbarui Informasi Produk'
-                      : 'Registrasi Produk Gudang Baru',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 15,
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                  colors: [
+                    _FormColors.bgPrimary.withValues(alpha: 0.90),
+                    _FormColors.bgSecondary.withValues(alpha: 0.68),
+                    const Color(0xFF211A0E).withValues(alpha: 0.74),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            right: -45,
+            top: -45,
+            child: IgnorePointer(
+              child: Container(
+                width: 170,
+                height: 170,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      _FormColors.goldPrimary.withValues(alpha: 0.18),
+                      Colors.transparent,
+                    ],
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  isEditMode
-                      ? 'Ubah detail barang atau perbarui foto; stok diatur melalui transaksi.'
-                      : 'Isi detail produk, tentukan batas stok minimum, dan unggah foto barang.',
-                  style: const TextStyle(
-                    color: Color(0xFFCBD5E1),
-                    fontSize: 12.5,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(11),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        _FormColors.goldHighlight,
+                        _FormColors.goldPrimary,
+                        _FormColors.goldDeep,
+                      ],
+                    ),
+                    borderRadius: BorderRadius.circular(13),
+                    boxShadow: [
+                      BoxShadow(
+                        color: _FormColors.goldPrimary.withValues(alpha: 0.30),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Icon(
+                    isEditMode
+                        ? Icons.edit_document
+                        : Icons.add_shopping_cart_rounded,
+                    color: _FormColors.bgPrimary,
+                    size: 22,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        isEditMode
+                            ? 'Perbarui Informasi Produk'
+                            : 'Registrasi Produk Gudang Baru',
+                        style: const TextStyle(
+                          color: _FormColors.textPrimary,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 15.5,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        isEditMode
+                            ? 'Ubah detail barang atau perbarui foto; stok diatur melalui transaksi.'
+                            : 'Isi detail produk, tentukan batas stok minimum, dan unggah foto barang.',
+                        style: const TextStyle(
+                          color: _FormColors.textSecondary,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -1643,10 +2123,17 @@ class _CardSectionTitle extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
-          padding: const EdgeInsets.all(8),
+          padding: const EdgeInsets.all(8.5),
           decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(10),
+            color: _FormColors.cardInner,
+            borderRadius: BorderRadius.circular(11),
+            border: Border.all(color: color.withValues(alpha: 0.36)),
+            boxShadow: [
+              BoxShadow(
+                color: color.withValues(alpha: 0.14),
+                blurRadius: 8,
+              ),
+            ],
           ),
           child: Icon(icon, size: 18, color: color),
         ),
@@ -1660,14 +2147,14 @@ class _CardSectionTitle extends StatelessWidget {
                 style: const TextStyle(
                   fontWeight: FontWeight.w800,
                   fontSize: 15,
-                  color: _FormColors.oceanDark,
+                  color: _FormColors.textPrimary,
                 ),
               ),
               const SizedBox(height: 2),
               Text(
                 subtitle,
                 style: const TextStyle(
-                  color: InventoryPalette.textMuted,
+                  color: _FormColors.textSecondary,
                   fontSize: 12.5,
                 ),
               ),
@@ -1703,7 +2190,7 @@ class _LocationInfoRow extends StatelessWidget {
               label,
               style: const TextStyle(
                 fontSize: 12,
-                color: InventoryPalette.textMuted,
+                color: _FormColors.textSecondary,
               ),
             ),
           ),
@@ -1715,7 +2202,7 @@ class _LocationInfoRow extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
-                color: _FormColors.oceanDark,
+                color: _FormColors.textPrimary,
               ),
             ),
           ),

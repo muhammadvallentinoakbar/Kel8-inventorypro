@@ -147,6 +147,9 @@ class SaasHoverCard extends StatefulWidget {
     this.borderRadius = 20,
     this.borderColor = const Color(0xFFE2E8F0),
     this.hoverBorderColor = const Color(0xFF0D9488),
+    this.backgroundColor = Colors.white,
+    this.gradient,
+    this.shadowColor = const Color(0xFF0B1F2E),
   });
 
   final Widget child;
@@ -154,6 +157,9 @@ class SaasHoverCard extends StatefulWidget {
   final double borderRadius;
   final Color borderColor;
   final Color hoverBorderColor;
+  final Color backgroundColor;
+  final Gradient? gradient;
+  final Color shadowColor;
 
   @override
   State<SaasHoverCard> createState() => _SaasHoverCardState();
@@ -172,18 +178,19 @@ class _SaasHoverCardState extends State<SaasHoverCard> {
         curve: Curves.easeOutCubic,
         padding: widget.padding,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: widget.gradient == null ? widget.backgroundColor : null,
+          gradient: widget.gradient,
           borderRadius: BorderRadius.circular(widget.borderRadius),
           border: Border.all(
             color: _isHovered
-                ? widget.hoverBorderColor.withValues(alpha: 0.45)
+                ? widget.hoverBorderColor.withValues(alpha: 0.58)
                 : widget.borderColor,
           ),
           boxShadow: [
             BoxShadow(
-              color: const Color(
-                0xFF0B1F2E,
-              ).withValues(alpha: _isHovered ? 0.08 : 0.04),
+              color: widget.shadowColor.withValues(
+                alpha: _isHovered ? 0.24 : 0.14,
+              ),
               blurRadius: _isHovered ? 24 : 16,
               offset: Offset(0, _isHovered ? 10 : 6),
             ),
