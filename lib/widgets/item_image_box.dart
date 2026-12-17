@@ -18,6 +18,9 @@ class ItemImageBox extends StatelessWidget {
     this.borderRadius = 12,
     this.placeholderIconSize = 28,
     this.emptyLabel,
+    this.backgroundColor = InventoryPalette.inputFill,
+    this.borderColor = InventoryPalette.cardBorder,
+    this.placeholderIconColor = InventoryPalette.textMuted,
   });
 
   final String? imageUrl;
@@ -28,6 +31,9 @@ class ItemImageBox extends StatelessWidget {
   final double borderRadius;
   final double placeholderIconSize;
   final String? emptyLabel;
+  final Color backgroundColor;
+  final Color borderColor;
+  final Color placeholderIconColor;
 
   @override
   Widget build(BuildContext context) {
@@ -43,6 +49,7 @@ class ItemImageBox extends StatelessWidget {
         errorBuilder: (_, _, _) => _PlaceholderContent(
           icon: Icons.broken_image_outlined,
           iconSize: placeholderIconSize,
+          iconColor: placeholderIconColor,
           label: emptyLabel == null ? null : 'Gagal memuat foto lokal',
         ),
       );
@@ -56,6 +63,7 @@ class ItemImageBox extends StatelessWidget {
         errorBuilder: (_, _, _) => _PlaceholderContent(
           icon: Icons.broken_image_outlined,
           iconSize: placeholderIconSize,
+          iconColor: placeholderIconColor,
           label: emptyLabel == null ? null : 'Gagal memuat foto',
         ),
       );
@@ -84,6 +92,7 @@ class ItemImageBox extends StatelessWidget {
         errorBuilder: (_, _, _) => _PlaceholderContent(
           icon: Icons.broken_image_outlined,
           iconSize: placeholderIconSize,
+          iconColor: placeholderIconColor,
           label: emptyLabel == null ? null : 'Gagal memuat foto',
         ),
       );
@@ -91,6 +100,7 @@ class ItemImageBox extends StatelessWidget {
       content = _PlaceholderContent(
         icon: Icons.inventory_2_outlined,
         iconSize: placeholderIconSize,
+        iconColor: placeholderIconColor,
         label: emptyLabel,
       );
     }
@@ -99,9 +109,9 @@ class ItemImageBox extends StatelessWidget {
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: InventoryPalette.inputFill,
+        color: backgroundColor,
         borderRadius: BorderRadius.circular(borderRadius),
-        border: Border.all(color: InventoryPalette.cardBorder),
+        border: Border.all(color: borderColor),
       ),
       clipBehavior: Clip.antiAlias,
       child: content,
@@ -113,11 +123,13 @@ class _PlaceholderContent extends StatelessWidget {
   const _PlaceholderContent({
     required this.icon,
     required this.iconSize,
+    required this.iconColor,
     this.label,
   });
 
   final IconData icon;
   final double iconSize;
+  final Color iconColor;
   final String? label;
 
   @override
@@ -126,16 +138,13 @@ class _PlaceholderContent extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: iconSize, color: InventoryPalette.textMuted),
+          Icon(icon, size: iconSize, color: iconColor),
           if (label != null) ...[
             const SizedBox(height: 6),
             Text(
               label!,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: InventoryPalette.textMuted,
-                fontSize: 12.5,
-              ),
+              style: TextStyle(color: iconColor, fontSize: 12.5),
             ),
           ],
         ],
