@@ -3,9 +3,11 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/theme/inventory_palette.dart';
 import '../../../data/models/item_model.dart';
+import '../../../data/services/location_service.dart';
 import '../../../widgets/item_image_box.dart';
 import '../../../widgets/saas_motion.dart';
 import '../controllers/item_controller.dart';
@@ -76,6 +78,7 @@ class _ItemFormPageState extends State<ItemFormPage> {
   String? _locationDistrict;
   String? _locationCity;
   String? _locationProvince;
+  String? _locationPostalCode;
   String? _locationWarning;
   bool _clearLocation = false;
 
@@ -114,6 +117,7 @@ class _ItemFormPageState extends State<ItemFormPage> {
     _locationDistrict = _editingItem?.locationDistrict;
     _locationCity = _editingItem?.locationCity;
     _locationProvince = _editingItem?.locationProvince;
+    _locationPostalCode = _editingItem?.locationPostalCode;
     _controller.locationErrorMessage.value = null;
 
     if (_controller.categories.isEmpty && !_controller.isLoading.value) {
@@ -181,12 +185,176 @@ class _ItemFormPageState extends State<ItemFormPage> {
       _locationDistrict = result.district;
       _locationCity = result.city;
       _locationProvince = result.province;
+      _locationPostalCode = result.postalCode;
       _locationAddress = result.formattedAddress.isNotEmpty
           ? result.formattedAddress
           : null;
       _locationWarning = result.geocodingWarning;
       _clearLocation = false;
     });
+  }
+
+  Future<void> _retryReverseGeocoding() async {
+    final lat = _latitude;
+    final lon = _longitude;
+    if (lat == null || lon == null) {
+      await _fetchLocation();
+      return;
+    }
+    final result = await _controller.retryReverseGeocoding(lat, lon);
+    if (result == null || !mounted) return;
+
+    setState(() {
+      _locationStreet = result.street;
+      _locationVillage = result.village;
+      _locationDistrict = result.district;
+      _locationCity = result.city;
+      _locationProvince = result.province;
+      _locationPostalCode = result.postalCode;
+      _locationAddress = result.formattedAddress.isNotEmpty
+          ? result.formattedAddress
+          : null;
+      _locationWarning = result.geocodingWarning;
+      _clearLocation = false;
+    });
+  }
+
+  Future<void> _showLocationOnMap() async {
+    final lat = _latitude;
+    final lon = _longitude;
+    if (lat == null || lon == null) return;
+
+    final osmUri = LocationService.buildOpenStreetMapUri(lat, lon);
+    final googleMapsUri = LocationService.buildGoogleMapsUri(lat, lon);
+    final addressText = _locationAddress ??
+        '${lat.toStringAsFixed(6)}, ${lon.toStringAsFixed(6)}';
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => Theme(
+        data: _buildLuxuryDarkTheme(dialogContext),
+        child: AlertDialog(
+          backgroundColor: _FormColors.bgSecondary,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+            side: BorderSide(
+              color: _FormColors.goldPrimary.withValues(alpha: 0.38),
+            ),
+          ),
+          title: const Row(
+            children: [
+              Icon(
+                Icons.map_rounded,
+                color: _FormColors.goldHighlight,
+                size: 22,
+              ),
+              SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Lihat Lokasi pada Peta',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: _FormColors.textPrimary,
+                    fontSize: 17,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: _FormColors.cardInner,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: _FormColors.goldPrimary.withValues(alpha: 0.25),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.location_on_rounded,
+                          size: 16,
+                          color: _FormColors.goldHighlight,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          '${lat.toStringAsFixed(6)}, ${lon.toStringAsFixed(6)}',
+                          style: const TextStyle(
+                            color: _FormColors.goldHighlight,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 13.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      addressText,
+                      style: const TextStyle(
+                        color: _FormColors.textSecondary,
+                        fontSize: 12.5,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: _FormColors.goldPrimary,
+                  foregroundColor: _FormColors.bgPrimary,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                onPressed: () async {
+                  await launchUrl(osmUri, mode: LaunchMode.externalApplication);
+                },
+                icon: const Icon(Icons.public_rounded, size: 18),
+                label: const Text(
+                  'Buka di OpenStreetMap',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                style: _goldOutlineButtonStyle(),
+                onPressed: () async {
+                  await launchUrl(
+                    googleMapsUri,
+                    mode: LaunchMode.externalApplication,
+                  );
+                },
+                icon: const Icon(Icons.map_outlined, size: 18),
+                label: const Text(
+                  'Buka di Google Maps',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              style: TextButton.styleFrom(
+                foregroundColor: _FormColors.textSecondary,
+              ),
+              child: const Text('Tutup'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _applyLocationToRackField() async {
@@ -271,6 +439,7 @@ class _ItemFormPageState extends State<ItemFormPage> {
       _locationDistrict = null;
       _locationCity = null;
       _locationProvince = null;
+      _locationPostalCode = null;
       _locationWarning = null;
       _clearLocation = true;
     });
@@ -513,6 +682,7 @@ class _ItemFormPageState extends State<ItemFormPage> {
       locationDistrict: _locationDistrict,
       locationCity: _locationCity,
       locationProvince: _locationProvince,
+      locationPostalCode: _locationPostalCode,
       clearLocation: _clearLocation,
       imageBytes: _pickedImageBytes,
       imageFileName: _pickedImageName,
@@ -1425,6 +1595,46 @@ class _ItemFormPageState extends State<ItemFormPage> {
                       ],
                     ),
                   ),
+                if (_hasLocationData &&
+                    (errorText == null || errorText.trim().isEmpty) &&
+                    (_locationWarning == null ||
+                        _locationWarning!.trim().isEmpty))
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0E291C),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: InventoryPalette.accentEmerald.withValues(
+                          alpha: 0.48,
+                        ),
+                      ),
+                    ),
+                    child: const Row(
+                      children: [
+                        Icon(
+                          Icons.gps_fixed_rounded,
+                          size: 16,
+                          color: Color(0xFF4ADE80),
+                        ),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Lokasi GPS Berhasil Ditemukan',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF4ADE80),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 if (errorText != null &&
                     errorText.trim().isNotEmpty &&
                     !fetching)
@@ -1446,7 +1656,7 @@ class _ItemFormPageState extends State<ItemFormPage> {
                       ),
                     ),
                     child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         Icon(
                           _hasLocationData
@@ -1466,6 +1676,31 @@ class _ItemFormPageState extends State<ItemFormPage> {
                               color: _hasLocationData
                                   ? _FormColors.goldHighlight
                                   : const Color(0xFFFEE2E2),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        TextButton.icon(
+                          onPressed: disabled
+                              ? null
+                              : (_hasLocationData
+                                    ? _retryReverseGeocoding
+                                    : _fetchLocation),
+                          style: TextButton.styleFrom(
+                            foregroundColor: _FormColors.goldHighlight,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          icon: const Icon(Icons.refresh_rounded, size: 14),
+                          label: const Text(
+                            'Coba Lagi',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
@@ -1489,7 +1724,7 @@ class _ItemFormPageState extends State<ItemFormPage> {
                       ),
                     ),
                     child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         const Icon(
                           Icons.info_outline_rounded,
@@ -1503,6 +1738,27 @@ class _ItemFormPageState extends State<ItemFormPage> {
                             style: const TextStyle(
                               fontSize: 12,
                               color: _FormColors.goldHighlight,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        TextButton.icon(
+                          onPressed: disabled ? null : _retryReverseGeocoding,
+                          style: TextButton.styleFrom(
+                            foregroundColor: _FormColors.goldHighlight,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          icon: const Icon(Icons.refresh_rounded, size: 14),
+                          label: const Text(
+                            'Coba Lagi',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
@@ -1560,6 +1816,22 @@ class _ItemFormPageState extends State<ItemFormPage> {
                           _LocationInfoRow(
                             label: 'Provinsi',
                             value: _locationProvince!,
+                            isLast: _locationPostalCode == null ||
+                                _locationPostalCode!.trim().isEmpty,
+                          ),
+                        if (_locationPostalCode != null &&
+                            _locationPostalCode!.trim().isNotEmpty)
+                          _LocationInfoRow(
+                            label: 'Kode Pos',
+                            value: _locationPostalCode!,
+                            isLast: _locationAddress == null ||
+                                _locationAddress!.trim().isEmpty,
+                          ),
+                        if (_locationAddress != null &&
+                            _locationAddress!.trim().isNotEmpty)
+                          _LocationInfoRow(
+                            label: 'Alamat Lengkap',
+                            value: _locationAddress!,
                             isLast: true,
                           ),
                       ],
@@ -1587,10 +1859,20 @@ class _ItemFormPageState extends State<ItemFormPage> {
                         style: _goldOutlineButtonStyle(),
                         icon: const Icon(Icons.refresh_rounded, size: 18),
                         label: const Text(
-                          'Perbarui Lokasi',
+                          'Ambil Ulang Lokasi',
                           style: TextStyle(fontWeight: FontWeight.w600),
                         ),
                       ),
+                      if (_latitude != null && _longitude != null)
+                        OutlinedButton.icon(
+                          onPressed: disabled ? null : _showLocationOnMap,
+                          style: _goldOutlineButtonStyle(),
+                          icon: const Icon(Icons.map_outlined, size: 18),
+                          label: const Text(
+                            'Lihat Lokasi pada Peta',
+                            style: TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ),
                       if (_locationAddress != null &&
                           _locationAddress!.trim().isNotEmpty)
                         OutlinedButton.icon(

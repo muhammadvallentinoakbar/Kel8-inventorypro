@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/routes/app_routes.dart';
 import '../../../data/models/item_model.dart';
 import '../../../data/models/stock_transaction_model.dart';
+import '../../../data/services/location_service.dart';
 import '../../../widgets/item_image_box.dart';
 import '../../transactions/controllers/stock_transaction_controller.dart';
 import '../controllers/item_controller.dart';
@@ -168,6 +170,24 @@ class ItemDetailPage extends StatelessWidget {
                         label: 'Koordinat GPS',
                         value:
                             '${item.latitude!.toStringAsFixed(6)}, ${item.longitude!.toStringAsFixed(6)}',
+                      ),
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: OutlinedButton.icon(
+                          onPressed: () {
+                            final uri = LocationService.buildOpenStreetMapUri(
+                              item.latitude!,
+                              item.longitude!,
+                            );
+                            launchUrl(
+                              uri,
+                              mode: LaunchMode.externalApplication,
+                            );
+                          },
+                          icon: const Icon(Icons.map_outlined, size: 18),
+                          label: const Text('Lihat Lokasi pada Peta'),
+                        ),
                       ),
                     ],
                     if (item.resolvedLocationSummary != null) ...[

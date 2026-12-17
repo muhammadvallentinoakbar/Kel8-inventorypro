@@ -21,7 +21,7 @@ class DatabaseHelper implements LocalInventoryStore {
 
   Database? _db;
 
-  static const int databaseVersion = 2;
+  static const int databaseVersion = 3;
 
   Future<Database> get database async {
     if (_injectedDb != null) return _injectedDb;
@@ -126,6 +126,7 @@ class DatabaseHelper implements LocalInventoryStore {
         location_district TEXT,
         location_city TEXT,
         location_province TEXT,
+        location_postal_code TEXT,
         image_url TEXT,
         local_image_path TEXT,
         pending_image_delete INTEGER NOT NULL DEFAULT 0,
@@ -196,7 +197,7 @@ class DatabaseHelper implements LocalInventoryStore {
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
-    if (oldVersion < 2) {
+    if (oldVersion < 3) {
       await _addMissingItemLocationColumns(db);
     }
   }
@@ -217,6 +218,7 @@ class DatabaseHelper implements LocalInventoryStore {
       'location_district': 'TEXT',
       'location_city': 'TEXT',
       'location_province': 'TEXT',
+      'location_postal_code': 'TEXT',
     };
 
     for (final entry in targetColumns.entries) {

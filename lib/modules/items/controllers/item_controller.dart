@@ -223,14 +223,17 @@ class ItemController extends GetxController {
           context.mounted) {
         await _showEnableGpsDialog(context, e.message);
       } else {
-        _showMessage(
-          title: e.code == LocationErrorCode.permissionDenied ||
-                  e.code == LocationErrorCode.permissionDeniedForever
-              ? 'Izin Lokasi Diperlukan'
-              : 'Gagal Mengambil Lokasi',
-          message: e.message,
-          isError: true,
-        );
+        final title = switch (e.code) {
+          LocationErrorCode.permissionDenied ||
+          LocationErrorCode.permissionDeniedForever =>
+            'Izin Lokasi Diperlukan',
+          LocationErrorCode.unsupported => 'Geolocation Tidak Didukung',
+          LocationErrorCode.locationNotFound ||
+          LocationErrorCode.timeout => 'Lokasi Tidak Ditemukan',
+          LocationErrorCode.serviceDisabled ||
+          LocationErrorCode.failed => 'Gagal Mengambil Lokasi',
+        };
+        _showMessage(title: title, message: e.message, isError: true);
       }
       return null;
     } catch (e) {
@@ -241,6 +244,33 @@ class ItemController extends GetxController {
         message: message,
         isError: true,
       );
+      return null;
+    } finally {
+      isFetchingLocation.value = false;
+    }
+  }
+
+  /// Mencoba ulang reverse geocoding menggunakan koordinat GPS yang sudah diperoleh.
+  Future<LocationAddressResult?> retryReverseGeocoding(
+    double latitude,
+    double longitude,
+  ) async {
+    if (isFetchingLocation.value) return null;
+    isFetchingLocation.value = true;
+    locationErrorMessage.value = null;
+
+    try {
+      final result = await _locationService.reverseGeocodeCoordinates(
+        latitude,
+        longitude,
+      );
+      if (result.geocodingWarning != null) {
+        locationErrorMessage.value = result.geocodingWarning;
+      }
+      return result;
+    } catch (e) {
+      locationErrorMessage.value =
+          'Koordinat GPS tersimpan, namun gagal mengonversi alamat: ${_mapError(e)}';
       return null;
     } finally {
       isFetchingLocation.value = false;
@@ -373,6 +403,7 @@ class ItemController extends GetxController {
     String? locationDistrict,
     String? locationCity,
     String? locationProvince,
+    String? locationPostalCode,
     bool clearLocation = false,
     Uint8List? imageBytes,
     String? imageFileName,
@@ -417,6 +448,7 @@ class ItemController extends GetxController {
         locationDistrict: locationDistrict,
         locationCity: locationCity,
         locationProvince: locationProvince,
+        locationPostalCode: locationPostalCode,
         clearLocation: clearLocation,
         imageBytes: imageBytes,
         imageFileName: imageFileName,

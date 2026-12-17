@@ -18,6 +18,7 @@ class ItemModel {
   final String? locationDistrict;
   final String? locationCity;
   final String? locationProvince;
+  final String? locationPostalCode;
   final String? imageUrl;
   final String? localImagePath;
   final bool pendingImageDelete;
@@ -48,6 +49,7 @@ class ItemModel {
     this.locationDistrict,
     this.locationCity,
     this.locationProvince,
+    this.locationPostalCode,
     this.imageUrl,
     this.localImagePath,
     this.pendingImageDelete = false,
@@ -86,6 +88,7 @@ class ItemModel {
         locationDistrict,
         locationCity,
         locationProvince,
+        locationPostalCode,
       ])
         if (_cleanString(part) != null) _cleanString(part)!,
     ];
@@ -121,6 +124,7 @@ class ItemModel {
       locationDistrict: _cleanString(json['location_district']?.toString()),
       locationCity: _cleanString(json['location_city']?.toString()),
       locationProvince: _cleanString(json['location_province']?.toString()),
+      locationPostalCode: _cleanString(json['location_postal_code']?.toString()),
       imageUrl: (json['image_url'] ?? json['foto_url'])?.toString(),
       localImagePath: (json['local_image_path'] ?? json['foto_path'])
           ?.toString(),
@@ -160,6 +164,7 @@ class ItemModel {
       locationDistrict: _cleanString(map['location_district']?.toString()),
       locationCity: _cleanString(map['location_city']?.toString()),
       locationProvince: _cleanString(map['location_province']?.toString()),
+      locationPostalCode: _cleanString(map['location_postal_code']?.toString()),
       imageUrl: map['image_url']?.toString(),
       localImagePath: map['local_image_path']?.toString(),
       pendingImageDelete: _parseBool(
@@ -203,6 +208,7 @@ class ItemModel {
         'location_district': _cleanString(locationDistrict),
         'location_city': _cleanString(locationCity),
         'location_province': _cleanString(locationProvince),
+        'location_postal_code': _cleanString(locationPostalCode),
       },
       'image_url': imageUrl,
       'is_active': isActive,
@@ -232,6 +238,7 @@ class ItemModel {
       'location_district': _cleanString(locationDistrict),
       'location_city': _cleanString(locationCity),
       'location_province': _cleanString(locationProvince),
+      'location_postal_code': _cleanString(locationPostalCode),
       'image_url': (imageUrl == null || imageUrl!.trim().isEmpty)
           ? null
           : imageUrl!.trim(),
@@ -271,6 +278,7 @@ class ItemModel {
     String? locationDistrict,
     String? locationCity,
     String? locationProvince,
+    String? locationPostalCode,
     bool clearLocation = false,
     String? imageUrl,
     bool clearImageUrl = false,
@@ -317,6 +325,9 @@ class ItemModel {
       locationProvince: clearLocation
           ? null
           : (locationProvince ?? this.locationProvince),
+      locationPostalCode: clearLocation
+          ? null
+          : (locationPostalCode ?? this.locationPostalCode),
       imageUrl: clearImageUrl ? null : (imageUrl ?? this.imageUrl),
       localImagePath: clearLocalImagePath
           ? null

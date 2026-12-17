@@ -45,6 +45,7 @@ class _FakeItemRepository extends ItemRepository {
     String? locationDistrict,
     String? locationCity,
     String? locationProvince,
+    String? locationPostalCode,
     bool clearLocation = false,
     Uint8List? imageBytes,
     String? imageFileName,
@@ -75,6 +76,7 @@ class _FakeItemRepository extends ItemRepository {
           locationDistrict: locationDistrict?.trim(),
           locationCity: locationCity?.trim(),
           locationProvince: locationProvince?.trim(),
+          locationPostalCode: locationPostalCode?.trim(),
           clearLocation: clearLocation,
           synced: true,
         );

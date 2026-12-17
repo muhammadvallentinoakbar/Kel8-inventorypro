@@ -120,6 +120,7 @@ class ItemRepository {
     String? locationDistrict,
     String? locationCity,
     String? locationProvince,
+    String? locationPostalCode,
     bool clearLocation = false,
     Uint8List? imageBytes,
     String? imageFileName,
@@ -208,6 +209,9 @@ class ItemRepository {
       locationProvince: clearLocation
           ? null
           : (locationProvince?.trim() ?? editingItem?.locationProvince),
+      locationPostalCode: clearLocation
+          ? null
+          : (locationPostalCode?.trim() ?? editingItem?.locationPostalCode),
       imageUrl: imageUrl,
       localImagePath: localImagePath,
       pendingImageDelete: pendingImageDelete,
@@ -574,6 +578,7 @@ class ItemRepository {
       locationDistrict: local.locationDistrict,
       locationCity: local.locationCity,
       locationProvince: local.locationProvince,
+      locationPostalCode: local.locationPostalCode,
     );
   }
 

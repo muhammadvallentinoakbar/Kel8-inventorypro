@@ -39,6 +39,7 @@ create table if not exists public.items (
   location_district text,
   location_city text,
   location_province text,
+  location_postal_code text,
   image_url text,
   is_active boolean not null default true,
   has_transactions boolean not null default false,
@@ -55,7 +56,8 @@ alter table public.items
   add column if not exists location_village text,
   add column if not exists location_district text,
   add column if not exists location_city text,
-  add column if not exists location_province text;
+  add column if not exists location_province text,
+  add column if not exists location_postal_code text;
 
 -- Indeks untuk items
 create index if not exists idx_items_user_id

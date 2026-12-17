@@ -176,6 +176,7 @@ class _FakeItemRepository extends ItemRepository {
     String? locationDistrict,
     String? locationCity,
     String? locationProvince,
+    String? locationPostalCode,
     bool clearLocation = false,
     Uint8List? imageBytes,
     String? imageFileName,
@@ -206,6 +207,7 @@ class _FakeItemRepository extends ItemRepository {
           locationDistrict: locationDistrict?.trim(),
           locationCity: locationCity?.trim(),
           locationProvince: locationProvince?.trim(),
+          locationPostalCode: locationPostalCode?.trim(),
           clearLocation: clearLocation,
           synced: true,
         );
@@ -410,7 +412,7 @@ void main() {
           ),
         );
 
-        // 3. Success coordinates + full geocoding address
+        // 3. Success coordinates + full geocoding address (including postal code)
         permDriver.statuses[AppPermissionType.locationWhenInUse] =
             PermissionStatus.granted;
         locationDriver.placemarks = const [
@@ -420,6 +422,7 @@ void main() {
             locality: 'Gambir',
             subAdministrativeArea: 'Jakarta Pusat',
             administrativeArea: 'DKI Jakarta',
+            postalCode: '10110',
           ),
         ];
 
@@ -431,19 +434,57 @@ void main() {
         expect(result.district, 'Gambir');
         expect(result.city, 'Jakarta Pusat');
         expect(result.province, 'DKI Jakarta');
+        expect(result.postalCode, '10110');
         expect(result.geocodingWarning, isNull);
         expect(
           result.formattedAddress,
-          'Jl. Merdeka No. 10, Gambir, Jakarta Pusat, DKI Jakarta',
+          'Jl. Merdeka No. 10, Gambir, Jakarta Pusat, DKI Jakarta, 10110',
         );
 
-        // 4. Geocoding failure fallback preserves GPS coordinates
+        // 4. Nominatim Web/Fallback parser handles Indonesian address & postal code
+        final nominatimPlace = FlutterLocationDriver.parseNominatimResponse({
+          'display_name':
+              'Jl. Jenderal Sudirman No. 52, Senayan, Kebayoran Baru, Jakarta Selatan, DKI Jakarta, 12190, Indonesia',
+          'address': {
+            'road': 'Jl. Jenderal Sudirman',
+            'house_number': '52',
+            'village': 'Senayan',
+            'city_district': 'Kebayoran Baru',
+            'city': 'Jakarta Selatan',
+            'state': 'DKI Jakarta',
+            'postcode': '12190',
+          },
+        });
+        expect(nominatimPlace, isNotNull);
+        expect(nominatimPlace!.street, 'Jl. Jenderal Sudirman No. 52');
+        expect(nominatimPlace.subLocality, 'Senayan');
+        expect(nominatimPlace.locality, 'Kebayoran Baru');
+        expect(nominatimPlace.subAdministrativeArea, 'Jakarta Selatan');
+        expect(nominatimPlace.administrativeArea, 'DKI Jakarta');
+        expect(nominatimPlace.postalCode, '12190');
+
+        // 5. Geocoding failure fallback preserves GPS coordinates
         locationDriver.geocodingError = Exception('Offline geocoder');
         final offlineResult = await locationService
             .getCurrentLocationWithAddress();
         expect(offlineResult.latitude, closeTo(-6.175392, 0.0001));
         expect(offlineResult.longitude, closeTo(106.827153, 0.0001));
         expect(offlineResult.geocodingWarning, isNotNull);
+
+        // 6. Browser unsupported Geolocation API throws structured error
+        locationDriver.positionError = UnsupportedError(
+          'Geolocation API is not supported',
+        );
+        await expectLater(
+          locationService.getCurrentLocationWithAddress(),
+          throwsA(
+            isA<LocationFetchException>().having(
+              (e) => e.code,
+              'code',
+              LocationErrorCode.unsupported,
+            ),
+          ),
+        );
       },
     );
   });
@@ -587,6 +628,7 @@ void main() {
               locality: 'Sumur Bandung',
               subAdministrativeArea: 'Kota Bandung',
               administrativeArea: 'Jawa Barat',
+              postalCode: '40111',
             ),
           ];
         final locCompleter = Completer<Position>();
@@ -657,6 +699,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Verify GPS + Geocoding details displayed
+        expect(find.text('Lokasi GPS Berhasil Ditemukan'), findsOneWidget);
         expect(find.text('-6.921857'), findsOneWidget);
         expect(find.text('107.609810'), findsOneWidget);
         expect(find.text('Jl. Asia Afrika No. 8'), findsOneWidget);
@@ -664,14 +707,27 @@ void main() {
         expect(find.text('Sumur Bandung'), findsOneWidget);
         expect(find.text('Kota Bandung'), findsOneWidget);
         expect(find.text('Jawa Barat'), findsOneWidget);
-        expect(find.text('Perbarui Lokasi'), findsOneWidget);
+        expect(find.text('40111'), findsOneWidget);
+        expect(find.text('Ambil Ulang Lokasi'), findsOneWidget);
+        expect(find.text('Lihat Lokasi pada Peta'), findsOneWidget);
         expect(find.text('Hapus Lokasi'), findsOneWidget);
 
         // Manual rack location must NOT be overwritten automatically!
         expect(find.text('Rak Manual B-04'), findsOneWidget);
 
+        // Tap Lihat Lokasi pada Peta -> map preview dialog opens & closes cleanly
+        await tester.ensureVisible(find.text('Lihat Lokasi pada Peta'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Lihat Lokasi pada Peta'));
+        await tester.pumpAndSettle();
+        expect(find.text('Buka di OpenStreetMap'), findsOneWidget);
+        expect(find.text('Buka di Google Maps'), findsOneWidget);
+        await tester.tap(find.text('Tutup'));
+        await tester.pumpAndSettle();
+
         // Tapping Salin ke Lokasi Rak asks confirmation when manual value exists
         await tester.ensureVisible(find.text('Salin ke Lokasi Rak'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Salin ke Lokasi Rak'));
         await tester.pumpAndSettle();
         expect(find.text('Ganti Lokasi Penyimpanan?'), findsOneWidget);
@@ -696,6 +752,7 @@ void main() {
         );
 
         await tester.ensureVisible(find.text('Simpan Barang'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Simpan Barang'));
         await tester.pumpAndSettle();
 
@@ -704,6 +761,7 @@ void main() {
         expect(fakeRepo.lastSaved!.latitude, closeTo(-6.921857, 0.0001));
         expect(fakeRepo.lastSaved!.longitude, closeTo(107.609810, 0.0001));
         expect(fakeRepo.lastSaved!.locationProvince, 'Jawa Barat');
+        expect(fakeRepo.lastSaved!.locationPostalCode, '40111');
       },
     );
 

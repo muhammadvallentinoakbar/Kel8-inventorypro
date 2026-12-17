@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:geocoding/geocoding.dart';
@@ -13,6 +15,8 @@ enum LocationErrorCode {
   serviceDisabled,
   permissionDenied,
   permissionDeniedForever,
+  locationNotFound,
+  unsupported,
   timeout,
   failed,
 }
@@ -38,6 +42,7 @@ class LocationAddressResult {
     this.district,
     this.city,
     this.province,
+    this.postalCode,
     this.geocodingWarning,
   });
 
@@ -59,6 +64,9 @@ class LocationAddressResult {
   /// Provinsi (`administrativeArea`).
   final String? province;
 
+  /// Kode pos (`postalCode`).
+  final String? postalCode;
+
   /// Pesan peringatan jika koordinat berhasil diambil tetapi reverse geocoding gagal.
   final String? geocodingWarning;
 
@@ -67,14 +75,15 @@ class LocationAddressResult {
       _nonEmpty(village) != null ||
       _nonEmpty(district) != null ||
       _nonEmpty(city) != null ||
-      _nonEmpty(province) != null;
+      _nonEmpty(province) != null ||
+      _nonEmpty(postalCode) != null;
 
   String get formattedCoordinates =>
       '${latitude.toStringAsFixed(6)}, ${longitude.toStringAsFixed(6)}';
 
   String get formattedAddress {
     final parts = <String>[];
-    for (final raw in [street, village, district, city, province]) {
+    for (final raw in [street, village, district, city, province, postalCode]) {
       final clean = _nonEmpty(raw);
       if (clean != null && !parts.contains(clean)) {
         parts.add(clean);
@@ -108,9 +117,23 @@ abstract class LocationDriver {
   Future<bool> openLocationSettings();
 }
 
-/// Implementasi default [LocationDriver] menggunakan `geolocator` dan `geocoding`.
+/// Implementasi default [LocationDriver] menggunakan `geolocator`, plugin
+/// `geocoding` (Android/iOS), dan fallback Reverse Geocoding OpenStreetMap
+/// Nominatim via `dio` (untuk Web, Desktop, atau ketika geocoder native kosong)
+/// tanpa mengekspos API key rahasia di frontend.
 class FlutterLocationDriver implements LocationDriver {
-  const FlutterLocationDriver();
+  FlutterLocationDriver({Dio? dio})
+    : _dio =
+          dio ??
+          Dio(
+            BaseOptions(
+              connectTimeout: const Duration(seconds: 10),
+              receiveTimeout: const Duration(seconds: 10),
+              headers: const {'Accept': 'application/json'},
+            ),
+          );
+
+  final Dio _dio;
 
   @override
   Future<bool> isLocationServiceEnabled() {
@@ -129,12 +152,18 @@ class FlutterLocationDriver implements LocationDriver {
 
   @override
   Future<Position> getCurrentPosition() {
-    return Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.high,
-        timeLimit: Duration(seconds: 15),
-      ),
-    );
+    final LocationSettings settings = kIsWeb
+        ? WebSettings(
+            accuracy: LocationAccuracy.high,
+            maximumAge: Duration.zero,
+            timeLimit: const Duration(seconds: 20),
+          )
+        : const LocationSettings(
+            accuracy: LocationAccuracy.high,
+            timeLimit: Duration(seconds: 20),
+          );
+
+    return Geolocator.getCurrentPosition(locationSettings: settings);
   }
 
   @override
@@ -142,13 +171,120 @@ class FlutterLocationDriver implements LocationDriver {
     double latitude,
     double longitude,
   ) async {
-    if (GeocodingPlatformFactory.instance == null) {
-      throw MissingPluginException(
-        'Geocoding tidak tersedia pada platform ini.',
-      );
+    if (!kIsWeb && GeocodingPlatformFactory.instance != null) {
+      try {
+        final geocoder = Geocoding(locale: const Locale('id', 'ID'));
+        final nativeResults = await geocoder.placemarkFromCoordinates(
+          latitude,
+          longitude,
+        );
+        if (nativeResults.isNotEmpty) {
+          return nativeResults;
+        }
+      } on MissingPluginException {
+        // Lanjut ke Nominatim HTTP reverse geocoding.
+      } on UnimplementedError {
+        // Lanjut ke Nominatim HTTP reverse geocoding.
+      }
     }
-    final geocoder = Geocoding(locale: const Locale('id', 'ID'));
-    return geocoder.placemarkFromCoordinates(latitude, longitude);
+
+    final response = await _dio.get<Map<String, dynamic>>(
+      'https://nominatim.openstreetmap.org/reverse',
+      queryParameters: <String, dynamic>{
+        'format': 'jsonv2',
+        'lat': latitude.toString(),
+        'lon': longitude.toString(),
+        'addressdetails': 1,
+        'accept-language': 'id',
+      },
+    );
+
+    final data = response.data;
+    if (data == null) return const [];
+    final placemark = parseNominatimResponse(data);
+    return placemark == null ? const [] : <Placemark>[placemark];
+  }
+
+  /// Mengonversi payload JSON Nominatim menjadi [Placemark] terstruktur
+  /// untuk alamat Indonesia (jalan, kelurahan/desa, kecamatan, kota, provinsi, kode pos).
+  static Placemark? parseNominatimResponse(Map<String, dynamic> data) {
+    final rawAddress = data['address'];
+    final address = rawAddress is Map<String, dynamic>
+        ? rawAddress
+        : (rawAddress is Map
+              ? Map<String, dynamic>.from(rawAddress)
+              : const <String, dynamic>{});
+
+    final displayName = _firstNonEmpty([data['display_name']?.toString()]);
+    if (address.isEmpty && displayName == null) {
+      return null;
+    }
+
+    final road = _firstNonEmpty([
+      address['road']?.toString(),
+      address['pedestrian']?.toString(),
+      address['footway']?.toString(),
+      address['residential']?.toString(),
+      address['highway']?.toString(),
+      data['name']?.toString(),
+    ]);
+    final houseNumber = _firstNonEmpty([address['house_number']?.toString()]);
+    final street = (road != null && houseNumber != null)
+        ? '$road No. $houseNumber'
+        : (road ?? displayName?.split(',').first.trim());
+
+    final village = _firstNonEmpty([
+      address['village']?.toString(),
+      address['suburb']?.toString(),
+      address['neighbourhood']?.toString(),
+      address['quarter']?.toString(),
+      address['hamlet']?.toString(),
+    ]);
+
+    final district = _firstNonEmpty([
+      address['city_district']?.toString(),
+      address['subdistrict']?.toString(),
+      address['district']?.toString(),
+      address['municipality']?.toString(),
+    ]);
+
+    final city = _firstNonEmpty([
+      address['city']?.toString(),
+      address['town']?.toString(),
+      address['regency']?.toString(),
+      address['county']?.toString(),
+    ]);
+
+    final province = _firstNonEmpty([
+      address['state']?.toString(),
+      address['region']?.toString(),
+      address['province']?.toString(),
+    ]);
+
+    final postalCode = _firstNonEmpty([address['postcode']?.toString()]);
+
+    return Placemark(
+      name: _firstNonEmpty([data['name']?.toString(), street]),
+      street: street,
+      thoroughfare: road,
+      subThoroughfare: houseNumber,
+      subLocality: village,
+      locality: district,
+      subAdministrativeArea: city,
+      administrativeArea: province,
+      postalCode: postalCode,
+      country: _firstNonEmpty([address['country']?.toString()]),
+    );
+  }
+
+  static String? _firstNonEmpty(List<String?> candidates) {
+    for (final raw in candidates) {
+      final trimmed = raw?.trim();
+      if (trimmed != null && trimmed.isNotEmpty) {
+        return trimmed;
+      }
+    }
+    return null;
   }
 
   @override
@@ -158,17 +294,31 @@ class FlutterLocationDriver implements LocationDriver {
 }
 
 /// Service GetX untuk memeriksa GPS, meminta izin lokasi, mengambil koordinat
-/// (latitude & longitude), serta mengonversi koordinat menjadi alamat terstruktur.
+/// real-time (latitude & longitude), serta mengonversi koordinat menjadi alamat terstruktur.
 class LocationService extends GetxService {
   LocationService({
     LocationDriver? driver,
     this.permissionService,
-  }) : _driver = driver ?? const FlutterLocationDriver();
+  }) : _driver = driver ?? FlutterLocationDriver();
 
   final LocationDriver _driver;
   final PermissionService? permissionService;
 
   static LocationService get to => Get.find<LocationService>();
+
+  /// URL peta OpenStreetMap untuk meninjau koordinat GPS tanpa API key.
+  static Uri buildOpenStreetMapUri(double latitude, double longitude) {
+    final lat = latitude.toStringAsFixed(6);
+    final lon = longitude.toStringAsFixed(6);
+    return Uri.parse('https://www.openstreetmap.org/?mlat=$lat&mlon=$lon#map=17/$lat/$lon');
+  }
+
+  /// URL Google Maps untuk meninjau koordinat GPS di aplikasi peta / browser.
+  static Uri buildGoogleMapsUri(double latitude, double longitude) {
+    final lat = latitude.toStringAsFixed(6);
+    final lon = longitude.toStringAsFixed(6);
+    return Uri.parse('https://www.google.com/maps/search/?api=1&query=$lat,$lon');
+  }
 
   PermissionService? get _resolvedPermissionService {
     if (permissionService != null) return permissionService;
@@ -219,7 +369,7 @@ class LocationService extends GetxService {
       }
     }
 
-    // 2. Pastikan izin dari sisi Geolocator juga aktif (penting untuk Web/Desktop).
+    // 2. Pastikan izin dari sisi Geolocator / Browser Geolocation API aktif.
     try {
       var geoPermission = await _driver.checkPermission();
       if (geoPermission == LocationPermission.denied) {
@@ -228,34 +378,58 @@ class LocationService extends GetxService {
       if (geoPermission == LocationPermission.denied) {
         throw const LocationFetchException(
           LocationErrorCode.permissionDenied,
-          'Izin lokasi ditolak oleh pengguna.',
+          'Izin lokasi ditolak oleh pengguna. Izinkan akses lokasi lalu coba lagi.',
         );
       }
       if (geoPermission == LocationPermission.deniedForever) {
         throw const LocationFetchException(
           LocationErrorCode.permissionDeniedForever,
-          'Izin lokasi ditolak secara permanen. Buka Pengaturan Aplikasi untuk mengaktifkannya.',
+          'Izin lokasi ditolak secara permanen. Aktifkan izin lokasi di Pengaturan Browser atau Perangkat.',
         );
       }
     } on LocationFetchException {
       rethrow;
+    } on UnimplementedError {
+      throw const LocationFetchException(
+        LocationErrorCode.unsupported,
+        'Layanan Geolocation belum didukung pada platform ini.',
+      );
+    } on UnsupportedError {
+      throw const LocationFetchException(
+        LocationErrorCode.unsupported,
+        'Browser atau perangkat ini tidak mendukung Geolocation API.',
+      );
     } on MissingPluginException {
       // Abaikan jika implementasi platform tidak menyediakan checkPermission terpisah.
     } catch (e) {
+      if (_looksLikeUnsupportedGeolocation(e)) {
+        throw const LocationFetchException(
+          LocationErrorCode.unsupported,
+          'Browser atau perangkat ini tidak mendukung Geolocation API.',
+        );
+      }
       throw LocationFetchException(
         LocationErrorCode.failed,
         'Gagal memeriksa izin lokasi: $e',
       );
     }
 
-    // 3. Ambil koordinat GPS.
+    // 3. Ambil koordinat GPS dengan akurasi tinggi.
     final Position position;
     try {
       position = await _driver.getCurrentPosition();
+      if (!position.latitude.isFinite || !position.longitude.isFinite) {
+        throw const LocationFetchException(
+          LocationErrorCode.locationNotFound,
+          'Koordinat lokasi tidak valid atau tidak ditemukan. Coba lagi di area terbuka.',
+        );
+      }
+    } on LocationFetchException {
+      rethrow;
     } on TimeoutException {
       throw const LocationFetchException(
         LocationErrorCode.timeout,
-        'Waktu pencarian sinyal GPS habis. Pastikan Anda berada di area dengan sinyal lokasi yang baik.',
+        'Waktu pencarian sinyal GPS habis. Pastikan GPS aktif dan coba lagi.',
       );
     } on LocationServiceDisabledException {
       throw const LocationFetchException(
@@ -265,17 +439,39 @@ class LocationService extends GetxService {
     } on PermissionDeniedException {
       throw const LocationFetchException(
         LocationErrorCode.permissionDenied,
-        'Akses lokasi ditolak oleh sistem perangkat.',
+        'Akses lokasi ditolak oleh pengguna atau browser.',
+      );
+    } on UnimplementedError {
+      throw const LocationFetchException(
+        LocationErrorCode.unsupported,
+        'Layanan Geolocation belum didukung pada platform ini.',
+      );
+    } on UnsupportedError {
+      throw const LocationFetchException(
+        LocationErrorCode.unsupported,
+        'Browser atau perangkat ini tidak mendukung Geolocation API.',
       );
     } on PlatformException catch (e) {
+      if (_looksLikeUnsupportedGeolocation(e)) {
+        throw const LocationFetchException(
+          LocationErrorCode.unsupported,
+          'Browser atau perangkat ini tidak mendukung Geolocation API.',
+        );
+      }
       throw LocationFetchException(
-        LocationErrorCode.failed,
-        'Gagal mendapatkan koordinat GPS: ${e.message ?? e.code}',
+        LocationErrorCode.locationNotFound,
+        'Lokasi GPS tidak ditemukan: ${e.message ?? e.code}',
       );
     } catch (e) {
+      if (_looksLikeUnsupportedGeolocation(e)) {
+        throw const LocationFetchException(
+          LocationErrorCode.unsupported,
+          'Browser atau perangkat ini tidak mendukung Geolocation API.',
+        );
+      }
       throw LocationFetchException(
-        LocationErrorCode.failed,
-        'Gagal mendapatkan koordinat GPS: $e',
+        LocationErrorCode.locationNotFound,
+        'Lokasi tidak ditemukan atau gagal mengambil koordinat GPS: $e',
       );
     }
 
@@ -300,7 +496,7 @@ class LocationService extends GetxService {
           latitude: latitude,
           longitude: longitude,
           geocodingWarning:
-              'Koordinat berhasil diambil, tetapi detail alamat tidak ditemukan.',
+              'Koordinat berhasil diambil, tetapi detail alamat tidak ditemukan pada peta.',
         );
       }
 
@@ -310,6 +506,7 @@ class LocationService extends GetxService {
       final district = _clean(place.locality);
       final city = _clean(place.subAdministrativeArea);
       final province = _clean(place.administrativeArea);
+      final postalCode = _clean(place.postalCode);
 
       return LocationAddressResult(
         latitude: latitude,
@@ -319,14 +516,17 @@ class LocationService extends GetxService {
         district: district,
         city: city,
         province: province,
+        postalCode: postalCode,
       );
     } catch (e) {
       debugPrint('[LocationService] reverseGeocode fallback: $e');
+      final offline = _looksLikeNetworkError(e);
       return LocationAddressResult(
         latitude: latitude,
         longitude: longitude,
-        geocodingWarning:
-            'Koordinat GPS tersimpan, namun alamat gagal dikonversi (periksa koneksi internet).',
+        geocodingWarning: offline
+            ? 'Koneksi internet terputus. Koordinat GPS tetap tersimpan, namun alamat gagal dikonversi.'
+            : 'Koordinat GPS berhasil diambil, namun alamat gagal dikonversi (Reverse Geocoding gagal).',
       );
     }
   }
@@ -334,11 +534,49 @@ class LocationService extends GetxService {
   Future<bool> _isServiceEnabledSafely() async {
     try {
       return await _driver.isLocationServiceEnabled();
+    } on UnimplementedError {
+      throw const LocationFetchException(
+        LocationErrorCode.unsupported,
+        'Layanan Geolocation belum didukung pada platform ini.',
+      );
+    } on UnsupportedError {
+      throw const LocationFetchException(
+        LocationErrorCode.unsupported,
+        'Browser atau perangkat ini tidak mendukung Geolocation API.',
+      );
     } on MissingPluginException {
       return false;
-    } catch (_) {
+    } catch (e) {
+      if (_looksLikeUnsupportedGeolocation(e)) {
+        throw const LocationFetchException(
+          LocationErrorCode.unsupported,
+          'Browser atau perangkat ini tidak mendukung Geolocation API.',
+        );
+      }
       return false;
     }
+  }
+
+  bool _looksLikeUnsupportedGeolocation(Object error) {
+    final text = error.toString().toLowerCase();
+    return text.contains('not supported') ||
+        text.contains('geolocation is not available') ||
+        text.contains('only secure origins');
+  }
+
+  bool _looksLikeNetworkError(Object error) {
+    if (error is DioException) {
+      return error.type == DioExceptionType.connectionError ||
+          error.type == DioExceptionType.connectionTimeout ||
+          error.type == DioExceptionType.sendTimeout ||
+          error.type == DioExceptionType.receiveTimeout;
+    }
+    final text = error.toString().toLowerCase();
+    return text.contains('socketexception') ||
+        text.contains('failed host lookup') ||
+        text.contains('network') ||
+        text.contains('offline') ||
+        text.contains('connection');
   }
 
   String? _resolveStreet(Placemark place) {
