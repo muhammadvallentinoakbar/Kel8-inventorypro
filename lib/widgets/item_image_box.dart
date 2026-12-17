@@ -50,7 +50,15 @@ class ItemImageBox extends StatelessWidget {
 
     Widget content;
     if (memoryBytes != null) {
-      content = Image.memory(memoryBytes!, fit: BoxFit.cover);
+      content = Image.memory(
+        memoryBytes!,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => _PlaceholderContent(
+          icon: Icons.broken_image_outlined,
+          iconSize: placeholderIconSize,
+          label: emptyLabel == null ? null : 'Gagal memuat foto',
+        ),
+      );
     } else if (localWidget != null) {
       content = localWidget;
     } else if (hasUrl) {

@@ -14,7 +14,9 @@ import 'data/repositories/sync_repository.dart';
 import 'data/services/connectivity_service.dart';
 import 'data/services/image_picker_service.dart';
 import 'data/services/local_image_storage.dart';
+import 'data/services/location_service.dart';
 import 'data/services/notification_service.dart';
+import 'data/services/permission_service.dart';
 import 'modules/auth/controllers/auth_controller.dart';
 import 'modules/items/controllers/item_controller.dart';
 import 'modules/notifications/controllers/notification_controller.dart';
@@ -53,8 +55,20 @@ Future<void> _initializeDependencies() async {
   if (!Get.isRegistered<AuthController>()) {
     Get.put<AuthController>(AuthController(), permanent: true);
   }
+  if (!Get.isRegistered<PermissionService>()) {
+    Get.put<PermissionService>(PermissionService(), permanent: true);
+  }
   if (!Get.isRegistered<ImagePickerService>()) {
-    Get.put<ImagePickerService>(ImagePickerService(), permanent: true);
+    Get.put<ImagePickerService>(
+      ImagePickerService(permissionService: Get.find<PermissionService>()),
+      permanent: true,
+    );
+  }
+  if (!Get.isRegistered<LocationService>()) {
+    Get.put<LocationService>(
+      LocationService(permissionService: Get.find<PermissionService>()),
+      permanent: true,
+    );
   }
   if (!Get.isRegistered<ItemRepository>()) {
     Get.put<ItemRepository>(

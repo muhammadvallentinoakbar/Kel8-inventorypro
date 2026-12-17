@@ -21,7 +21,7 @@ class DatabaseHelper implements LocalInventoryStore {
 
   Database? _db;
 
-  static const int databaseVersion = 1;
+  static const int databaseVersion = 2;
 
   Future<Database> get database async {
     if (_injectedDb != null) return _injectedDb;
@@ -118,6 +118,14 @@ class DatabaseHelper implements LocalInventoryStore {
         stock INTEGER NOT NULL DEFAULT 0,
         min_stock INTEGER NOT NULL DEFAULT 0,
         rack_location TEXT,
+        latitude REAL,
+        longitude REAL,
+        location_address TEXT,
+        location_street TEXT,
+        location_village TEXT,
+        location_district TEXT,
+        location_city TEXT,
+        location_province TEXT,
         image_url TEXT,
         local_image_path TEXT,
         pending_image_delete INTEGER NOT NULL DEFAULT 0,
@@ -188,7 +196,36 @@ class DatabaseHelper implements LocalInventoryStore {
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
-    // Disiapkan untuk migrasi versi mendatang.
+    if (oldVersion < 2) {
+      await _addMissingItemLocationColumns(db);
+    }
+  }
+
+  Future<void> _addMissingItemLocationColumns(Database db) async {
+    final columnsInfo = await db.rawQuery('PRAGMA table_info(items)');
+    final existingColumns = columnsInfo
+        .map((row) => row['name']?.toString() ?? '')
+        .where((name) => name.isNotEmpty)
+        .toSet();
+
+    const targetColumns = <String, String>{
+      'latitude': 'REAL',
+      'longitude': 'REAL',
+      'location_address': 'TEXT',
+      'location_street': 'TEXT',
+      'location_village': 'TEXT',
+      'location_district': 'TEXT',
+      'location_city': 'TEXT',
+      'location_province': 'TEXT',
+    };
+
+    for (final entry in targetColumns.entries) {
+      if (!existingColumns.contains(entry.key)) {
+        await db.execute(
+          'ALTER TABLE items ADD COLUMN ${entry.key} ${entry.value}',
+        );
+      }
+    }
   }
 
   @override

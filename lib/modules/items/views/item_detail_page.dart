@@ -162,6 +162,21 @@ class ItemDetailPage extends StatelessWidget {
                           ? item.rackLocation!
                           : '-',
                     ),
+                    if (item.hasCoordinates) ...[
+                      const Divider(),
+                      _DetailRow(
+                        label: 'Koordinat GPS',
+                        value:
+                            '${item.latitude!.toStringAsFixed(6)}, ${item.longitude!.toStringAsFixed(6)}',
+                      ),
+                    ],
+                    if (item.resolvedLocationSummary != null) ...[
+                      const Divider(),
+                      _DetailRow(
+                        label: 'Alamat Lokasi',
+                        value: item.resolvedLocationSummary!,
+                      ),
+                    ],
                     if (item.updatedAt != null) ...[
                       const Divider(),
                       _DetailRow(

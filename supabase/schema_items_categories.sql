@@ -31,12 +31,31 @@ create table if not exists public.items (
   stock integer not null default 0 check (stock >= 0),
   min_stock integer not null default 0 check (min_stock >= 0),
   rack_location text,
+  latitude double precision,
+  longitude double precision,
+  location_address text,
+  location_street text,
+  location_village text,
+  location_district text,
+  location_city text,
+  location_province text,
   image_url text,
   is_active boolean not null default true,
   has_transactions boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Pastikan kolom lokasi GPS tersedia jika tabel items sudah dibuat sebelumnya
+alter table public.items
+  add column if not exists latitude double precision,
+  add column if not exists longitude double precision,
+  add column if not exists location_address text,
+  add column if not exists location_street text,
+  add column if not exists location_village text,
+  add column if not exists location_district text,
+  add column if not exists location_city text,
+  add column if not exists location_province text;
 
 -- Indeks untuk items
 create index if not exists idx_items_user_id

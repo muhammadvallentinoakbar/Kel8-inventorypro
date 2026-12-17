@@ -10,6 +10,7 @@ import '../../../data/models/item_model.dart';
 import '../../../data/remote/supabase_service.dart';
 import '../../../data/repositories/item_repository.dart';
 import '../../../data/services/image_picker_service.dart';
+import '../../../data/services/location_service.dart';
 import '../../notifications/controllers/notification_controller.dart';
 import '../../sync/controllers/sync_controller.dart';
 
@@ -28,15 +29,22 @@ class ItemController extends GetxController {
   ItemController({
     ItemRepository? repository,
     ImagePickerService? imagePickerService,
+    LocationService? locationService,
   }) : _repository = repository ?? Get.find<ItemRepository>(),
        _imagePickerService =
            imagePickerService ??
            (Get.isRegistered<ImagePickerService>()
                ? Get.find<ImagePickerService>()
-               : ImagePickerService());
+               : ImagePickerService()),
+       _locationService =
+           locationService ??
+           (Get.isRegistered<LocationService>()
+               ? Get.find<LocationService>()
+               : LocationService());
 
   final ItemRepository _repository;
   final ImagePickerService _imagePickerService;
+  final LocationService _locationService;
 
   final RxList<ItemModel> items = <ItemModel>[].obs;
   final RxList<CategoryModel> categories = <CategoryModel>[].obs;
@@ -44,6 +52,8 @@ class ItemController extends GetxController {
   final RxBool isLoading = false.obs;
   final RxBool isSubmitting = false.obs;
   final RxBool isUploadingPhoto = false.obs;
+  final RxBool isFetchingLocation = false.obs;
+  final RxnString locationErrorMessage = RxnString();
   final RxString searchQuery = ''.obs;
   final RxnString selectedCategoryId = RxnString();
   final Rx<ItemStockStatusFilter> stockStatusFilter =
@@ -163,9 +173,15 @@ class ItemController extends GetxController {
 
   /// Mengambil dan memvalidasi foto dari kamera atau galeri.
   /// Mengembalikan `null` jika pengguna membatalkan atau validasi gagal.
-  Future<PickedImageResult?> pickItemPhoto(ImageSource source) async {
+  Future<PickedImageResult?> pickItemPhoto(
+    ImageSource source, {
+    BuildContext? context,
+  }) async {
     try {
-      return await _imagePickerService.pickAndValidateImage(source);
+      return await _imagePickerService.pickAndValidateImage(
+        source,
+        context: context,
+      );
     } on ImageSelectionException catch (e) {
       _showMessage(
         title: 'Foto Tidak Valid',
@@ -180,6 +196,93 @@ class ItemController extends GetxController {
         isError: true,
       );
       return null;
+    }
+  }
+
+  /// Mengambil koordinat GPS perangkat dan mengonversinya menjadi alamat.
+  /// Mengembalikan `null` jika layanan GPS mati, izin ditolak, atau gagal.
+  Future<LocationAddressResult?> fetchCurrentLocation({
+    BuildContext? context,
+  }) async {
+    if (isFetchingLocation.value) return null;
+    isFetchingLocation.value = true;
+    locationErrorMessage.value = null;
+
+    try {
+      final result = await _locationService.getCurrentLocationWithAddress(
+        context: context,
+      );
+      if (result.geocodingWarning != null) {
+        locationErrorMessage.value = result.geocodingWarning;
+      }
+      return result;
+    } on LocationFetchException catch (e) {
+      locationErrorMessage.value = e.message;
+      if (e.code == LocationErrorCode.serviceDisabled &&
+          context != null &&
+          context.mounted) {
+        await _showEnableGpsDialog(context, e.message);
+      } else {
+        _showMessage(
+          title: e.code == LocationErrorCode.permissionDenied ||
+                  e.code == LocationErrorCode.permissionDeniedForever
+              ? 'Izin Lokasi Diperlukan'
+              : 'Gagal Mengambil Lokasi',
+          message: e.message,
+          isError: true,
+        );
+      }
+      return null;
+    } catch (e) {
+      final message = _mapError(e);
+      locationErrorMessage.value = message;
+      _showMessage(
+        title: 'Gagal Mengambil Lokasi',
+        message: message,
+        isError: true,
+      );
+      return null;
+    } finally {
+      isFetchingLocation.value = false;
+    }
+  }
+
+  Future<void> _showEnableGpsDialog(
+    BuildContext context,
+    String message,
+  ) async {
+    if (!context.mounted) return;
+    final openSettings = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Row(
+          children: [
+            Icon(Icons.gps_off_rounded, color: Colors.orange),
+            SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'GPS Tidak Aktif',
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
+              ),
+            ),
+          ],
+        ),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Tutup'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Buka Pengaturan GPS'),
+          ),
+        ],
+      ),
+    );
+    if (openSettings == true) {
+      await _locationService.openLocationSettings();
     }
   }
 
@@ -262,6 +365,15 @@ class ItemController extends GetxController {
     required int stock,
     required int minStock,
     String? rackLocation,
+    double? latitude,
+    double? longitude,
+    String? locationAddress,
+    String? locationStreet,
+    String? locationVillage,
+    String? locationDistrict,
+    String? locationCity,
+    String? locationProvince,
+    bool clearLocation = false,
     Uint8List? imageBytes,
     String? imageFileName,
     String? imageMimeType,
@@ -297,6 +409,15 @@ class ItemController extends GetxController {
         stock: stock,
         minStock: minStock,
         rackLocation: rackLocation,
+        latitude: latitude,
+        longitude: longitude,
+        locationAddress: locationAddress,
+        locationStreet: locationStreet,
+        locationVillage: locationVillage,
+        locationDistrict: locationDistrict,
+        locationCity: locationCity,
+        locationProvince: locationProvince,
+        clearLocation: clearLocation,
         imageBytes: imageBytes,
         imageFileName: imageFileName,
         removeExistingImage: removeExistingImage,

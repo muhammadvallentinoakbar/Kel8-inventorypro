@@ -1,5 +1,9 @@
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
+
+import 'permission_service.dart';
 
 /// Hasil pemilihan dan validasi foto barang.
 class PickedImageResult {
@@ -26,19 +30,44 @@ class ImageSelectionException implements Exception {
 
 /// Service terpisah untuk mengambil dan memvalidasi foto dari kamera atau galeri.
 class ImagePickerService {
-  ImagePickerService({ImagePicker? picker})
-    : _picker = picker ?? ImagePicker();
+  ImagePickerService({
+    ImagePicker? picker,
+    this.permissionService,
+  }) : _picker = picker ?? ImagePicker();
 
   final ImagePicker _picker;
+  final PermissionService? permissionService;
+
+  PermissionService? get _resolvedPermissionService {
+    if (permissionService != null) return permissionService;
+    if (Get.isRegistered<PermissionService>()) {
+      return Get.find<PermissionService>();
+    }
+    return null;
+  }
 
   /// Batas maksimal ukuran file foto (5 MB).
   static const int maxFileSizeBytes = 5 * 1024 * 1024;
 
   static const Set<String> allowedExtensions = {'jpg', 'jpeg', 'png', 'webp'};
 
-  /// Mengambil gambar dari [source] (kamera atau galeri), lalu memvalidasi
-  /// format dan ukuran file. Mengembalikan `null` jika pengguna membatalkan.
-  Future<PickedImageResult?> pickAndValidateImage(ImageSource source) async {
+  /// Mengambil gambar dari [source] (kamera atau galeri), memeriksa izin terlebih
+  /// dahulu melalui [PermissionService], lalu memvalidasi format dan ukuran file.
+  /// Mengembalikan `null` jika izin ditolak atau pengguna membatalkan.
+  Future<PickedImageResult?> pickAndValidateImage(
+    ImageSource source, {
+    BuildContext? context,
+  }) async {
+    final permissionService = _resolvedPermissionService;
+    if (permissionService != null) {
+      final hasPermission = source == ImageSource.camera
+          ? await permissionService.ensureCameraPermission(context: context)
+          : await permissionService.ensureGalleryPermission(context: context);
+      if (!hasPermission) {
+        return null;
+      }
+    }
+
     final XFile? picked;
     try {
       picked = await _picker.pickImage(

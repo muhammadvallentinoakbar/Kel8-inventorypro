@@ -112,6 +112,15 @@ class ItemRepository {
     required int stock,
     required int minStock,
     String? rackLocation,
+    double? latitude,
+    double? longitude,
+    String? locationAddress,
+    String? locationStreet,
+    String? locationVillage,
+    String? locationDistrict,
+    String? locationCity,
+    String? locationProvince,
+    bool clearLocation = false,
     Uint8List? imageBytes,
     String? imageFileName,
     bool removeExistingImage = false,
@@ -179,6 +188,26 @@ class ItemRepository {
       stock: editingItem != null ? editingItem.stock : stock,
       minStock: minStock,
       rackLocation: rackLocation?.trim(),
+      latitude: clearLocation ? null : (latitude ?? editingItem?.latitude),
+      longitude: clearLocation ? null : (longitude ?? editingItem?.longitude),
+      locationAddress: clearLocation
+          ? null
+          : (locationAddress?.trim() ?? editingItem?.locationAddress),
+      locationStreet: clearLocation
+          ? null
+          : (locationStreet?.trim() ?? editingItem?.locationStreet),
+      locationVillage: clearLocation
+          ? null
+          : (locationVillage?.trim() ?? editingItem?.locationVillage),
+      locationDistrict: clearLocation
+          ? null
+          : (locationDistrict?.trim() ?? editingItem?.locationDistrict),
+      locationCity: clearLocation
+          ? null
+          : (locationCity?.trim() ?? editingItem?.locationCity),
+      locationProvince: clearLocation
+          ? null
+          : (locationProvince?.trim() ?? editingItem?.locationProvince),
       imageUrl: imageUrl,
       localImagePath: localImagePath,
       pendingImageDelete: pendingImageDelete,
@@ -439,20 +468,42 @@ class ItemRepository {
   /// Menambahkan barang baru ke tabel `items` Supabase dengan ID stabil.
   Future<ItemModel> createItem(ItemModel item) async {
     final userId = _requireUserId;
-    final payload = item
-        .copyWith(userId: userId, isActive: item.isActive)
-        .toPayload(includeId: item.id.trim().isNotEmpty, includeStock: true);
+    final prepared = item.copyWith(userId: userId, isActive: item.isActive);
+    final payload = prepared.toPayload(
+      includeId: item.id.trim().isNotEmpty,
+      includeStock: true,
+    );
     payload['image_url'] = isValidImageUrl(item.imageUrl)
         ? item.imageUrl!.trim()
         : null;
 
-    final response = await _client
-        .from(_itemsTable)
-        .insert(payload)
-        .select('*, categories(name)')
-        .single();
+    try {
+      final response = await _client
+          .from(_itemsTable)
+          .insert(payload)
+          .select('*, categories(name)')
+          .single();
 
-    return ItemModel.fromJson(response).copyWith(synced: true);
+      return ItemModel.fromJson(response).copyWith(synced: true);
+    } on PostgrestException catch (e) {
+      if (!_isMissingLocationColumnError(e)) rethrow;
+      // Fallback kompatibel jika kolom GPS belum dimigrasi di database Supabase.
+      final legacyPayload = prepared.toPayload(
+        includeId: item.id.trim().isNotEmpty,
+        includeStock: true,
+        includeLocationColumns: false,
+      );
+      legacyPayload['image_url'] = payload['image_url'];
+      final response = await _client
+          .from(_itemsTable)
+          .insert(legacyPayload)
+          .select('*, categories(name)')
+          .single();
+      return _mergeLocalLocationOnFallback(
+        ItemModel.fromJson(response).copyWith(synced: true),
+        item,
+      );
+    }
   }
 
   /// Memperbarui data barang yang sudah ada di Supabase.
@@ -461,22 +512,69 @@ class ItemRepository {
     bool includeStock = false,
   }) async {
     final userId = _requireUserId;
-    final payload = item
-        .copyWith(userId: userId)
-        .toPayload(includeId: false, includeStock: includeStock);
+    final prepared = item.copyWith(userId: userId);
+    final payload = prepared.toPayload(
+      includeId: false,
+      includeStock: includeStock,
+    );
     payload['image_url'] = isValidImageUrl(item.imageUrl)
         ? item.imageUrl!.trim()
         : null;
 
-    final response = await _client
-        .from(_itemsTable)
-        .update(payload)
-        .eq('id', item.id)
-        .eq('user_id', userId)
-        .select('*, categories(name)')
-        .single();
+    try {
+      final response = await _client
+          .from(_itemsTable)
+          .update(payload)
+          .eq('id', item.id)
+          .eq('user_id', userId)
+          .select('*, categories(name)')
+          .single();
 
-    return ItemModel.fromJson(response).copyWith(synced: true);
+      return ItemModel.fromJson(response).copyWith(synced: true);
+    } on PostgrestException catch (e) {
+      if (!_isMissingLocationColumnError(e)) rethrow;
+      final legacyPayload = prepared.toPayload(
+        includeId: false,
+        includeStock: includeStock,
+        includeLocationColumns: false,
+      );
+      legacyPayload['image_url'] = payload['image_url'];
+      final response = await _client
+          .from(_itemsTable)
+          .update(legacyPayload)
+          .eq('id', item.id)
+          .eq('user_id', userId)
+          .select('*, categories(name)')
+          .single();
+      return _mergeLocalLocationOnFallback(
+        ItemModel.fromJson(response).copyWith(synced: true),
+        item,
+      );
+    }
+  }
+
+  bool _isMissingLocationColumnError(PostgrestException error) {
+    final code = (error.code ?? '').toUpperCase();
+    final msg = error.message.toLowerCase();
+    final mentionsLocationColumn =
+        msg.contains('latitude') ||
+        msg.contains('longitude') ||
+        msg.contains('location_');
+    return mentionsLocationColumn &&
+        (code == 'PGRST204' || code == '42703' || msg.contains('column'));
+  }
+
+  ItemModel _mergeLocalLocationOnFallback(ItemModel remote, ItemModel local) {
+    return remote.copyWith(
+      latitude: local.latitude,
+      longitude: local.longitude,
+      locationAddress: local.locationAddress,
+      locationStreet: local.locationStreet,
+      locationVillage: local.locationVillage,
+      locationDistrict: local.locationDistrict,
+      locationCity: local.locationCity,
+      locationProvince: local.locationProvince,
+    );
   }
 
   /// Memeriksa apakah barang sudah memiliki riwayat transaksi di Supabase.

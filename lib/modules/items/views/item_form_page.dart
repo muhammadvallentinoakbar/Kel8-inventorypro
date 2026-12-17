@@ -45,8 +45,22 @@ class _ItemFormPageState extends State<ItemFormPage> {
   bool _removeExistingImage = false;
   bool _hasValidationFeedback = false;
 
+  double? _latitude;
+  double? _longitude;
+  String? _locationAddress;
+  String? _locationStreet;
+  String? _locationVillage;
+  String? _locationDistrict;
+  String? _locationCity;
+  String? _locationProvince;
+  String? _locationWarning;
+  bool _clearLocation = false;
+
   ItemController get _controller => Get.find<ItemController>();
   bool get _isEditMode => _editingItem != null;
+  bool get _hasLocationData =>
+      (_latitude != null && _longitude != null) ||
+      (_locationAddress != null && _locationAddress!.trim().isNotEmpty);
 
   @override
   void initState() {
@@ -69,6 +83,15 @@ class _ItemFormPageState extends State<ItemFormPage> {
       text: _editingItem?.rackLocation ?? '',
     );
     _selectedCategoryId = _editingItem?.categoryId;
+    _latitude = _editingItem?.latitude;
+    _longitude = _editingItem?.longitude;
+    _locationAddress = _editingItem?.locationAddress;
+    _locationStreet = _editingItem?.locationStreet;
+    _locationVillage = _editingItem?.locationVillage;
+    _locationDistrict = _editingItem?.locationDistrict;
+    _locationCity = _editingItem?.locationCity;
+    _locationProvince = _editingItem?.locationProvince;
+    _controller.locationErrorMessage.value = null;
 
     if (_controller.categories.isEmpty && !_controller.isLoading.value) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -89,7 +112,7 @@ class _ItemFormPageState extends State<ItemFormPage> {
   }
 
   Future<void> _pickImage(ImageSource source) async {
-    final result = await _controller.pickItemPhoto(source);
+    final result = await _controller.pickItemPhoto(source, context: context);
     if (result == null || !mounted) return;
 
     setState(() {
@@ -98,6 +121,92 @@ class _ItemFormPageState extends State<ItemFormPage> {
       _pickedImageMimeType = result.mimeType;
       _removeExistingImage = false;
     });
+  }
+
+  Future<void> _fetchLocation() async {
+    final result = await _controller.fetchCurrentLocation(context: context);
+    if (result == null || !mounted) return;
+
+    setState(() {
+      _latitude = result.latitude;
+      _longitude = result.longitude;
+      _locationStreet = result.street;
+      _locationVillage = result.village;
+      _locationDistrict = result.district;
+      _locationCity = result.city;
+      _locationProvince = result.province;
+      _locationAddress = result.formattedAddress.isNotEmpty
+          ? result.formattedAddress
+          : null;
+      _locationWarning = result.geocodingWarning;
+      _clearLocation = false;
+    });
+  }
+
+  Future<void> _applyLocationToRackField() async {
+    final candidate = (_locationAddress != null && _locationAddress!.isNotEmpty)
+        ? _locationAddress!
+        : (_latitude != null && _longitude != null)
+        ? '${_latitude!.toStringAsFixed(6)}, ${_longitude!.toStringAsFixed(6)}'
+        : '';
+    if (candidate.isEmpty) return;
+
+    final existingManual = _rackController.text.trim();
+    if (existingManual.isNotEmpty && existingManual != candidate) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: const Text(
+            'Ganti Lokasi Penyimpanan?',
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              color: _FormColors.oceanDark,
+            ),
+          ),
+          content: Text(
+            'Lokasi penyimpanan saat ini berisi "$existingManual". '
+            'Apakah Anda setuju menggantinya dengan alamat GPS "$candidate"?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Pertahankan'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: _FormColors.oceanDark,
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Gunakan Alamat GPS'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+    }
+
+    setState(() {
+      _rackController.text = candidate;
+    });
+  }
+
+  void _clearGpsLocation() {
+    setState(() {
+      _latitude = null;
+      _longitude = null;
+      _locationAddress = null;
+      _locationStreet = null;
+      _locationVillage = null;
+      _locationDistrict = null;
+      _locationCity = null;
+      _locationProvince = null;
+      _locationWarning = null;
+      _clearLocation = true;
+    });
+    _controller.locationErrorMessage.value = null;
   }
 
   Future<void> _showPhotoSourceSheet() async {
@@ -273,6 +382,15 @@ class _ItemFormPageState extends State<ItemFormPage> {
       stock: int.parse(_stockController.text.trim()),
       minStock: int.parse(_minStockController.text.trim()),
       rackLocation: _rackController.text,
+      latitude: _latitude,
+      longitude: _longitude,
+      locationAddress: _locationAddress,
+      locationStreet: _locationStreet,
+      locationVillage: _locationVillage,
+      locationDistrict: _locationDistrict,
+      locationCity: _locationCity,
+      locationProvince: _locationProvince,
+      clearLocation: _clearLocation,
       imageBytes: _pickedImageBytes,
       imageFileName: _pickedImageName,
       imageMimeType: _pickedImageMimeType,
@@ -722,8 +840,8 @@ class _ItemFormPageState extends State<ItemFormPage> {
         controller: _rackController,
         textInputAction: TextInputAction.done,
         decoration: _buildInputDecoration(
-          label: 'Lokasi Rak',
-          hint: 'Contoh: Rak A-02',
+          label: 'Lokasi Rak / Penyimpanan',
+          hint: 'Contoh: Rak A-02 atau Gudang Utama',
           prefixIcon: Icons.shelves,
         ),
       ),
@@ -807,6 +925,8 @@ class _ItemFormPageState extends State<ItemFormPage> {
             const SizedBox(height: 14),
             rackField,
           ],
+          const SizedBox(height: 16),
+          _buildGpsLocationPanel(),
           AnimatedSize(
             duration: const Duration(milliseconds: 200),
             curve: Curves.easeOutCubic,
@@ -865,6 +985,316 @@ class _ItemFormPageState extends State<ItemFormPage> {
               backgroundColor: _FormColors.oceanDark,
               icon: Icons.save_outlined,
               label: label,
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGpsLocationPanel() {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: InventoryPalette.inputFill,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _FormColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: _FormColors.accentTeal.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: const Icon(
+                  Icons.location_on_outlined,
+                  size: 18,
+                  color: _FormColors.accentTeal,
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Lokasi GPS & Alamat Penyimpanan',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.5,
+                        color: _FormColors.oceanDark,
+                      ),
+                    ),
+                    Text(
+                      'Catat koordinat GPS dan alamat otomatis tanpa menimpa input manual.',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: InventoryPalette.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Obx(() {
+            final fetching = _controller.isFetchingLocation.value;
+            final submitting = _controller.isSubmitting.value;
+            final disabled = fetching || submitting;
+            final errorText = _controller.locationErrorMessage.value;
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (fetching)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: _FormColors.border),
+                    ),
+                    child: const Row(
+                      children: [
+                        SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: _FormColors.accentTeal,
+                          ),
+                        ),
+                        SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Mengambil koordinat GPS & mengonversi alamat...',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: _FormColors.oceanDark,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (errorText != null &&
+                    errorText.trim().isNotEmpty &&
+                    !fetching)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 9,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _hasLocationData
+                          ? const Color(0xFFFFFBEB)
+                          : const Color(0xFFFEF2F2),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: _hasLocationData
+                            ? const Color(0xFFFDE68A)
+                            : const Color(0xFFFECACA),
+                      ),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          _hasLocationData
+                              ? Icons.warning_amber_rounded
+                              : Icons.error_outline_rounded,
+                          size: 16,
+                          color: _hasLocationData
+                              ? Colors.amber.shade800
+                              : const Color(0xFFDC2626),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            errorText,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: _hasLocationData
+                                  ? Colors.amber.shade900
+                                  : const Color(0xFF991B1B),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (_locationWarning != null &&
+                    _locationWarning!.trim().isNotEmpty &&
+                    errorText == null)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 9,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFFBEB),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFFDE68A)),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.info_outline_rounded,
+                          size: 16,
+                          color: Colors.amber.shade800,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _locationWarning!,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.amber.shade900,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (_hasLocationData) ...[
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: _FormColors.border),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _LocationInfoRow(
+                          label: 'Latitude',
+                          value: _latitude?.toStringAsFixed(6) ?? '-',
+                        ),
+                        _LocationInfoRow(
+                          label: 'Longitude',
+                          value: _longitude?.toStringAsFixed(6) ?? '-',
+                        ),
+                        _LocationInfoRow(
+                          label: 'Nama Jalan',
+                          value: (_locationStreet != null &&
+                                  _locationStreet!.trim().isNotEmpty)
+                              ? _locationStreet!
+                              : '-',
+                        ),
+                        if (_locationVillage != null &&
+                            _locationVillage!.trim().isNotEmpty)
+                          _LocationInfoRow(
+                            label: 'Kelurahan / Desa',
+                            value: _locationVillage!,
+                          ),
+                        if (_locationDistrict != null &&
+                            _locationDistrict!.trim().isNotEmpty)
+                          _LocationInfoRow(
+                            label: 'Kecamatan',
+                            value: _locationDistrict!,
+                          ),
+                        if (_locationCity != null &&
+                            _locationCity!.trim().isNotEmpty)
+                          _LocationInfoRow(
+                            label: 'Kota / Kabupaten',
+                            value: _locationCity!,
+                          ),
+                        if (_locationProvince != null &&
+                            _locationProvince!.trim().isNotEmpty)
+                          _LocationInfoRow(
+                            label: 'Provinsi',
+                            value: _locationProvince!,
+                            isLast: true,
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    if (!_hasLocationData)
+                      OutlinedButton.icon(
+                        onPressed: disabled ? null : _fetchLocation,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: _FormColors.oceanDark,
+                          side: const BorderSide(
+                            color: InventoryPalette.inputBorder,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        icon: const Icon(Icons.my_location_rounded, size: 18),
+                        label: const Text('Ambil Lokasi Sekarang'),
+                      )
+                    else ...[
+                      OutlinedButton.icon(
+                        onPressed: disabled ? null : _fetchLocation,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: _FormColors.oceanDark,
+                          side: const BorderSide(
+                            color: InventoryPalette.inputBorder,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        icon: const Icon(Icons.refresh_rounded, size: 18),
+                        label: const Text('Perbarui Lokasi'),
+                      ),
+                      if (_locationAddress != null &&
+                          _locationAddress!.trim().isNotEmpty)
+                        OutlinedButton.icon(
+                          onPressed: disabled
+                              ? null
+                              : _applyLocationToRackField,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: _FormColors.accentTeal,
+                            side: BorderSide(
+                              color: _FormColors.accentTeal.withValues(
+                                alpha: 0.45,
+                              ),
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          icon: const Icon(
+                            Icons.content_paste_go_rounded,
+                            size: 18,
+                          ),
+                          label: const Text('Salin ke Lokasi Rak'),
+                        ),
+                      TextButton.icon(
+                        onPressed: disabled ? null : _clearGpsLocation,
+                        style: TextButton.styleFrom(
+                          foregroundColor: InventoryPalette.accentRose,
+                        ),
+                        icon: const Icon(Icons.delete_outline, size: 18),
+                        label: const Text('Hapus Lokasi'),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
             );
           }),
         ],
@@ -1245,6 +1675,52 @@ class _CardSectionTitle extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _LocationInfoRow extends StatelessWidget {
+  const _LocationInfoRow({
+    required this.label,
+    required this.value,
+    this.isLast = false,
+  });
+
+  final String label;
+  final String value;
+  final bool isLast;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: isLast ? 0 : 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 120,
+            child: Text(
+              label,
+              style: const TextStyle(
+                fontSize: 12,
+                color: InventoryPalette.textMuted,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: _FormColors.oceanDark,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

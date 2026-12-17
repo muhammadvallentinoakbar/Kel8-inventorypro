@@ -10,6 +10,14 @@ class ItemModel {
   final int stock;
   final int minStock;
   final String? rackLocation;
+  final double? latitude;
+  final double? longitude;
+  final String? locationAddress;
+  final String? locationStreet;
+  final String? locationVillage;
+  final String? locationDistrict;
+  final String? locationCity;
+  final String? locationProvince;
   final String? imageUrl;
   final String? localImagePath;
   final bool pendingImageDelete;
@@ -32,6 +40,14 @@ class ItemModel {
     required this.stock,
     required this.minStock,
     this.rackLocation,
+    this.latitude,
+    this.longitude,
+    this.locationAddress,
+    this.locationStreet,
+    this.locationVillage,
+    this.locationDistrict,
+    this.locationCity,
+    this.locationProvince,
     this.imageUrl,
     this.localImagePath,
     this.pendingImageDelete = false,
@@ -50,6 +66,32 @@ class ItemModel {
   /// Mengembalikan `true` jika barang memiliki foto lokal yang belum diunggah.
   bool get hasPendingPhotoUpload =>
       localImagePath != null && localImagePath!.trim().isNotEmpty;
+
+  /// Mengembalikan `true` jika barang memiliki koordinat GPS tersimpan.
+  bool get hasCoordinates => latitude != null && longitude != null;
+
+  /// Mengembalikan `true` jika barang memiliki informasi koordinat atau alamat GPS.
+  bool get hasLocationDetails =>
+      hasCoordinates ||
+      (locationAddress != null && locationAddress!.trim().isNotEmpty);
+
+  /// Ringkasan alamat lokasi tersimpan (jika tersedia).
+  String? get resolvedLocationSummary {
+    final explicit = _cleanString(locationAddress);
+    if (explicit != null) return explicit;
+    final parts = <String>[
+      for (final part in [
+        locationStreet,
+        locationVillage,
+        locationDistrict,
+        locationCity,
+        locationProvince,
+      ])
+        if (_cleanString(part) != null) _cleanString(part)!,
+    ];
+    if (parts.isEmpty) return null;
+    return parts.join(', ');
+  }
 
   factory ItemModel.fromJson(Map<String, dynamic> json) {
     final categoryObj = json['categories'];
@@ -71,6 +113,14 @@ class ItemModel {
       stock: _parseInt(json['stock']),
       minStock: _parseInt(json['min_stock']),
       rackLocation: json['rack_location']?.toString(),
+      latitude: _parseDouble(json['latitude']),
+      longitude: _parseDouble(json['longitude']),
+      locationAddress: _cleanString(json['location_address']?.toString()),
+      locationStreet: _cleanString(json['location_street']?.toString()),
+      locationVillage: _cleanString(json['location_village']?.toString()),
+      locationDistrict: _cleanString(json['location_district']?.toString()),
+      locationCity: _cleanString(json['location_city']?.toString()),
+      locationProvince: _cleanString(json['location_province']?.toString()),
       imageUrl: (json['image_url'] ?? json['foto_url'])?.toString(),
       localImagePath: (json['local_image_path'] ?? json['foto_path'])
           ?.toString(),
@@ -102,6 +152,14 @@ class ItemModel {
       stock: _parseInt(map['stock']),
       minStock: _parseInt(map['min_stock']),
       rackLocation: map['rack_location']?.toString(),
+      latitude: _parseDouble(map['latitude']),
+      longitude: _parseDouble(map['longitude']),
+      locationAddress: _cleanString(map['location_address']?.toString()),
+      locationStreet: _cleanString(map['location_street']?.toString()),
+      locationVillage: _cleanString(map['location_village']?.toString()),
+      locationDistrict: _cleanString(map['location_district']?.toString()),
+      locationCity: _cleanString(map['location_city']?.toString()),
+      locationProvince: _cleanString(map['location_province']?.toString()),
       imageUrl: map['image_url']?.toString(),
       localImagePath: map['local_image_path']?.toString(),
       pendingImageDelete: _parseBool(
@@ -121,6 +179,7 @@ class ItemModel {
   Map<String, dynamic> toPayload({
     bool includeId = false,
     bool includeStock = true,
+    bool includeLocationColumns = true,
   }) {
     final trimmedRack = rackLocation?.trim();
     return {
@@ -135,6 +194,16 @@ class ItemModel {
       'rack_location': (trimmedRack == null || trimmedRack.isEmpty)
           ? null
           : trimmedRack,
+      if (includeLocationColumns) ...{
+        'latitude': latitude,
+        'longitude': longitude,
+        'location_address': _cleanString(locationAddress),
+        'location_street': _cleanString(locationStreet),
+        'location_village': _cleanString(locationVillage),
+        'location_district': _cleanString(locationDistrict),
+        'location_city': _cleanString(locationCity),
+        'location_province': _cleanString(locationProvince),
+      },
       'image_url': imageUrl,
       'is_active': isActive,
     };
@@ -155,6 +224,14 @@ class ItemModel {
       'rack_location': (rackLocation == null || rackLocation!.trim().isEmpty)
           ? null
           : rackLocation!.trim(),
+      'latitude': latitude,
+      'longitude': longitude,
+      'location_address': _cleanString(locationAddress),
+      'location_street': _cleanString(locationStreet),
+      'location_village': _cleanString(locationVillage),
+      'location_district': _cleanString(locationDistrict),
+      'location_city': _cleanString(locationCity),
+      'location_province': _cleanString(locationProvince),
       'image_url': (imageUrl == null || imageUrl!.trim().isEmpty)
           ? null
           : imageUrl!.trim(),
@@ -186,6 +263,15 @@ class ItemModel {
     int? stock,
     int? minStock,
     String? rackLocation,
+    double? latitude,
+    double? longitude,
+    String? locationAddress,
+    String? locationStreet,
+    String? locationVillage,
+    String? locationDistrict,
+    String? locationCity,
+    String? locationProvince,
+    bool clearLocation = false,
     String? imageUrl,
     bool clearImageUrl = false,
     String? localImagePath,
@@ -213,6 +299,24 @@ class ItemModel {
       stock: stock ?? this.stock,
       minStock: minStock ?? this.minStock,
       rackLocation: rackLocation ?? this.rackLocation,
+      latitude: clearLocation ? null : (latitude ?? this.latitude),
+      longitude: clearLocation ? null : (longitude ?? this.longitude),
+      locationAddress: clearLocation
+          ? null
+          : (locationAddress ?? this.locationAddress),
+      locationStreet: clearLocation
+          ? null
+          : (locationStreet ?? this.locationStreet),
+      locationVillage: clearLocation
+          ? null
+          : (locationVillage ?? this.locationVillage),
+      locationDistrict: clearLocation
+          ? null
+          : (locationDistrict ?? this.locationDistrict),
+      locationCity: clearLocation ? null : (locationCity ?? this.locationCity),
+      locationProvince: clearLocation
+          ? null
+          : (locationProvince ?? this.locationProvince),
       imageUrl: clearImageUrl ? null : (imageUrl ?? this.imageUrl),
       localImagePath: clearLocalImagePath
           ? null
@@ -232,6 +336,19 @@ class ItemModel {
     if (value is int) return value;
     if (value is num) return value.toInt();
     return int.tryParse(value?.toString() ?? '') ?? 0;
+  }
+
+  static double? _parseDouble(dynamic value) {
+    if (value == null) return null;
+    if (value is double) return value;
+    if (value is num) return value.toDouble();
+    return double.tryParse(value.toString());
+  }
+
+  static String? _cleanString(String? value) {
+    final trimmed = value?.trim();
+    if (trimmed == null || trimmed.isEmpty) return null;
+    return trimmed;
   }
 
   static bool _parseBool(dynamic value, {required bool fallback}) {
