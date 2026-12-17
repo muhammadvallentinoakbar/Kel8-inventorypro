@@ -3,37 +3,61 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/inventory_palette.dart';
 import '../../../widgets/saas_motion.dart';
 
-/// Palet warna autentikasi bertema website SaaS Inventory modern (Midnight Sapphire & Electric Cobalt).
+/// Palet warna autentikasi bertema luxury SaaS (Dark Black, Charcoal, & Gold).
 class InventoryAuthPalette {
   InventoryAuthPalette._();
 
-  static const Color sapphireDark = Color(0xFF041026);
-  static const Color sapphireMid = Color(0xFF0B2249);
-  static const Color cobaltBright = Color(0xFF1D4ED8);
-  static const Color primaryBlue = Color(0xFF2563EB);
-  static const Color skyGlow = Color(0xFF38BDF8);
-  static const Color oceanDark = sapphireDark;
-  static const Color oceanMid = sapphireMid;
-  static const Color oceanTeal = cobaltBright;
-  static const Color slateDark = sapphireDark;
-  static const Color slateMid = sapphireMid;
-  static const Color pageBackground = Color(0xFFF3F7FE);
-  static const Color inputFill = Color(0xFFF3F7FD);
-  static const Color inputBorder = Color(0xFFDCE6F5);
-  static const Color accentTeal = primaryBlue;
+  // Base Dark Black & Charcoal surfaces
+  static const Color obsidianBlack = Color(0xFF060608);
+  static const Color charcoalDeep = Color(0xFF0E0F14);
+  static const Color charcoalSurface = Color(0xFF15171E);
+  static const Color charcoalElevated = Color(0xFF1C1E26);
+  static const Color inputFill = Color(0xFF1A1C24);
+  static const Color inputBorder = Color(0xFF2E2C27);
+  static const Color cardBorder = Color(0xFF3A3222);
+
+  // Luxury Metallic Gold accents
+  static const Color goldChampagne = Color(0xFFFBE7A2);
+  static const Color goldBright = Color(0xFFF3CA52);
+  static const Color goldPrimary = Color(0xFFD4AF37);
+  static const Color goldDeep = Color(0xFF9C7216);
+
+  // Typography
+  static const Color textPrimary = Color(0xFFF7F4EC);
+  static const Color textSecondary = Color(0xFFD6D0C4);
+  static const Color textMuted = Color(0xFF9E988C);
+
+  // Backward-compatible aliases
+  static const Color sapphireDark = obsidianBlack;
+  static const Color sapphireMid = charcoalDeep;
+  static const Color cobaltBright = goldPrimary;
+  static const Color primaryBlue = goldPrimary;
+  static const Color skyGlow = goldBright;
+  static const Color oceanDark = obsidianBlack;
+  static const Color oceanMid = charcoalDeep;
+  static const Color oceanTeal = goldDeep;
+  static const Color slateDark = obsidianBlack;
+  static const Color slateMid = charcoalSurface;
+  static const Color pageBackground = obsidianBlack;
+  static const Color accentTeal = goldPrimary;
   static const Color accentEmerald = InventoryPalette.accentEmerald;
-  static const Color accentAmber = InventoryPalette.accentAmber;
-  static const Color accentIndigo = primaryBlue;
-  static const Color textMuted = Color(0xFF64748B);
+  static const Color accentAmber = goldBright;
+  static const Color accentIndigo = goldPrimary;
+
+  static const TextStyle inputTextStyle = TextStyle(
+    color: textPrimary,
+    fontSize: 14,
+    fontWeight: FontWeight.w500,
+  );
 
   static const LinearGradient ctaGradient = LinearGradient(
     begin: Alignment.centerLeft,
     end: Alignment.centerRight,
-    colors: [Color(0xFF0EA5E9), Color(0xFF1D4ED8)],
+    colors: [Color(0xFFF6D97A), Color(0xFFD4AF37), Color(0xFFB5861B)],
   );
 }
 
-/// Membangun dekorasi input form autentikasi bergaya SaaS modern.
+/// Membangun dekorasi input form autentikasi bergaya luxury dark charcoal & gold.
 InputDecoration buildAuthInputDecoration({
   required String label,
   String? hint,
@@ -44,15 +68,25 @@ InputDecoration buildAuthInputDecoration({
     labelText: label,
     hintText: hint,
     labelStyle: const TextStyle(
-      color: Color(0xFF475569),
+      color: InventoryAuthPalette.textMuted,
       fontSize: 13.5,
       fontWeight: FontWeight.w500,
     ),
-    hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 13.5),
+    floatingLabelStyle: const TextStyle(
+      color: InventoryAuthPalette.goldBright,
+      fontSize: 13,
+      fontWeight: FontWeight.w600,
+    ),
+    hintStyle: const TextStyle(color: Color(0xFF6B665D), fontSize: 13.5),
+    errorStyle: const TextStyle(
+      color: Color(0xFFFCA5A5),
+      fontSize: 11.5,
+      fontWeight: FontWeight.w500,
+    ),
     prefixIcon: Icon(
       prefixIcon,
       size: 20,
-      color: const Color(0xFF1E3A5F),
+      color: InventoryAuthPalette.goldPrimary,
     ),
     suffixIcon: suffixIcon,
     filled: true,
@@ -69,26 +103,26 @@ InputDecoration buildAuthInputDecoration({
     focusedBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
       borderSide: const BorderSide(
-        color: InventoryAuthPalette.primaryBlue,
-        width: 1.8,
+        color: InventoryAuthPalette.goldBright,
+        width: 1.7,
       ),
     ),
     errorBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
-      borderSide: const BorderSide(color: Color(0xFFDC2626)),
+      borderSide: const BorderSide(color: Color(0xFFEF4444)),
     ),
     focusedErrorBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
-      borderSide: const BorderSide(color: Color(0xFFDC2626), width: 1.8),
+      borderSide: const BorderSide(color: Color(0xFFF87171), width: 1.7),
     ),
   );
 }
 
-/// Kerangka layout autentikasi responsif bergaya website Inventory SaaS.
+/// Kerangka layout autentikasi responsif bertema Luxury Dark Black, Charcoal, & Gold.
 ///
 /// Pada layar laptop/desktop (`width >= 880`), memenuhi 100vw x 100vh dengan
-/// latar gudang bertransisi gelombang diagonal biru-putih dan kartu form
-/// mengambang; pada mobile tampil dengan header gudang melengkung.
+/// latar gudang monokrom gelap bertransisi gelombang diagonal charcoal-emas dan
+/// kartu glassmorphism; pada mobile tampil serasi penuh dari atas ke bawah.
 class AuthShell extends StatelessWidget {
   const AuthShell({
     super.key,
@@ -105,16 +139,37 @@ class AuthShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: InventoryAuthPalette.pageBackground,
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final isWide = constraints.maxWidth >= 880;
-          if (isWide) {
-            return _buildFullScreenSplitLayout(context, constraints);
-          }
-          return SafeArea(child: _buildMobileLayout(context));
-        },
+    final baseTheme = Theme.of(context);
+    final luxuryAuthTheme = baseTheme.copyWith(
+      brightness: Brightness.dark,
+      colorScheme: baseTheme.colorScheme.copyWith(
+        brightness: Brightness.dark,
+        primary: InventoryAuthPalette.goldPrimary,
+        onPrimary: InventoryAuthPalette.obsidianBlack,
+        surface: InventoryAuthPalette.charcoalSurface,
+        onSurface: InventoryAuthPalette.textPrimary,
+        error: const Color(0xFFFCA5A5),
+      ),
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: InventoryAuthPalette.goldBright,
+        selectionColor: InventoryAuthPalette.goldPrimary.withValues(alpha: 0.28),
+        selectionHandleColor: InventoryAuthPalette.goldBright,
+      ),
+    );
+
+    return Theme(
+      data: luxuryAuthTheme,
+      child: Scaffold(
+        backgroundColor: InventoryAuthPalette.obsidianBlack,
+        body: LayoutBuilder(
+          builder: (context, constraints) {
+            final isWide = constraints.maxWidth >= 880;
+            if (isWide) {
+              return _buildFullScreenSplitLayout(context, constraints);
+            }
+            return SafeArea(child: _buildMobileLayout(context));
+          },
+        ),
       ),
     );
   }
@@ -133,13 +188,13 @@ class AuthShell extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          // 1. Latar penuh: foto gudang biru gelap + transisi gelombang diagonal putih-biru
+          // 1. Latar penuh: gudang obsidian gelap + transisi gelombang diagonal charcoal & gold
           const _WarehouseHeroBackground(),
           Positioned.fill(
             child: CustomPaint(painter: _DiagonalWaveBackdropPainter()),
           ),
 
-          // 2. Konten utama: kolom showcase kiri + kartu mengambang kanan
+          // 2. Konten utama: showcase kiri + kartu glassmorphism kanan
           Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -169,7 +224,7 @@ class AuthShell extends StatelessWidget {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            // Top status capsule di kanan atas di atas kartu
+                            // Top status capsule di kanan atas
                             ConstrainedBox(
                               constraints: const BoxConstraints(maxWidth: 430),
                               child: Align(
@@ -180,17 +235,20 @@ class AuthShell extends StatelessWidget {
                                     vertical: 7,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.94),
+                                    color: InventoryAuthPalette.charcoalElevated
+                                        .withValues(alpha: 0.90),
                                     borderRadius: BorderRadius.circular(24),
                                     border: Border.all(
-                                      color: const Color(0xFFDCE8FA),
+                                      color: InventoryAuthPalette.goldPrimary
+                                          .withValues(alpha: 0.34),
                                     ),
                                     boxShadow: [
                                       BoxShadow(
-                                        color: InventoryAuthPalette.sapphireDark
-                                            .withValues(alpha: 0.08),
+                                        color: Colors.black.withValues(
+                                          alpha: 0.45,
+                                        ),
                                         blurRadius: 16,
-                                        offset: const Offset(0, 4),
+                                        offset: const Offset(0, 6),
                                       ),
                                     ],
                                   ),
@@ -203,12 +261,13 @@ class AuthShell extends StatelessWidget {
                                       Icon(
                                         Icons.cloud_done_rounded,
                                         size: 15,
-                                        color: InventoryAuthPalette.primaryBlue,
+                                        color: InventoryAuthPalette.goldBright,
                                       ),
                                       Text(
                                         'Sistem Gudang Cloud',
                                         style: TextStyle(
-                                          color: Color(0xFF0F274A),
+                                          color:
+                                              InventoryAuthPalette.textPrimary,
                                           fontSize: 11.5,
                                           fontWeight: FontWeight.w700,
                                         ),
@@ -216,14 +275,14 @@ class AuthShell extends StatelessWidget {
                                       Text(
                                         '|',
                                         style: TextStyle(
-                                          color: Color(0xFFCBD5E1),
+                                          color: Color(0xFF3E3B34),
                                           fontSize: 12,
                                         ),
                                       ),
                                       Text(
                                         'v1.0 • Web & Mobile',
                                         style: TextStyle(
-                                          color: Color(0xFF475569),
+                                          color: InventoryAuthPalette.textMuted,
                                           fontSize: 11,
                                           fontWeight: FontWeight.w600,
                                         ),
@@ -235,7 +294,7 @@ class AuthShell extends StatelessWidget {
                             ),
                             const SizedBox(height: 18),
 
-                            // Kartu form putih mengambang
+                            // Kartu form dark glassmorphism eksklusif beraksen emas
                             SaasEntrance(
                               delay: const Duration(milliseconds: 60),
                               child: ConstrainedBox(
@@ -250,17 +309,35 @@ class AuthShell extends StatelessWidget {
                                     showBackButton ? 22 : 26,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: Colors.white,
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                      colors: [
+                                        InventoryAuthPalette.charcoalSurface
+                                            .withValues(alpha: 0.96),
+                                        InventoryAuthPalette.charcoalDeep
+                                            .withValues(alpha: 0.98),
+                                      ],
+                                    ),
                                     borderRadius: BorderRadius.circular(28),
                                     border: Border.all(
-                                      color: const Color(0xFFE6EEFA),
+                                      color: InventoryAuthPalette.goldPrimary
+                                          .withValues(alpha: 0.34),
+                                      width: 1.2,
                                     ),
                                     boxShadow: [
                                       BoxShadow(
-                                        color: InventoryAuthPalette.sapphireDark
-                                            .withValues(alpha: 0.16),
-                                        blurRadius: 40,
-                                        offset: const Offset(0, 18),
+                                        color: Colors.black.withValues(
+                                          alpha: 0.65,
+                                        ),
+                                        blurRadius: 42,
+                                        offset: const Offset(0, 20),
+                                      ),
+                                      BoxShadow(
+                                        color: InventoryAuthPalette.goldPrimary
+                                            .withValues(alpha: 0.08),
+                                        blurRadius: 28,
+                                        spreadRadius: -2,
                                       ),
                                     ],
                                   ),
@@ -277,7 +354,7 @@ class AuthShell extends StatelessWidget {
                                             style: TextButton.styleFrom(
                                               foregroundColor:
                                                   InventoryAuthPalette
-                                                      .primaryBlue,
+                                                      .goldBright,
                                               padding:
                                                   const EdgeInsets.symmetric(
                                                     horizontal: 6,
@@ -315,13 +392,15 @@ class AuthShell extends StatelessWidget {
                                                 TextSpan(
                                                   text: 'Inventory',
                                                   style: TextStyle(
-                                                    color: Color(0xFF0A1628),
+                                                    color: InventoryAuthPalette
+                                                        .textPrimary,
                                                   ),
                                                 ),
                                                 TextSpan(
                                                   text: 'Pro',
                                                   style: TextStyle(
-                                                    color: Color(0xFF1D4ED8),
+                                                    color: InventoryAuthPalette
+                                                        .goldBright,
                                                   ),
                                                 ),
                                               ],
@@ -340,13 +419,15 @@ class AuthShell extends StatelessWidget {
                                           child: Text(
                                             formTitle,
                                             style: const TextStyle(
-                                              color: Color(0xFF1E3A8A),
+                                              color: InventoryAuthPalette
+                                                  .goldChampagne,
                                               fontSize: 13.5,
                                               fontWeight: FontWeight.w700,
+                                              letterSpacing: 0.2,
                                             ),
                                           ),
                                         ),
-                                        const SizedBox(height: 2),
+                                        const SizedBox(height: 3),
                                         Center(
                                           child: Text(
                                             formSubtitle,
@@ -369,7 +450,7 @@ class AuthShell extends StatelessWidget {
                                                 ?.copyWith(
                                                   fontWeight: FontWeight.w800,
                                                   color: InventoryAuthPalette
-                                                      .sapphireDark,
+                                                      .textPrimary,
                                                   letterSpacing: -0.3,
                                                 ),
                                           ),
@@ -416,13 +497,13 @@ class AuthShell extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        // 1. Latar gudang penuh + gelombang diagonal biru-putih konsisten dengan desktop
+        // 1. Latar gudang penuh + gelombang diagonal obsidian-charcoal-emas
         const _WarehouseHeroBackground(),
         Positioned.fill(
           child: CustomPaint(painter: _MobileDiagonalWaveBackdropPainter()),
         ),
 
-        // 2. Konten mobile scrollable yang seimbang dari atas hingga bawah
+        // 2. Konten mobile scrollable yang proporsional
         LayoutBuilder(
           builder: (context, constraints) {
             final isShortViewport = constraints.maxHeight < 680;
@@ -450,7 +531,7 @@ class AuthShell extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        // Bagian Atas: Branding + Hero copy (sesuai showcase desktop)
+                        // Bagian Atas: Branding + Hero copy
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -471,22 +552,23 @@ class AuthShell extends StatelessWidget {
                                             right: 10,
                                           ),
                                           decoration: BoxDecoration(
-                                            color: Colors.white.withValues(
-                                              alpha: 0.14,
-                                            ),
+                                            color: InventoryAuthPalette
+                                                .charcoalElevated
+                                                .withValues(alpha: 0.78),
                                             borderRadius: BorderRadius.circular(
                                               11,
                                             ),
                                             border: Border.all(
-                                              color: Colors.white.withValues(
-                                                alpha: 0.22,
-                                              ),
+                                              color: InventoryAuthPalette
+                                                  .goldPrimary
+                                                  .withValues(alpha: 0.35),
                                             ),
                                           ),
                                           child: IconButton(
                                             onPressed: () =>
                                                 Navigator.of(context).pop(),
-                                            color: Colors.white,
+                                            color: InventoryAuthPalette
+                                                .goldBright,
                                             constraints: const BoxConstraints(
                                               minWidth: 38,
                                               minHeight: 38,
@@ -507,25 +589,37 @@ class AuthShell extends StatelessWidget {
                                     ],
                                   ),
                                   if (!isShortViewport)
-                                    const SaasGlassPill(
-                                      padding: EdgeInsets.symmetric(
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
                                         horizontal: 10,
                                         vertical: 5,
                                       ),
-                                      tintOpacity: 0.16,
-                                      child: Row(
+                                      decoration: BoxDecoration(
+                                        color: InventoryAuthPalette
+                                            .charcoalElevated
+                                            .withValues(alpha: 0.75),
+                                        borderRadius: BorderRadius.circular(20),
+                                        border: Border.all(
+                                          color: InventoryAuthPalette
+                                              .goldPrimary
+                                              .withValues(alpha: 0.35),
+                                        ),
+                                      ),
+                                      child: const Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
                                           Icon(
                                             Icons.cloud_download_rounded,
                                             size: 13,
-                                            color: InventoryAuthPalette.skyGlow,
+                                            color:
+                                                InventoryAuthPalette.goldBright,
                                           ),
                                           SizedBox(width: 5),
                                           Text(
                                             'Cloud Inventory',
                                             style: TextStyle(
-                                              color: Colors.white,
+                                              color: InventoryAuthPalette
+                                                  .textPrimary,
                                               fontSize: 10.5,
                                               fontWeight: FontWeight.w600,
                                             ),
@@ -543,17 +637,21 @@ class AuthShell extends StatelessWidget {
                                   children: [
                                     TextSpan(
                                       text: 'Kendali Penuh atas\n',
-                                      style: TextStyle(color: Colors.white),
+                                      style: TextStyle(
+                                        color: InventoryAuthPalette.textPrimary,
+                                      ),
                                     ),
                                     TextSpan(
                                       text: 'Stok',
                                       style: TextStyle(
-                                        color: InventoryAuthPalette.skyGlow,
+                                        color: InventoryAuthPalette.goldBright,
                                       ),
                                     ),
                                     TextSpan(
                                       text: ', Gudang, & Arus Barang.',
-                                      style: TextStyle(color: Colors.white),
+                                      style: TextStyle(
+                                        color: InventoryAuthPalette.textPrimary,
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -565,8 +663,8 @@ class AuthShell extends StatelessWidget {
                                       letterSpacing: -0.4,
                                       shadows: const [
                                         Shadow(
-                                          color: Color(0xAA030D24),
-                                          blurRadius: 14,
+                                          color: Color(0xCC060608),
+                                          blurRadius: 16,
                                           offset: Offset(0, 2),
                                         ),
                                       ],
@@ -576,12 +674,12 @@ class AuthShell extends StatelessWidget {
                               const Text(
                                 'Lacak ribuan SKU dan kelola transaksi masuk & keluar secara real-time.',
                                 style: TextStyle(
-                                  color: Color(0xFFE2E8F0),
+                                  color: InventoryAuthPalette.textSecondary,
                                   fontSize: 12.5,
                                   height: 1.4,
                                   shadows: [
                                     Shadow(
-                                      color: Color(0x99030D24),
+                                      color: Color(0xBB060608),
                                       blurRadius: 10,
                                       offset: Offset(0, 1),
                                     ),
@@ -595,6 +693,13 @@ class AuthShell extends StatelessWidget {
                                 decoration: BoxDecoration(
                                   gradient: InventoryAuthPalette.ctaGradient,
                                   borderRadius: BorderRadius.circular(4),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: InventoryAuthPalette.goldPrimary
+                                          .withValues(alpha: 0.45),
+                                      blurRadius: 8,
+                                    ),
+                                  ],
                                 ),
                               ),
                             ],
@@ -603,7 +708,7 @@ class AuthShell extends StatelessWidget {
 
                         SizedBox(height: isShortViewport ? 10 : 18),
 
-                        // Bagian Tengah: Kartu Form Mengambang + Status Pill di kanan atas
+                        // Bagian Tengah: Kartu Form Glassmorphism + Status Pill
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -616,16 +721,18 @@ class AuthShell extends StatelessWidget {
                                     vertical: 5,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.94),
+                                    color: InventoryAuthPalette.charcoalElevated
+                                        .withValues(alpha: 0.90),
                                     borderRadius: BorderRadius.circular(20),
                                     border: Border.all(
-                                      color: const Color(0xFFDCE8FA),
+                                      color: InventoryAuthPalette.goldPrimary
+                                          .withValues(alpha: 0.34),
                                     ),
                                     boxShadow: [
                                       BoxShadow(
-                                        color: InventoryAuthPalette
-                                            .sapphireDark
-                                            .withValues(alpha: 0.10),
+                                        color: Colors.black.withValues(
+                                          alpha: 0.40,
+                                        ),
                                         blurRadius: 12,
                                         offset: const Offset(0, 4),
                                       ),
@@ -637,13 +744,14 @@ class AuthShell extends StatelessWidget {
                                       Icon(
                                         Icons.cloud_done_rounded,
                                         size: 13,
-                                        color: InventoryAuthPalette.primaryBlue,
+                                        color: InventoryAuthPalette.goldBright,
                                       ),
                                       SizedBox(width: 6),
                                       Text(
                                         'Sistem Gudang Cloud',
                                         style: TextStyle(
-                                          color: Color(0xFF0F274A),
+                                          color:
+                                              InventoryAuthPalette.textPrimary,
                                           fontSize: 10.5,
                                           fontWeight: FontWeight.w700,
                                         ),
@@ -652,7 +760,7 @@ class AuthShell extends StatelessWidget {
                                       Text(
                                         '• v1.0',
                                         style: TextStyle(
-                                          color: Color(0xFF64748B),
+                                          color: InventoryAuthPalette.textMuted,
                                           fontSize: 10.5,
                                           fontWeight: FontWeight.w600,
                                         ),
@@ -672,15 +780,27 @@ class AuthShell extends StatelessWidget {
                                   isShortViewport ? 14 : 20,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: Colors.white,
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                    colors: [
+                                      InventoryAuthPalette.charcoalSurface
+                                          .withValues(alpha: 0.96),
+                                      InventoryAuthPalette.charcoalDeep
+                                          .withValues(alpha: 0.98),
+                                    ],
+                                  ),
                                   borderRadius: BorderRadius.circular(26),
                                   border: Border.all(
-                                    color: const Color(0xFFE6EEFA),
+                                    color: InventoryAuthPalette.goldPrimary
+                                        .withValues(alpha: 0.34),
+                                    width: 1.15,
                                   ),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: InventoryAuthPalette.sapphireDark
-                                          .withValues(alpha: 0.22),
+                                      color: Colors.black.withValues(
+                                        alpha: 0.62,
+                                      ),
                                       blurRadius: 32,
                                       offset: const Offset(0, 14),
                                     ),
@@ -707,7 +827,7 @@ class AuthShell extends StatelessWidget {
                                           ?.copyWith(
                                             fontWeight: FontWeight.w800,
                                             color: InventoryAuthPalette
-                                                .sapphireDark,
+                                                .goldChampagne,
                                             letterSpacing: -0.2,
                                           ),
                                     ),
@@ -741,7 +861,7 @@ class AuthShell extends StatelessWidget {
                           ],
                         ),
 
-                        // Bagian Bawah: 3 Fitur Utama di atas gelombang navy bawah (sesuai desktop)
+                        // Bagian Bawah: 3 Fitur Utama di atas gelombang obsidian bawah
                         if (!isShortViewport) ...[
                           const SizedBox(height: 18),
                           const Row(
@@ -779,7 +899,7 @@ class AuthShell extends StatelessWidget {
                                 Icon(
                                   Icons.verified_user_rounded,
                                   size: 14,
-                                  color: InventoryAuthPalette.accentEmerald,
+                                  color: InventoryAuthPalette.goldBright,
                                 ),
                                 SizedBox(width: 6),
                                 Flexible(
@@ -787,7 +907,7 @@ class AuthShell extends StatelessWidget {
                                     'Enkripsi Sesi & Row Level Security Aktif',
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                      color: Color(0xFFE2E8F0),
+                                      color: InventoryAuthPalette.textSecondary,
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w500,
                                     ),
@@ -824,41 +944,70 @@ class _WarehouseHeroBackground extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                Color(0xFF030D24),
-                Color(0xFF071B45),
-                Color(0xFF0C2D6B),
+                Color(0xFF050507),
+                Color(0xFF0E0F14),
+                Color(0xFF171613),
               ],
             ),
           ),
         ),
         Positioned.fill(
-          child: Image.asset(
-            'assets/images/warehouse_bg.jpg',
-            fit: BoxFit.cover,
-            alignment: const Alignment(0.15, 0.0),
-            errorBuilder: (context, error, stackTrace) =>
-                const SizedBox.shrink(),
+          child: Opacity(
+            opacity: 0.42,
+            child: ColorFiltered(
+              colorFilter: const ColorFilter.matrix(<double>[
+                0.36, 0.48, 0.16, 0, 0,
+                0.30, 0.44, 0.14, 0, 0,
+                0.20, 0.30, 0.12, 0, 0,
+                0, 0, 0, 1, 0,
+              ]),
+              child: Image.asset(
+                'assets/images/warehouse_bg.jpg',
+                fit: BoxFit.cover,
+                alignment: const Alignment(0.15, 0.0),
+                errorBuilder: (context, error, stackTrace) =>
+                    const SizedBox.shrink(),
+              ),
+            ),
           ),
         ),
-        // Gradient gelap kuat di kiri agar tipografi tajam & rak biru di tengah terlihat jelas
+        // Gradient gelap dominan hitam pekat & charcoal dengan sedikit warm gold depth
         Positioned.fill(
           child: DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.centerLeft,
                 end: Alignment.centerRight,
-                stops: const [0.0, 0.32, 0.62, 1.0],
+                stops: const [0.0, 0.36, 0.68, 1.0],
                 colors: [
-                  const Color(0xFF030E26).withValues(alpha: 0.90),
-                  const Color(0xFF05183C).withValues(alpha: 0.66),
-                  const Color(0xFF082458).withValues(alpha: 0.36),
-                  const Color(0xFF0C3275).withValues(alpha: 0.48),
+                  const Color(0xFF060608).withValues(alpha: 0.94),
+                  const Color(0xFF0B0C10).withValues(alpha: 0.78),
+                  const Color(0xFF121319).withValues(alpha: 0.62),
+                  const Color(0xFF0B0C10).withValues(alpha: 0.85),
                 ],
               ),
             ),
           ),
         ),
-        // Vignet bawah agar area ikon fitur tetap jelas kontras
+        // Subtle ambient golden light radial behind hero typography
+        Positioned(
+          top: -80,
+          left: 120,
+          child: Container(
+            width: 380,
+            height: 380,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(
+                colors: [
+                  InventoryAuthPalette.goldPrimary.withValues(alpha: 0.14),
+                  InventoryAuthPalette.goldPrimary.withValues(alpha: 0.0),
+                ],
+              ),
+            ),
+          ),
+        ),
+        // Vignette bawah obsidian pekat agar elemen fitur tajam
         Positioned.fill(
           child: DecoratedBox(
             decoration: BoxDecoration(
@@ -867,10 +1016,10 @@ class _WarehouseHeroBackground extends StatelessWidget {
                 end: Alignment.bottomCenter,
                 stops: const [0.0, 0.45, 0.78, 1.0],
                 colors: [
-                  const Color(0xFF030E26).withValues(alpha: 0.60),
+                  const Color(0xFF060608).withValues(alpha: 0.68),
                   Colors.transparent,
-                  const Color(0xFF04112B).withValues(alpha: 0.68),
-                  const Color(0xFF04112B).withValues(alpha: 0.92),
+                  const Color(0xFF08080B).withValues(alpha: 0.74),
+                  const Color(0xFF060608).withValues(alpha: 0.96),
                 ],
               ),
             ),
@@ -913,11 +1062,11 @@ class _MobileBrandHeader extends StatelessWidget {
               children: [
                 TextSpan(
                   text: 'Inventory',
-                  style: TextStyle(color: Colors.white),
+                  style: TextStyle(color: InventoryAuthPalette.textPrimary),
                 ),
                 TextSpan(
                   text: 'Pro',
-                  style: TextStyle(color: InventoryAuthPalette.skyGlow),
+                  style: TextStyle(color: InventoryAuthPalette.goldBright),
                 ),
               ],
             ),
@@ -927,7 +1076,7 @@ class _MobileBrandHeader extends StatelessWidget {
               letterSpacing: -0.3,
               shadows: const [
                 Shadow(
-                  color: Color(0x88041026),
+                  color: Color(0xAA060608),
                   blurRadius: 12,
                   offset: Offset(0, 2),
                 ),
@@ -941,14 +1090,14 @@ class _MobileBrandHeader extends StatelessWidget {
               Text(
                 'Inventory',
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: Colors.white,
+                  color: InventoryAuthPalette.textPrimary,
                   fontWeight: FontWeight.w800,
                 ),
               ),
               Text(
                 'Pro',
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: InventoryAuthPalette.skyGlow,
+                  color: InventoryAuthPalette.goldBright,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -971,18 +1120,23 @@ class _MobileFeatureChip extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 34,
-          height: 34,
+          width: 36,
+          height: 36,
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xFF2563EB), Color(0xFF1E3A8A)],
+            color: InventoryAuthPalette.charcoalElevated,
+            borderRadius: BorderRadius.circular(11),
+            border: Border.all(
+              color: InventoryAuthPalette.goldPrimary.withValues(alpha: 0.42),
             ),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.24)),
+            boxShadow: [
+              BoxShadow(
+                color: InventoryAuthPalette.goldPrimary.withValues(alpha: 0.14),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
           ),
-          child: Icon(icon, size: 17, color: Colors.white),
+          child: Icon(icon, size: 17, color: InventoryAuthPalette.goldBright),
         ),
         const SizedBox(height: 6),
         Text(
@@ -991,7 +1145,7 @@ class _MobileFeatureChip extends StatelessWidget {
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(
-            color: Colors.white,
+            color: InventoryAuthPalette.textPrimary,
             fontSize: 11,
             fontWeight: FontWeight.w700,
             height: 1.25,
@@ -1045,7 +1199,7 @@ class _BrandShowcasePanel extends StatelessWidget {
                     Text(
                       'Inventory',
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: Colors.white,
+                        color: InventoryAuthPalette.textPrimary,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.3,
                       ),
@@ -1053,29 +1207,42 @@ class _BrandShowcasePanel extends StatelessWidget {
                     Text(
                       'Pro',
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: InventoryAuthPalette.skyGlow,
+                        color: InventoryAuthPalette.goldBright,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.3,
                       ),
                     ),
                   ],
                 ),
-                const SaasGlassPill(
-                  padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  tintOpacity: 0.14,
-                  child: Row(
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: InventoryAuthPalette.charcoalElevated.withValues(
+                      alpha: 0.78,
+                    ),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: InventoryAuthPalette.goldPrimary.withValues(
+                        alpha: 0.36,
+                      ),
+                    ),
+                  ),
+                  child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
                         Icons.cloud_download_rounded,
                         size: 14,
-                        color: InventoryAuthPalette.skyGlow,
+                        color: InventoryAuthPalette.goldBright,
                       ),
                       SizedBox(width: 6),
                       Text(
                         'Cloud Inventory',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: InventoryAuthPalette.textPrimary,
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
                         ),
@@ -1087,7 +1254,7 @@ class _BrandShowcasePanel extends StatelessWidget {
             ),
             SizedBox(height: isCompactHeight ? 24 : 40),
 
-            // 2. Hero Headline + Deskripsi + Garis Aksen Biru
+            // 2. Hero Headline + Deskripsi + Garis Aksen Emas Bercahaya
             SaasEntrance(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 530),
@@ -1099,17 +1266,21 @@ class _BrandShowcasePanel extends StatelessWidget {
                         children: [
                           TextSpan(
                             text: 'Kendali Penuh atas\n',
-                            style: TextStyle(color: Colors.white),
+                            style: TextStyle(
+                              color: InventoryAuthPalette.textPrimary,
+                            ),
                           ),
                           TextSpan(
                             text: 'Stok',
                             style: TextStyle(
-                              color: InventoryAuthPalette.skyGlow,
+                              color: InventoryAuthPalette.goldBright,
                             ),
                           ),
                           TextSpan(
                             text: ', Gudang, & Arus Barang.',
-                            style: TextStyle(color: Colors.white),
+                            style: TextStyle(
+                              color: InventoryAuthPalette.textPrimary,
+                            ),
                           ),
                         ],
                       ),
@@ -1123,7 +1294,7 @@ class _BrandShowcasePanel extends StatelessWidget {
                                 letterSpacing: -0.6,
                                 shadows: const [
                                   Shadow(
-                                    color: Color(0xAA030D24),
+                                    color: Color(0xCC060608),
                                     blurRadius: 18,
                                     offset: Offset(0, 3),
                                   ),
@@ -1134,12 +1305,12 @@ class _BrandShowcasePanel extends StatelessWidget {
                     const Text(
                       'Dirancang untuk bisnis modern: lacak ribuan SKU, kelola transaksi masuk dan keluar secara real-time, dan pantau ketersediaan stok secara akurat kapan saja.',
                       style: TextStyle(
-                        color: Color(0xFFE2E8F0),
+                        color: InventoryAuthPalette.textSecondary,
                         height: 1.55,
                         fontSize: 14.5,
                         shadows: [
                           Shadow(
-                            color: Color(0xAA030D24),
+                            color: Color(0xCC060608),
                             blurRadius: 12,
                             offset: Offset(0, 1),
                           ),
@@ -1148,17 +1319,17 @@ class _BrandShowcasePanel extends StatelessWidget {
                     ),
                     const SizedBox(height: 20),
                     Container(
-                      width: 64,
+                      width: 68,
                       height: 4,
                       decoration: BoxDecoration(
                         gradient: InventoryAuthPalette.ctaGradient,
                         borderRadius: BorderRadius.circular(4),
                         boxShadow: [
                           BoxShadow(
-                            color: InventoryAuthPalette.skyGlow.withValues(
-                              alpha: 0.45,
+                            color: InventoryAuthPalette.goldPrimary.withValues(
+                              alpha: 0.48,
                             ),
-                            blurRadius: 10,
+                            blurRadius: 12,
                           ),
                         ],
                       ),
@@ -1217,31 +1388,42 @@ class _FeatureHighlight extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 40,
-            height: 40,
+            width: 42,
+            height: 42,
             decoration: BoxDecoration(
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFF2563EB), Color(0xFF1E3A8A)],
+                colors: [
+                  InventoryAuthPalette.charcoalElevated,
+                  InventoryAuthPalette.charcoalDeep,
+                ],
               ),
-              borderRadius: BorderRadius.circular(11),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: InventoryAuthPalette.goldPrimary.withValues(alpha: 0.44),
+              ),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF0EA5E9).withValues(alpha: 0.25),
-                  blurRadius: 12,
+                  color: InventoryAuthPalette.goldPrimary.withValues(
+                    alpha: 0.16,
+                  ),
+                  blurRadius: 14,
                   offset: const Offset(0, 4),
                 ),
               ],
             ),
-            child: Icon(icon, size: 20, color: Colors.white),
+            child: Icon(
+              icon,
+              size: 20,
+              color: InventoryAuthPalette.goldBright,
+            ),
           ),
           const SizedBox(height: 10),
           Text(
             title,
             style: const TextStyle(
-              color: Colors.white,
+              color: InventoryAuthPalette.textPrimary,
               fontWeight: FontWeight.w700,
               fontSize: 13,
             ),
@@ -1250,7 +1432,7 @@ class _FeatureHighlight extends StatelessWidget {
           Text(
             subtitle,
             style: const TextStyle(
-              color: Color(0xFFCBD5E1),
+              color: InventoryAuthPalette.textMuted,
               fontSize: 11.5,
               height: 1.4,
             ),
@@ -1269,9 +1451,11 @@ class _SecurityStatusCapsule extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFFF0F6FF),
+        color: InventoryAuthPalette.obsidianBlack.withValues(alpha: 0.65),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFDCE8FA)),
+        border: Border.all(
+          color: InventoryAuthPalette.goldPrimary.withValues(alpha: 0.24),
+        ),
       ),
       child: const Row(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -1279,7 +1463,7 @@ class _SecurityStatusCapsule extends StatelessWidget {
           Icon(
             Icons.verified_user_rounded,
             size: 16,
-            color: InventoryAuthPalette.accentEmerald,
+            color: InventoryAuthPalette.goldBright,
           ),
           SizedBox(width: 8),
           Flexible(
@@ -1287,7 +1471,7 @@ class _SecurityStatusCapsule extends StatelessWidget {
               'Enkripsi Sesi & Row Level Security Aktif',
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: Color(0xFF1E3A5F),
+                color: InventoryAuthPalette.textSecondary,
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,
               ),
@@ -1299,7 +1483,7 @@ class _SecurityStatusCapsule extends StatelessWidget {
   }
 }
 
-/// Ikon kubus isometrik biru mengilap yang menjadi identitas visual InventoryPro.
+/// Ikon kubus isometrik emas mengilap sebagai identitas luxury InventoryPro.
 class _IsometricCubeBadge extends StatelessWidget {
   const _IsometricCubeBadge({required this.size});
 
@@ -1314,13 +1498,21 @@ class _IsometricCubeBadge extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF38BDF8), Color(0xFF1D4ED8)],
+          colors: [
+            Color(0xFFFBE7A2),
+            Color(0xFFD4AF37),
+            Color(0xFF9C7216),
+          ],
         ),
         borderRadius: BorderRadius.circular(size * 0.28),
+        border: Border.all(
+          color: const Color(0xFFFFF3C4).withValues(alpha: 0.55),
+          width: 0.9,
+        ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF2563EB).withValues(alpha: 0.36),
-            blurRadius: 16,
+            color: InventoryAuthPalette.goldPrimary.withValues(alpha: 0.34),
+            blurRadius: 18,
             offset: const Offset(0, 6),
           ),
         ],
@@ -1368,15 +1560,15 @@ class _IsometricCubePainter extends CustomPainter {
 
     canvas.drawPath(
       topFace,
-      Paint()..color = Colors.white.withValues(alpha: 0.96),
+      Paint()..color = const Color(0xFF0A0A0D).withValues(alpha: 0.90),
     );
     canvas.drawPath(
       leftFace,
-      Paint()..color = Colors.white.withValues(alpha: 0.72),
+      Paint()..color = const Color(0xFF0A0A0D).withValues(alpha: 0.65),
     );
     canvas.drawPath(
       rightFace,
-      Paint()..color = Colors.white.withValues(alpha: 0.42),
+      Paint()..color = const Color(0xFF0A0A0D).withValues(alpha: 0.42),
     );
   }
 
@@ -1384,48 +1576,56 @@ class _IsometricCubePainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// Melukis gelombang diagonal biru-putih khas landing SaaS modern pada panel kanan.
+/// Melukis gelombang diagonal charcoal-hitam dengan pita aksen emas pada panel kanan.
 class _DiagonalWaveBackdropPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
 
-    // 1. Pita gelombang biru elektrik di belakang batas putih-gelap
-    final cobaltWave = Path()
+    // 1. Pita tipis gradien emas berkilau di sepanjang lengkung diagonal
+    final goldRibbon = Path()
       ..moveTo(w * 0.56, 0)
       ..cubicTo(w * 0.67, h * 0.25, w * 0.54, h * 0.62, w * 0.45, h)
       ..lineTo(w, h)
       ..lineTo(w, 0)
       ..close();
     canvas.drawPath(
-      cobaltWave,
+      goldRibbon,
       Paint()
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF38BDF8), Color(0xFF1D4ED8), Color(0xFF1E3A8A)],
+          colors: [
+            InventoryAuthPalette.goldChampagne.withValues(alpha: 0.62),
+            InventoryAuthPalette.goldPrimary.withValues(alpha: 0.46),
+            InventoryAuthPalette.goldDeep.withValues(alpha: 0.52),
+          ],
         ).createShader(Rect.fromLTWH(w * 0.45, 0, w * 0.55, h)),
     );
 
-    // 2. Bidang utama putih lembut di sebelah kanan
-    final whiteWave = Path()
-      ..moveTo(w * 0.60, 0)
-      ..cubicTo(w * 0.71, h * 0.27, w * 0.59, h * 0.64, w * 0.51, h)
+    // 2. Bidang utama charcoal mewah di sebelah kanan di belakang kartu
+    final charcoalPanel = Path()
+      ..moveTo(w * 0.568, 0)
+      ..cubicTo(w * 0.678, h * 0.254, w * 0.548, h * 0.624, w * 0.458, h)
       ..lineTo(w, h)
       ..lineTo(w, 0)
       ..close();
     canvas.drawPath(
-      whiteWave,
+      charcoalPanel,
       Paint()
         ..shader = const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFFF6FAFF), Colors.white, Color(0xFFEDF4FF)],
-        ).createShader(Rect.fromLTWH(w * 0.50, 0, w * 0.50, h)),
+          colors: [
+            Color(0xFF13141B),
+            Color(0xFF0E0F14),
+            Color(0xFF09090D),
+          ],
+        ).createShader(Rect.fromLTWH(w * 0.45, 0, w * 0.55, h)),
     );
 
-    // 3. Aksentuasi gelombang biru di sudut kanan atas & kanan bawah
+    // 3. Aksentuasi gelombang emas halus di sudut kanan atas & kanan bawah
     final topRightAccent = Path()
       ..moveTo(w * 0.78, 0)
       ..quadraticBezierTo(w * 0.90, h * 0.16, w, h * 0.24)
@@ -1433,8 +1633,7 @@ class _DiagonalWaveBackdropPainter extends CustomPainter {
       ..close();
     canvas.drawPath(
       topRightAccent,
-      Paint()
-        ..color = const Color(0xFF93C5FD).withValues(alpha: 0.26),
+      Paint()..color = InventoryAuthPalette.goldPrimary.withValues(alpha: 0.08),
     );
 
     final bottomRightAccent = Path()
@@ -1449,13 +1648,13 @@ class _DiagonalWaveBackdropPainter extends CustomPainter {
           begin: Alignment.bottomLeft,
           end: Alignment.topRight,
           colors: [
-            const Color(0xFF1D4ED8).withValues(alpha: 0.85),
-            const Color(0xFF38BDF8).withValues(alpha: 0.65),
+            InventoryAuthPalette.goldDeep.withValues(alpha: 0.24),
+            InventoryAuthPalette.goldBright.withValues(alpha: 0.14),
           ],
         ).createShader(Rect.fromLTWH(w * 0.64, h * 0.74, w * 0.36, h * 0.26)),
     );
 
-    // 4. Sapuan ombak biru elegan di sudut kiri bawah
+    // 4. Sapuan ombak charcoal-emas di sudut kiri bawah
     final bottomLeftSwoosh = Path()
       ..moveTo(0, h * 0.84)
       ..cubicTo(w * 0.16, h * 0.92, w * 0.30, h * 0.80, w * 0.47, h)
@@ -1463,8 +1662,7 @@ class _DiagonalWaveBackdropPainter extends CustomPainter {
       ..close();
     canvas.drawPath(
       bottomLeftSwoosh,
-      Paint()
-        ..color = const Color(0xFF1D4ED8).withValues(alpha: 0.34),
+      Paint()..color = InventoryAuthPalette.goldPrimary.withValues(alpha: 0.10),
     );
   }
 
@@ -1472,73 +1670,66 @@ class _DiagonalWaveBackdropPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// Gelombang diagonal biru-putih versi vertikal untuk mobile agar selaras dengan desktop.
+/// Gelombang diagonal charcoal & pita emas versi vertikal untuk layar mobile.
 class _MobileDiagonalWaveBackdropPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
 
-    // 1. Pita gelombang biru elektrik di belakang bidang putih tengah
-    final cobaltRibbon = Path()
-      ..moveTo(0, h * 0.33)
-      ..cubicTo(w * 0.34, h * 0.27, w * 0.68, h * 0.38, w, h * 0.31)
-      ..lineTo(w, h * 0.85)
-      ..cubicTo(w * 0.65, h * 0.79, w * 0.32, h * 0.89, 0, h * 0.83)
+    // 1. Pita tipis emas berkilau membingkai bidang tengah
+    final goldRibbon = Path()
+      ..moveTo(0, h * 0.335)
+      ..cubicTo(w * 0.34, h * 0.275, w * 0.68, h * 0.385, w, h * 0.315)
+      ..lineTo(w, h * 0.845)
+      ..cubicTo(w * 0.65, h * 0.785, w * 0.32, h * 0.885, 0, h * 0.825)
       ..close();
     canvas.drawPath(
-      cobaltRibbon,
+      goldRibbon,
       Paint()
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF38BDF8), Color(0xFF1D4ED8), Color(0xFF1E3A8A)],
+          colors: [
+            InventoryAuthPalette.goldChampagne.withValues(alpha: 0.48),
+            InventoryAuthPalette.goldPrimary.withValues(alpha: 0.34),
+            InventoryAuthPalette.goldDeep.withValues(alpha: 0.40),
+          ],
         ).createShader(Rect.fromLTWH(0, h * 0.27, w, h * 0.62)),
     );
 
-    // 2. Bidang putih lembut melengkung di area tengah di belakang kartu form
-    final whiteWaveBand = Path()
-      ..moveTo(0, h * 0.36)
-      ..cubicTo(w * 0.36, h * 0.30, w * 0.70, h * 0.40, w, h * 0.34)
-      ..lineTo(w, h * 0.81)
-      ..cubicTo(w * 0.64, h * 0.76, w * 0.30, h * 0.86, 0, h * 0.80)
+    // 2. Bidang charcoal melengkung di tengah di belakang kartu form
+    final charcoalWaveBand = Path()
+      ..moveTo(0, h * 0.342)
+      ..cubicTo(w * 0.34, h * 0.282, w * 0.68, h * 0.392, w, h * 0.322)
+      ..lineTo(w, h * 0.838)
+      ..cubicTo(w * 0.65, h * 0.778, w * 0.32, h * 0.878, 0, h * 0.818)
       ..close();
     canvas.drawPath(
-      whiteWaveBand,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFFF6FAFF), Colors.white, Color(0xFFEDF4FF)],
-        ).createShader(Rect.fromLTWH(0, h * 0.30, w, h * 0.56)),
-    );
-
-    // 3. Aksentuasi gelombang biru muda di sisi kanan atas bidang putih
-    final rightRibbonAccent = Path()
-      ..moveTo(w * 0.54, h * 0.35)
-      ..quadraticBezierTo(w * 0.84, h * 0.39, w, h * 0.46)
-      ..lineTo(w, h * 0.34)
-      ..close();
-    canvas.drawPath(
-      rightRibbonAccent,
-      Paint()..color = const Color(0xFF93C5FD).withValues(alpha: 0.28),
-    );
-
-    // 4. Ombak navy gelap di bagian bawah untuk 3 sorotan fitur
-    final bottomNavyWave = Path()
-      ..moveTo(0, h * 0.82)
-      ..cubicTo(w * 0.34, h * 0.88, w * 0.68, h * 0.78, w, h * 0.84)
-      ..lineTo(w, h)
-      ..lineTo(0, h)
-      ..close();
-    canvas.drawPath(
-      bottomNavyWave,
+      charcoalWaveBand,
       Paint()
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF0A2458), Color(0xFF041026)],
-        ).createShader(Rect.fromLTWH(0, h * 0.78, w, h * 0.22)),
+          colors: [Color(0xFF14161D), Color(0xFF0E1015)],
+        ).createShader(Rect.fromLTWH(0, h * 0.28, w, h * 0.60)),
+    );
+
+    // 3. Ombak hitam obsidian di bagian bawah untuk 3 sorotan fitur
+    final bottomObsidianWave = Path()
+      ..moveTo(0, h * 0.838)
+      ..cubicTo(w * 0.34, h * 0.895, w * 0.68, h * 0.795, w, h * 0.855)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(
+      bottomObsidianWave,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF09090D), Color(0xFF050507)],
+        ).createShader(Rect.fromLTWH(0, h * 0.79, w, h * 0.21)),
     );
   }
 
@@ -1550,7 +1741,7 @@ class _DotMatrixPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0xFF60A5FA).withValues(alpha: 0.28);
+      ..color = InventoryAuthPalette.goldPrimary.withValues(alpha: 0.30);
     const cols = 6;
     const rows = 3;
     final dx = size.width / (cols - 1);

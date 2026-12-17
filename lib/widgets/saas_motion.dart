@@ -447,9 +447,16 @@ class SaasGlassPill extends StatelessWidget {
 
 /// Indikator kekuatan password visual (tidak mengubah validasi backend/controller).
 class PasswordStrengthIndicator extends StatelessWidget {
-  const PasswordStrengthIndicator({super.key, required this.password});
+  const PasswordStrengthIndicator({
+    super.key,
+    required this.password,
+    this.trackColor = const Color(0xFFE2E8F0),
+    this.mutedColor = InventoryPalette.textMuted,
+  });
 
   final String password;
+  final Color trackColor;
+  final Color mutedColor;
 
   @override
   Widget build(BuildContext context) {
@@ -510,11 +517,11 @@ class PasswordStrengthIndicator extends StatelessWidget {
                       spacing: 8,
                       runSpacing: 2,
                       children: [
-                        const Text(
+                        Text(
                           'Kekuatan Password',
                           style: TextStyle(
                             fontSize: 11.5,
-                            color: InventoryPalette.textMuted,
+                            color: mutedColor,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -534,7 +541,7 @@ class PasswordStrengthIndicator extends StatelessWidget {
                     borderRadius: BorderRadius.circular(4),
                     child: Container(
                       height: 5,
-                      color: const Color(0xFFE2E8F0),
+                      color: trackColor,
                       alignment: Alignment.centerLeft,
                       child: AnimatedFractionallySizedBox(
                         duration: const Duration(milliseconds: 240),

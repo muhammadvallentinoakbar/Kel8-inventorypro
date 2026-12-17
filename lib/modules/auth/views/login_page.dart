@@ -50,11 +50,13 @@ class _LoginPageState extends State<LoginPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SaasFocusField(
-              focusColor: InventoryAuthPalette.primaryBlue,
+              focusColor: InventoryAuthPalette.goldPrimary,
               child: TextFormField(
                 controller: _emailController,
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
+                style: InventoryAuthPalette.inputTextStyle,
+                cursorColor: InventoryAuthPalette.goldBright,
                 decoration: buildAuthInputDecoration(
                   label: 'Email',
                   hint: 'nama@gmail.com',
@@ -66,11 +68,13 @@ class _LoginPageState extends State<LoginPage> {
             const SizedBox(height: 16),
             Obx(
               () => SaasFocusField(
-                focusColor: InventoryAuthPalette.primaryBlue,
+                focusColor: InventoryAuthPalette.goldPrimary,
                 child: TextFormField(
                   controller: _passwordController,
                   obscureText: _authController.obscureLoginPassword.value,
                   textInputAction: TextInputAction.done,
+                  style: InventoryAuthPalette.inputTextStyle,
+                  cursorColor: InventoryAuthPalette.goldBright,
                   onFieldSubmitted: (_) => _submit(),
                   decoration: buildAuthInputDecoration(
                     label: 'Password',
@@ -102,7 +106,8 @@ class _LoginPageState extends State<LoginPage> {
               () => SaasActionButton(
                 onPressed: _submit,
                 isLoading: _authController.isLoading.value,
-                backgroundColor: InventoryAuthPalette.primaryBlue,
+                backgroundColor: InventoryAuthPalette.goldPrimary,
+                foregroundColor: InventoryAuthPalette.obsidianBlack,
                 gradient: InventoryAuthPalette.ctaGradient,
                 borderRadius: 16,
                 icon: Icons.login_rounded,
@@ -112,7 +117,7 @@ class _LoginPageState extends State<LoginPage> {
             const SizedBox(height: 16),
             const Row(
               children: [
-                Expanded(child: Divider(color: Color(0xFFE2E8F0))),
+                Expanded(child: Divider(color: Color(0xFF2B2D36))),
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 12),
                   child: Text(
@@ -124,7 +129,7 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                   ),
                 ),
-                Expanded(child: Divider(color: Color(0xFFE2E8F0))),
+                Expanded(child: Divider(color: Color(0xFF2B2D36))),
               ],
             ),
             const SizedBox(height: 10),
@@ -142,7 +147,7 @@ class _LoginPageState extends State<LoginPage> {
                 TextButton(
                   onPressed: () => Get.toNamed(Routes.register),
                   style: TextButton.styleFrom(
-                    foregroundColor: InventoryAuthPalette.primaryBlue,
+                    foregroundColor: InventoryAuthPalette.goldBright,
                   ),
                   child: const Text(
                     'Daftar di sini',

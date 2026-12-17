@@ -57,11 +57,13 @@ class _RegisterPageState extends State<RegisterPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SaasFocusField(
-              focusColor: InventoryAuthPalette.primaryBlue,
+              focusColor: InventoryAuthPalette.goldPrimary,
               child: TextFormField(
                 controller: _nameController,
                 textCapitalization: TextCapitalization.words,
                 textInputAction: TextInputAction.next,
+                style: InventoryAuthPalette.inputTextStyle,
+                cursorColor: InventoryAuthPalette.goldBright,
                 decoration: buildAuthInputDecoration(
                   label: 'Nama Lengkap',
                   hint: 'Masukkan nama Anda',
@@ -72,11 +74,13 @@ class _RegisterPageState extends State<RegisterPage> {
             ),
             const SizedBox(height: 14),
             SaasFocusField(
-              focusColor: InventoryAuthPalette.primaryBlue,
+              focusColor: InventoryAuthPalette.goldPrimary,
               child: TextFormField(
                 controller: _emailController,
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
+                style: InventoryAuthPalette.inputTextStyle,
+                cursorColor: InventoryAuthPalette.goldBright,
                 decoration: buildAuthInputDecoration(
                   label: 'Email',
                   hint: 'nama@perusahaan.com',
@@ -88,11 +92,13 @@ class _RegisterPageState extends State<RegisterPage> {
             const SizedBox(height: 14),
             Obx(
               () => SaasFocusField(
-                focusColor: InventoryAuthPalette.primaryBlue,
+                focusColor: InventoryAuthPalette.goldPrimary,
                 child: TextFormField(
                   controller: _passwordController,
                   obscureText: _authController.obscureRegisterPassword.value,
                   textInputAction: TextInputAction.next,
+                  style: InventoryAuthPalette.inputTextStyle,
+                  cursorColor: InventoryAuthPalette.goldBright,
                   onChanged: (_) => setState(() {}),
                   decoration: buildAuthInputDecoration(
                     label: 'Password',
@@ -119,15 +125,21 @@ class _RegisterPageState extends State<RegisterPage> {
                 ),
               ),
             ),
-            PasswordStrengthIndicator(password: _passwordController.text),
+            PasswordStrengthIndicator(
+              password: _passwordController.text,
+              trackColor: const Color(0xFF282B36),
+              mutedColor: InventoryAuthPalette.textMuted,
+            ),
             const SizedBox(height: 14),
             Obx(
               () => SaasFocusField(
-                focusColor: InventoryAuthPalette.primaryBlue,
+                focusColor: InventoryAuthPalette.goldPrimary,
                 child: TextFormField(
                   controller: _confirmPasswordController,
                   obscureText: _authController.obscureConfirmPassword.value,
                   textInputAction: TextInputAction.done,
+                  style: InventoryAuthPalette.inputTextStyle,
+                  cursorColor: InventoryAuthPalette.goldBright,
                   onFieldSubmitted: (_) => _submit(),
                   decoration: buildAuthInputDecoration(
                     label: 'Konfirmasi Password',
@@ -162,7 +174,8 @@ class _RegisterPageState extends State<RegisterPage> {
               () => SaasActionButton(
                 onPressed: _submit,
                 isLoading: _authController.isLoading.value,
-                backgroundColor: InventoryAuthPalette.primaryBlue,
+                backgroundColor: InventoryAuthPalette.goldPrimary,
+                foregroundColor: InventoryAuthPalette.obsidianBlack,
                 gradient: InventoryAuthPalette.ctaGradient,
                 borderRadius: 16,
                 icon: Icons.person_add_alt_1_rounded,
@@ -172,7 +185,7 @@ class _RegisterPageState extends State<RegisterPage> {
             const SizedBox(height: 12),
             const Row(
               children: [
-                Expanded(child: Divider(color: Color(0xFFE2E8F0))),
+                Expanded(child: Divider(color: Color(0xFF2B2D36))),
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 12),
                   child: Text(
@@ -184,7 +197,7 @@ class _RegisterPageState extends State<RegisterPage> {
                     ),
                   ),
                 ),
-                Expanded(child: Divider(color: Color(0xFFE2E8F0))),
+                Expanded(child: Divider(color: Color(0xFF2B2D36))),
               ],
             ),
             const SizedBox(height: 6),
@@ -199,7 +212,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 TextButton(
                   onPressed: () => Get.offNamed(Routes.login),
                   style: TextButton.styleFrom(
-                    foregroundColor: InventoryAuthPalette.primaryBlue,
+                    foregroundColor: InventoryAuthPalette.goldBright,
                   ),
                   child: const Text(
                     'Masuk di sini',
