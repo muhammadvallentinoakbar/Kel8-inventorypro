@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
-import '../../../../core/theme/inventory_palette.dart';
 import '../../../../data/models/item_model.dart';
+import '../../../../widgets/saas_motion.dart';
 import '../../../items/controllers/item_controller.dart';
 import '../../controllers/stock_transaction_controller.dart';
 import 'stock_transaction_form_shared.dart';
@@ -68,6 +68,8 @@ class _StockInFormState extends State<StockInForm> {
 
   @override
   Widget build(BuildContext context) {
+    final typedQty = int.tryParse(_qtyController.text.trim()) ?? 0;
+
     return Form(
       key: _formKey,
       child: Column(
@@ -93,7 +95,11 @@ class _StockInFormState extends State<StockInForm> {
                 ),
                 if (selectedItem != null) ...[
                   const SizedBox(height: 14),
-                  SelectedItemSummaryCard(item: selectedItem),
+                  SelectedItemSummaryCard(
+                    item: selectedItem,
+                    isStockIn: true,
+                    transactionQuantity: typedQty,
+                  ),
                 ],
               ],
             );
@@ -105,23 +111,25 @@ class _StockInFormState extends State<StockInForm> {
             final selectedItem = _selectedItemId == null
                 ? null
                 : _itemController.findById(_selectedItemId!);
-            return TextFormField(
-              controller: _qtyController,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              textInputAction: TextInputAction.next,
-              decoration: InputDecoration(
-                labelText: 'Jumlah Stok Masuk *',
-                hintText: 'Masukkan jumlah (> 0)',
-                prefixIcon: const Icon(Icons.add_circle_outline_rounded),
-                suffixText: selectedItem?.unit,
-                filled: true,
-                fillColor: InventoryPalette.inputFill,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
+            return SaasFocusField(
+              focusColor: StockTxColors.goldPrimary,
+              borderRadius: 14,
+              child: TextFormField(
+                controller: _qtyController,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                textInputAction: TextInputAction.next,
+                style: StockTxColors.inputTextStyle,
+                cursorColor: StockTxColors.goldHighlight,
+                onChanged: (_) => setState(() {}),
+                decoration: StockTxColors.buildInputDecoration(
+                  label: 'Jumlah Stok Masuk *',
+                  hint: 'Masukkan jumlah (> 0)',
+                  suffixText: selectedItem?.unit,
+                  prefixIcon: const Icon(Icons.add_circle_outline_rounded),
                 ),
+                validator: _txController.validateQuantity,
               ),
-              validator: _txController.validateQuantity,
             );
           }),
           const SizedBox(height: 16),
@@ -134,23 +142,23 @@ class _StockInFormState extends State<StockInForm> {
             },
           ),
           const SizedBox(height: 16),
-          TextFormField(
-            controller: _noteController,
-            maxLines: 3,
-            textInputAction: TextInputAction.done,
-            decoration: InputDecoration(
-              labelText: 'Catatan / Keterangan',
-              hintText: 'Contoh: Restock dari supplier PT Maju Jaya',
-              alignLabelWithHint: true,
-              prefixIcon: const Padding(
-                padding: EdgeInsets.only(bottom: 40),
-                child: Icon(Icons.notes_rounded),
-              ),
-              filled: true,
-              fillColor: InventoryPalette.inputFill,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
+          SaasFocusField(
+            focusColor: StockTxColors.goldPrimary,
+            borderRadius: 14,
+            child: TextFormField(
+              controller: _noteController,
+              maxLines: 3,
+              textInputAction: TextInputAction.done,
+              style: StockTxColors.inputTextStyle,
+              cursorColor: StockTxColors.goldHighlight,
+              decoration: StockTxColors.buildInputDecoration(
+                label: 'Catatan / Keterangan',
+                hint: 'Contoh: Restock dari supplier PT Maju Jaya',
+                prefixIcon: const Padding(
+                  padding: EdgeInsets.only(bottom: 40),
+                  child: Icon(Icons.notes_rounded),
+                ),
+              ).copyWith(alignLabelWithHint: true),
             ),
           ),
           const SizedBox(height: 22),
@@ -159,33 +167,14 @@ class _StockInFormState extends State<StockInForm> {
             final selectedItem = _selectedItemId == null
                 ? null
                 : _itemController.findById(_selectedItemId!);
-            return FilledButton.icon(
-              onPressed: isBusy ? null : () => _submit(selectedItem),
-              style: FilledButton.styleFrom(
-                backgroundColor: InventoryPalette.accentEmerald,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-              icon: isBusy
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : const Icon(Icons.arrow_downward_rounded),
-              label: Text(
-                isBusy ? 'Menyimpan Stok Masuk...' : 'Simpan Stok Masuk',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 15,
-                ),
-              ),
+            return TransactionActionButtons(
+              isBusy: isBusy,
+              onCancel: () => Get.back(),
+              onSubmit: () => _submit(selectedItem),
+              submitIcon: Icons.arrow_downward_rounded,
+              submitLabel: isBusy
+                  ? 'Menyimpan Stok Masuk...'
+                  : 'Simpan Stok Masuk',
             );
           }),
         ],

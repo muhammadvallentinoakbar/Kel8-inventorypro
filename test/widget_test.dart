@@ -599,6 +599,10 @@ void main() {
     await tester.tap(find.textContaining('Printer Thermal').last);
     await tester.pumpAndSettle();
 
+    // Verify live stock estimation card & action buttons
+    expect(find.text('Estimasi Setelah Transaksi'), findsOneWidget);
+    expect(find.text('Batal'), findsOneWidget);
+
     // Enter 20 (> available 10) -> insufficient stock warning appears
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Jumlah Stok Keluar *'),
@@ -610,6 +614,12 @@ void main() {
       find.textContaining('Stok tidak mencukupi. Tersedia 10 unit'),
       findsOneWidget,
     );
+
+    // Also verify full-screen laptop layout renders cleanly without constraint gaps
+    await tester.binding.setSurfaceSize(const Size(1366, 768));
+    await tester.pumpAndSettle();
+    expect(find.text('Operasional Stok Keluar Gudang'), findsOneWidget);
+    expect(find.text('Aktivitas Terbaru'), findsOneWidget);
   });
 
   testWidgets('TransactionHistoryPage shows empty state and transaction items', (
