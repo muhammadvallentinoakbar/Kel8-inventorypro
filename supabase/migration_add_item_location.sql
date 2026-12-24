@@ -12,4 +12,5 @@ alter table public.items
   add column if not exists location_village text,
   add column if not exists location_district text,
   add column if not exists location_city text,
-  add column if not exists location_province text;
+  add column if not exists location_province text,
+  add column if not exists location_postal_code text;

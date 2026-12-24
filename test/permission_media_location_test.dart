@@ -412,7 +412,7 @@ void main() {
           ),
         );
 
-        // 3. Success coordinates + full geocoding address (including postal code)
+        // 3. Success coordinates + full geocoding address (including postal code & country)
         permDriver.statuses[AppPermissionType.locationWhenInUse] =
             PermissionStatus.granted;
         locationDriver.placemarks = const [
@@ -422,6 +422,7 @@ void main() {
             locality: 'Gambir',
             subAdministrativeArea: 'Jakarta Pusat',
             administrativeArea: 'DKI Jakarta',
+            country: 'Indonesia',
             postalCode: '10110',
           ),
         ];
@@ -434,12 +435,22 @@ void main() {
         expect(result.district, 'Gambir');
         expect(result.city, 'Jakarta Pusat');
         expect(result.province, 'DKI Jakarta');
+        expect(result.country, 'Indonesia');
         expect(result.postalCode, '10110');
         expect(result.geocodingWarning, isNull);
         expect(
           result.formattedAddress,
-          'Jl. Merdeka No. 10, Gambir, Jakarta Pusat, DKI Jakarta, 10110',
+          'Jl. Merdeka No. 10, Gambir, Jakarta Pusat, DKI Jakarta, 10110, Indonesia',
         );
+
+        // 4. Empty/incomplete placemark returns coordinates with clear warning
+        locationDriver.placemarks = const [Placemark()];
+        final emptyAddressResult = await locationService
+            .getCurrentLocationWithAddress();
+        expect(emptyAddressResult.latitude, closeTo(-6.175392, 0.0001));
+        expect(emptyAddressResult.longitude, closeTo(106.827153, 0.0001));
+        expect(emptyAddressResult.hasAddressDetails, isFalse);
+        expect(emptyAddressResult.geocodingWarning, isNotNull);
 
         // 4. Nominatim Web/Fallback parser handles Indonesian address & postal code
         final nominatimPlace = FlutterLocationDriver.parseNominatimResponse({
@@ -628,6 +639,7 @@ void main() {
               locality: 'Sumur Bandung',
               subAdministrativeArea: 'Kota Bandung',
               administrativeArea: 'Jawa Barat',
+              country: 'Indonesia',
               postalCode: '40111',
             ),
           ];
@@ -707,6 +719,7 @@ void main() {
         expect(find.text('Sumur Bandung'), findsOneWidget);
         expect(find.text('Kota Bandung'), findsOneWidget);
         expect(find.text('Jawa Barat'), findsOneWidget);
+        expect(find.text('Indonesia'), findsOneWidget);
         expect(find.text('40111'), findsOneWidget);
         expect(find.text('Ambil Ulang Lokasi'), findsOneWidget);
         expect(find.text('Lihat Lokasi pada Peta'), findsOneWidget);

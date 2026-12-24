@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -6,6 +5,7 @@ import '../../../data/models/item_model.dart';
 import '../../../data/models/stock_transaction_model.dart';
 import '../../../data/remote/supabase_service.dart';
 import '../../../data/repositories/stock_transaction_repository.dart';
+import '../../../widgets/luxury_toast.dart';
 import '../../items/controllers/item_controller.dart';
 import '../../sync/controllers/sync_controller.dart';
 
@@ -172,6 +172,7 @@ class StockTransactionController extends GetxController {
         title: 'Jumlah Tidak Valid',
         message: 'Jumlah stok masuk harus lebih dari 0.',
         isError: true,
+        type: LuxuryToastType.warning,
       );
       return false;
     }
@@ -224,6 +225,7 @@ class StockTransactionController extends GetxController {
         title: 'Jumlah Tidak Valid',
         message: 'Jumlah stok keluar harus lebih dari 0.',
         isError: true,
+        type: LuxuryToastType.warning,
       );
       return false;
     }
@@ -234,6 +236,7 @@ class StockTransactionController extends GetxController {
         message:
             'Stok "${item.name}" hanya tersedia ${item.stock} ${item.unit}. Tidak dapat mengeluarkan $jumlah ${item.unit}.',
         isError: true,
+        type: LuxuryToastType.warning,
       );
       return false;
     }
@@ -344,16 +347,12 @@ class StockTransactionController extends GetxController {
     required String title,
     required String message,
     bool isError = false,
+    LuxuryToastType? type,
   }) {
-    if (Get.testMode || Get.overlayContext == null) return;
-    Get.snackbar(
-      title,
-      message,
-      snackPosition: SnackPosition.BOTTOM,
-      margin: const EdgeInsets.all(16),
-      backgroundColor: isError ? Colors.red.shade700 : Colors.green.shade700,
-      colorText: Colors.white,
-      duration: const Duration(seconds: 3),
+    LuxuryToast.show(
+      title: title,
+      message: message,
+      type: type ?? (isError ? LuxuryToastType.error : LuxuryToastType.success),
     );
   }
 }

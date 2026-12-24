@@ -10,6 +10,7 @@ import '../../../data/models/item_model.dart';
 import '../../../data/models/stock_transaction_model.dart';
 import '../../../data/services/location_service.dart';
 import '../../../widgets/item_image_box.dart';
+import '../../../widgets/luxury_toast.dart';
 import '../../../widgets/saas_motion.dart';
 import '../../transactions/controllers/stock_transaction_controller.dart';
 import '../controllers/item_controller.dart';
@@ -44,8 +45,9 @@ class _DetailColors {
   );
 }
 
-/// Halaman Detail Barang bertema Premium Luxury Dark Gold dengan informasi
-/// utama, analisis stok, koordinat GPS, riwayat mutasi timeline, dan aksi cepat.
+/// Halaman Detail Barang bertema Premium Luxury Dark Gold dengan breadcrumb,
+/// layout 2 kolom (foto & identitas), ringkasan 4 kartu statistik stok,
+/// informasi GPS terstruktur, timeline aktivitas barang, dan area tindakan.
 class ItemDetailPage extends StatelessWidget {
   const ItemDetailPage({super.key});
 
@@ -65,7 +67,7 @@ class ItemDetailPage extends StatelessWidget {
         surface: _DetailColors.cardBg,
         onSurface: _DetailColors.textPrimary,
       ),
-      dividerColor: _DetailColors.goldPrimary.withValues(alpha: 0.14),
+      dividerColor: _DetailColors.goldPrimary.withValues(alpha: 0.18),
     );
   }
 
@@ -149,6 +151,18 @@ class ItemDetailPage extends StatelessWidget {
     }
   }
 
+  Future<void> _openMapsUrl(double latitude, double longitude) async {
+    final uri = LocationService.buildGoogleMapsUri(latitude, longitude);
+    final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!launched) {
+      LuxuryToast.show(
+        title: 'Gagal Membuka Peta',
+        message: 'Aplikasi peta atau browser tidak dapat dibuka saat ini.',
+        type: LuxuryToastType.error,
+      );
+    }
+  }
+
   PreferredSizeWidget _buildAppBar({
     required BuildContext context,
     ItemModel? item,
@@ -170,7 +184,7 @@ class ItemDetailPage extends StatelessWidget {
         ),
       ),
       leading: _LuxuryAppBarIconButton(
-        tooltip: 'Kembali',
+        tooltip: 'Kembali ke Daftar Barang',
         icon: Icons.arrow_back_rounded,
         onPressed: () => Get.back(),
       ),
@@ -345,6 +359,7 @@ class ItemDetailPage extends StatelessWidget {
       child: Obx(() {
         final item = _controller.findById(arg.id) ?? arg;
         final isSubmitting = _controller.isSubmitting.value;
+        final isSyncLoading = _controller.isLoading.value;
 
         return Scaffold(
           backgroundColor: _DetailColors.bgPrimary,
@@ -404,170 +419,221 @@ class ItemDetailPage extends StatelessWidget {
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: EdgeInsets.symmetric(
                       horizontal: hPad,
-                      vertical: 22,
+                      vertical: 20,
                     ),
                     child: Center(
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 1360),
-                        child: isDesktop
-                            ? Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(
-                                    flex: 5,
-                                    child: Column(
-                                      children: [
-                                        SaasEntrance(
-                                          delay: const Duration(
-                                            milliseconds: 40,
-                                          ),
-                                          child: _HeroPhotoCard(item: item),
-                                        ),
-                                        const SizedBox(height: 18),
-                                        SaasEntrance(
-                                          delay: const Duration(
-                                            milliseconds: 110,
-                                          ),
-                                          child: _ActionButtonsCard(
-                                            item: item,
-                                            isSubmitting: isSubmitting,
-                                            onEdit: () => Get.toNamed(
-                                              Routes.itemForm,
-                                              arguments: item,
-                                            ),
-                                            onDelete: () =>
-                                                _confirmDelete(context, item),
-                                            onStockIn: () => Get.toNamed(
-                                              Routes.stockTransaction,
-                                              arguments: {
-                                                'initialType':
-                                                    StockTransactionType.inType,
-                                                'item': item,
-                                              },
-                                            ),
-                                            onStockOut: () => Get.toNamed(
-                                              Routes.stockTransaction,
-                                              arguments: {
-                                                'initialType':
-                                                    StockTransactionType
-                                                        .outType,
-                                                'item': item,
-                                              },
-                                            ),
-                                            onBackToList: () => Get.back(),
-                                          ),
-                                        ),
-                                        const SizedBox(height: 18),
-                                        SaasEntrance(
-                                          delay: const Duration(
-                                            milliseconds: 170,
-                                          ),
-                                          child: _GpsLocationCard(item: item),
-                                        ),
-                                      ],
-                                    ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (isSyncLoading)
+                              const Padding(
+                                padding: EdgeInsets.only(bottom: 12),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.all(
+                                    Radius.circular(99),
                                   ),
-                                  const SizedBox(width: 20),
-                                  Expanded(
-                                    flex: 7,
-                                    child: Column(
-                                      children: [
-                                        SaasEntrance(
-                                          delay: const Duration(
-                                            milliseconds: 70,
-                                          ),
-                                          child: _MainInfoCard(item: item),
-                                        ),
-                                        const SizedBox(height: 18),
-                                        SaasEntrance(
-                                          delay: const Duration(
-                                            milliseconds: 130,
-                                          ),
-                                          child: _StockOverviewCard(item: item),
-                                        ),
-                                        if (Get.isRegistered<
-                                            StockTransactionController>()) ...[
-                                          const SizedBox(height: 18),
-                                          SaasEntrance(
-                                            delay: const Duration(
-                                              milliseconds: 190,
-                                            ),
-                                            child: _ItemMutationHistoryCard(
-                                              itemId: item.id,
-                                              unit: item.unit,
-                                            ),
-                                          ),
-                                        ],
-                                      ],
-                                    ),
+                                  child: LinearProgressIndicator(
+                                    minHeight: 3,
+                                    color: _DetailColors.goldHighlight,
+                                    backgroundColor: _DetailColors.cardBg,
                                   ),
-                                ],
-                              )
-                            : Column(
-                                children: [
-                                  SaasEntrance(
-                                    delay: const Duration(milliseconds: 30),
-                                    child: _HeroPhotoCard(item: item),
-                                  ),
-                                  const SizedBox(height: 16),
-                                  SaasEntrance(
-                                    delay: const Duration(milliseconds: 80),
-                                    child: _MainInfoCard(item: item),
-                                  ),
-                                  const SizedBox(height: 16),
-                                  SaasEntrance(
-                                    delay: const Duration(milliseconds: 120),
-                                    child: _StockOverviewCard(item: item),
-                                  ),
-                                  const SizedBox(height: 16),
-                                  SaasEntrance(
-                                    delay: const Duration(milliseconds: 160),
-                                    child: _ActionButtonsCard(
-                                      item: item,
-                                      isSubmitting: isSubmitting,
-                                      onEdit: () => Get.toNamed(
-                                        Routes.itemForm,
-                                        arguments: item,
-                                      ),
-                                      onDelete: () =>
-                                          _confirmDelete(context, item),
-                                      onStockIn: () => Get.toNamed(
-                                        Routes.stockTransaction,
-                                        arguments: {
-                                          'initialType':
-                                              StockTransactionType.inType,
-                                          'item': item,
-                                        },
-                                      ),
-                                      onStockOut: () => Get.toNamed(
-                                        Routes.stockTransaction,
-                                        arguments: {
-                                          'initialType':
-                                              StockTransactionType.outType,
-                                          'item': item,
-                                        },
-                                      ),
-                                      onBackToList: () => Get.back(),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 16),
-                                  SaasEntrance(
-                                    delay: const Duration(milliseconds: 200),
-                                    child: _GpsLocationCard(item: item),
-                                  ),
-                                  if (Get.isRegistered<
-                                      StockTransactionController>()) ...[
-                                    const SizedBox(height: 16),
-                                    SaasEntrance(
-                                      delay: const Duration(milliseconds: 240),
-                                      child: _ItemMutationHistoryCard(
-                                        itemId: item.id,
-                                        unit: item.unit,
-                                      ),
-                                    ),
-                                  ],
-                                ],
+                                ),
                               ),
+                            SaasEntrance(
+                              delay: const Duration(milliseconds: 20),
+                              child: _DetailBreadcrumbHeader(
+                                item: item,
+                                isSubmitting: isSubmitting,
+                                onNavigateDashboard: () =>
+                                    Get.offAllNamed(Routes.dashboard),
+                                onNavigateItems: () => Get.back(),
+                                onEdit: () => Get.toNamed(
+                                  Routes.itemForm,
+                                  arguments: item,
+                                ),
+                                onDelete: () => _confirmDelete(context, item),
+                              ),
+                            ),
+                            const SizedBox(height: 18),
+                            isDesktop
+                                ? Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(
+                                        flex: 5,
+                                        child: Column(
+                                          children: [
+                                            SaasEntrance(
+                                              delay: const Duration(
+                                                milliseconds: 50,
+                                              ),
+                                              child: _HeroPhotoCard(item: item),
+                                            ),
+                                            const SizedBox(height: 18),
+                                            SaasEntrance(
+                                              delay: const Duration(
+                                                milliseconds: 110,
+                                              ),
+                                              child: _ActionButtonsCard(
+                                                isSubmitting: isSubmitting,
+                                                onEdit: () => Get.toNamed(
+                                                  Routes.itemForm,
+                                                  arguments: item,
+                                                ),
+                                                onDelete: () => _confirmDelete(
+                                                  context,
+                                                  item,
+                                                ),
+                                                onStockIn: () => Get.toNamed(
+                                                  Routes.stockTransaction,
+                                                  arguments: {
+                                                    'initialType':
+                                                        StockTransactionType
+                                                            .inType,
+                                                    'item': item,
+                                                  },
+                                                ),
+                                                onStockOut: () => Get.toNamed(
+                                                  Routes.stockTransaction,
+                                                  arguments: {
+                                                    'initialType':
+                                                        StockTransactionType
+                                                            .outType,
+                                                    'item': item,
+                                                  },
+                                                ),
+                                                onBackToList: () => Get.back(),
+                                              ),
+                                            ),
+                                            const SizedBox(height: 18),
+                                            SaasEntrance(
+                                              delay: const Duration(
+                                                milliseconds: 170,
+                                              ),
+                                              child: _GpsLocationCard(
+                                                item: item,
+                                                onOpenMaps: () => _openMapsUrl(
+                                                  item.latitude!,
+                                                  item.longitude!,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(width: 20),
+                                      Expanded(
+                                        flex: 7,
+                                        child: Column(
+                                          children: [
+                                            SaasEntrance(
+                                              delay: const Duration(
+                                                milliseconds: 70,
+                                              ),
+                                              child: _MainInfoCard(item: item),
+                                            ),
+                                            const SizedBox(height: 18),
+                                            SaasEntrance(
+                                              delay: const Duration(
+                                                milliseconds: 130,
+                                              ),
+                                              child: _StockOverviewCard(
+                                                item: item,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 18),
+                                            SaasEntrance(
+                                              delay: const Duration(
+                                                milliseconds: 190,
+                                              ),
+                                              child: _ItemMutationHistoryCard(
+                                                item: item,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  )
+                                : Column(
+                                    children: [
+                                      SaasEntrance(
+                                        delay: const Duration(milliseconds: 40),
+                                        child: _HeroPhotoCard(item: item),
+                                      ),
+                                      const SizedBox(height: 16),
+                                      SaasEntrance(
+                                        delay: const Duration(milliseconds: 80),
+                                        child: _MainInfoCard(item: item),
+                                      ),
+                                      const SizedBox(height: 16),
+                                      SaasEntrance(
+                                        delay: const Duration(
+                                          milliseconds: 120,
+                                        ),
+                                        child: _StockOverviewCard(item: item),
+                                      ),
+                                      const SizedBox(height: 16),
+                                      SaasEntrance(
+                                        delay: const Duration(
+                                          milliseconds: 160,
+                                        ),
+                                        child: _ActionButtonsCard(
+                                          isSubmitting: isSubmitting,
+                                          onEdit: () => Get.toNamed(
+                                            Routes.itemForm,
+                                            arguments: item,
+                                          ),
+                                          onDelete: () =>
+                                              _confirmDelete(context, item),
+                                          onStockIn: () => Get.toNamed(
+                                            Routes.stockTransaction,
+                                            arguments: {
+                                              'initialType':
+                                                  StockTransactionType.inType,
+                                              'item': item,
+                                            },
+                                          ),
+                                          onStockOut: () => Get.toNamed(
+                                            Routes.stockTransaction,
+                                            arguments: {
+                                              'initialType':
+                                                  StockTransactionType.outType,
+                                              'item': item,
+                                            },
+                                          ),
+                                          onBackToList: () => Get.back(),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 16),
+                                      SaasEntrance(
+                                        delay: const Duration(
+                                          milliseconds: 200,
+                                        ),
+                                        child: _GpsLocationCard(
+                                          item: item,
+                                          onOpenMaps: () => _openMapsUrl(
+                                            item.latitude!,
+                                            item.longitude!,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 16),
+                                      SaasEntrance(
+                                        delay: const Duration(
+                                          milliseconds: 240,
+                                        ),
+                                        child: _ItemMutationHistoryCard(
+                                          item: item,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                          ],
+                        ),
                       ),
                     ),
                   );
@@ -577,6 +643,250 @@ class ItemDetailPage extends StatelessWidget {
           ),
         );
       }),
+    );
+  }
+}
+
+class _DetailBreadcrumbHeader extends StatelessWidget {
+  const _DetailBreadcrumbHeader({
+    required this.item,
+    required this.isSubmitting,
+    required this.onNavigateDashboard,
+    required this.onNavigateItems,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  final ItemModel item;
+  final bool isSubmitting;
+  final VoidCallback onNavigateDashboard;
+  final VoidCallback onNavigateItems;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final isOut = item.stock <= 0;
+    final isLow = item.isLowStock;
+
+    final statusColor = isOut
+        ? _DetailColors.roseCritical
+        : (isLow ? _DetailColors.amberLow : _DetailColors.emeraldSafe);
+    final statusTextColor = isOut
+        ? _DetailColors.roseText
+        : (isLow ? _DetailColors.amberText : _DetailColors.emeraldText);
+    final statusLabel = isOut
+        ? 'Stok Habis'
+        : (isLow ? 'Stok Menipis' : 'Stok Aman');
+
+    return _LuxuryGlassCard(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final isWide = c.maxWidth >= 680;
+          final headerText = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  _BreadcrumbLink(
+                    label: 'Dashboard',
+                    onTap: onNavigateDashboard,
+                  ),
+                  const Text(
+                    '/',
+                    style: TextStyle(
+                      color: _DetailColors.textSecondary,
+                      fontSize: 12,
+                    ),
+                  ),
+                  _BreadcrumbLink(
+                    label: 'Daftar Barang',
+                    onTap: onNavigateItems,
+                  ),
+                  const Text.rich(
+                    TextSpan(
+                      text: '/  ',
+                      style: TextStyle(
+                        color: _DetailColors.textSecondary,
+                        fontSize: 12,
+                      ),
+                      children: [
+                        TextSpan(
+                          text: 'Detail Barang',
+                          style: TextStyle(
+                            color: _DetailColors.goldHighlight,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 10,
+                runSpacing: 8,
+                children: [
+                  Text(
+                    item.name,
+                    style: const TextStyle(
+                      color: _DetailColors.textPrimary,
+                      fontSize: 21,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: statusColor.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: statusColor.withValues(alpha: 0.42),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color: statusTextColor,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          statusLabel,
+                          style: TextStyle(
+                            color: statusTextColor,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          );
+
+          final quickButtons = Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            children: [
+              _CompactGoldOutlineButton(
+                icon: Icons.edit_outlined,
+                label: 'Ubah Data',
+                onPressed: onEdit,
+              ),
+              _CompactGoldOutlineButton(
+                icon: Icons.delete_outline_rounded,
+                label: 'Hapus',
+                accentColor: _DetailColors.roseText,
+                borderTint: _DetailColors.roseCritical.withValues(alpha: 0.42),
+                onPressed: isSubmitting ? null : onDelete,
+              ),
+            ],
+          );
+
+          if (!isWide) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                headerText,
+                const SizedBox(height: 12),
+                quickButtons,
+              ],
+            );
+          }
+
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(child: headerText),
+              const SizedBox(width: 16),
+              quickButtons,
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _BreadcrumbLink extends StatelessWidget {
+  const _BreadcrumbLink({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(6),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
+        child: Text(
+          label,
+          style: const TextStyle(
+            color: _DetailColors.textSecondary,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CompactGoldOutlineButton extends StatelessWidget {
+  const _CompactGoldOutlineButton({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    this.accentColor = _DetailColors.goldHighlight,
+    this.borderTint,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onPressed;
+  final Color accentColor;
+  final Color? borderTint;
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton.icon(
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        foregroundColor: accentColor,
+        backgroundColor: _DetailColors.cardInner,
+        side: BorderSide(
+          color:
+              borderTint ?? _DetailColors.goldPrimary.withValues(alpha: 0.32),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+      ),
+      icon: Icon(icon, size: 16),
+      label: Text(
+        label,
+        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+      ),
     );
   }
 }
@@ -602,6 +912,7 @@ class _HeroPhotoCard extends StatelessWidget {
         : (isLow ? 'Stok Menipis' : 'Stok Aman');
 
     return _LuxuryGlassCard(
+      enableHoverGlow: true,
       padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -616,7 +927,7 @@ class _HeroPhotoCard extends StatelessWidget {
               const SizedBox(width: 8),
               const Expanded(
                 child: Text(
-                  'Visual Produk Gudang',
+                  'Foto Barang',
                   style: TextStyle(
                     color: _DetailColors.textPrimary,
                     fontWeight: FontWeight.w700,
@@ -667,13 +978,14 @@ class _HeroPhotoCard extends StatelessWidget {
               ItemImageBox(
                 imageUrl: item.imageUrl,
                 localImagePath: item.localImagePath,
-                height: 270,
+                height: 290,
                 width: double.infinity,
                 borderRadius: 16,
                 placeholderIconSize: 58,
+                fit: BoxFit.contain,
                 emptyLabel: 'Belum ada foto barang',
                 backgroundColor: _DetailColors.cardInner,
-                borderColor: _DetailColors.goldPrimary.withValues(alpha: 0.25),
+                borderColor: _DetailColors.goldPrimary.withValues(alpha: 0.24),
                 placeholderIconColor: _DetailColors.goldPrimary.withValues(
                   alpha: 0.65,
                 ),
@@ -687,7 +999,7 @@ class _HeroPhotoCard extends StatelessWidget {
                     vertical: 5,
                   ),
                   decoration: BoxDecoration(
-                    color: _DetailColors.bgPrimary.withValues(alpha: 0.84),
+                    color: _DetailColors.bgPrimary.withValues(alpha: 0.86),
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
                       color: _DetailColors.goldPrimary.withValues(alpha: 0.36),
@@ -752,7 +1064,15 @@ class _MainInfoCard extends StatelessWidget {
         ? item.categoryName!.trim()
         : 'Tanpa Kategori';
 
+    final createdLabel = item.createdAt != null
+        ? DateFormat('dd MMM yyyy, HH:mm').format(item.createdAt!.toLocal())
+        : '-';
+    final updatedLabel = item.updatedAt != null
+        ? DateFormat('dd MMM yyyy, HH:mm').format(item.updatedAt!.toLocal())
+        : '-';
+
     return _LuxuryGlassCard(
+      enableHoverGlow: true,
       padding: const EdgeInsets.all(22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -828,7 +1148,7 @@ class _MainInfoCard extends StatelessWidget {
                   ),
                 ),
                 child: Text(
-                  item.isActive ? 'Status: Aktif' : 'Status: Nonaktif',
+                  item.isActive ? 'Aktif' : 'Nonaktif',
                   style: const TextStyle(
                     color: _DetailColors.textSecondary,
                     fontSize: 11.5,
@@ -839,14 +1159,22 @@ class _MainInfoCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-          Text(
-            item.name,
-            style: const TextStyle(
+          const Text(
+            'Identitas Barang',
+            style: TextStyle(
               color: _DetailColors.textPrimary,
-              fontSize: 24,
+              fontSize: 17,
               fontWeight: FontWeight.w800,
-              letterSpacing: -0.4,
-              height: 1.2,
+              letterSpacing: -0.2,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Informasi lengkap untuk produk ${item.name}',
+            style: const TextStyle(
+              color: _DetailColors.textSecondary,
+              fontSize: 13,
+              height: 1.35,
             ),
           ),
           const SizedBox(height: 16),
@@ -873,27 +1201,34 @@ class _MainInfoCard extends StatelessWidget {
                 ),
                 _SpecTileData(
                   icon: Icons.folder_outlined,
-                  label: 'Kategori Barang',
+                  label: 'Kategori',
                   value: categoryValue,
                 ),
                 _SpecTileData(
                   icon: Icons.straighten_rounded,
-                  label: 'Satuan Barang',
+                  label: 'Satuan',
                   value: item.unit,
                 ),
                 _SpecTileData(
                   icon: Icons.shelves,
-                  label: 'Lokasi Rak Penyimpanan',
+                  label: 'Lokasi Penyimpanan / Rak',
                   value: rackValue,
                 ),
-                if (item.updatedAt != null)
-                  _SpecTileData(
-                    icon: Icons.schedule_rounded,
-                    label: 'Terakhir Diperbarui',
-                    value: DateFormat(
-                      'dd MMM yyyy, HH:mm',
-                    ).format(item.updatedAt!.toLocal()),
-                  ),
+                _SpecTileData(
+                  icon: Icons.event_available_outlined,
+                  label: 'Tanggal Ditambahkan',
+                  value: createdLabel,
+                ),
+                _SpecTileData(
+                  icon: Icons.schedule_rounded,
+                  label: 'Terakhir Diperbarui',
+                  value: updatedLabel,
+                ),
+                _SpecTileData(
+                  icon: Icons.verified_outlined,
+                  label: 'Status Ketersediaan',
+                  value: '$statusLabel (${item.isActive ? 'Aktif' : 'Nonaktif'})',
+                ),
               ];
 
               if (!twoCols) {
@@ -978,6 +1313,7 @@ class _StockOverviewCard extends StatelessWidget {
               : 'Surplus $diffVsMin ${item.unit} di atas batas minimum (${item.minStock} ${item.unit}).');
 
     return _LuxuryGlassCard(
+      enableHoverGlow: true,
       padding: const EdgeInsets.all(22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1005,7 +1341,7 @@ class _StockOverviewCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Informasi & Analisis Stok',
+                      'Ringkasan Stok',
                       style: TextStyle(
                         color: _DetailColors.textPrimary,
                         fontWeight: FontWeight.w800,
@@ -1014,7 +1350,7 @@ class _StockOverviewCard extends StatelessWidget {
                     ),
                     SizedBox(height: 2),
                     Text(
-                      'Pemantauan ketersediaan, batas minimum, dan total mutasi',
+                      'Stok tersedia, batas minimum, serta akumulasi transaksi masuk & keluar',
                       style: TextStyle(
                         color: _DetailColors.textSecondary,
                         fontSize: 12,
@@ -1028,10 +1364,10 @@ class _StockOverviewCard extends StatelessWidget {
           const SizedBox(height: 18),
           LayoutBuilder(
             builder: (context, c) {
-              final twoCols = c.maxWidth >= 520;
+              final cols = c.maxWidth >= 680 ? 4 : (c.maxWidth >= 420 ? 2 : 1);
               final tiles = [
                 _StockMetricBox(
-                  label: 'Total Stok Tersedia',
+                  label: 'Stok Saat Ini',
                   value: '${item.stock} ${item.unit}',
                   icon: Icons.inventory_rounded,
                   accent: conditionTextColor,
@@ -1056,7 +1392,7 @@ class _StockOverviewCard extends StatelessWidget {
                 ),
               ];
 
-              if (!twoCols) {
+              if (cols == 1) {
                 return Column(
                   children: [
                     for (int i = 0; i < tiles.length; i++) ...[
@@ -1067,16 +1403,13 @@ class _StockOverviewCard extends StatelessWidget {
                 );
               }
 
+              const spacing = 12.0;
+              final tileWidth = (c.maxWidth - (spacing * (cols - 1))) / cols;
               return Wrap(
-                spacing: 12,
+                spacing: spacing,
                 runSpacing: 12,
                 children: tiles
-                    .map(
-                      (tile) => SizedBox(
-                        width: (c.maxWidth - 12) / 2,
-                        child: tile,
-                      ),
-                    )
+                    .map((tile) => SizedBox(width: tileWidth, child: tile))
                     .toList(),
               );
             },
@@ -1171,16 +1504,58 @@ class _StockOverviewCard extends StatelessWidget {
 }
 
 class _GpsLocationCard extends StatelessWidget {
-  const _GpsLocationCard({required this.item});
+  const _GpsLocationCard({required this.item, required this.onOpenMaps});
 
   final ItemModel item;
+  final VoidCallback onOpenMaps;
 
   @override
   Widget build(BuildContext context) {
     final address = item.resolvedLocationSummary;
     final hasCoords = item.hasCoordinates;
+    final hasAnyGpsDetails = hasCoords || item.hasLocationDetails;
+
+    final locationParts = <_SpecTileData>[
+      if (_nonEmpty(item.locationStreet) != null)
+        _SpecTileData(
+          icon: Icons.signpost_outlined,
+          label: 'Nama Jalan',
+          value: item.locationStreet!.trim(),
+        ),
+      if (_nonEmpty(item.locationVillage) != null)
+        _SpecTileData(
+          icon: Icons.home_work_outlined,
+          label: 'Desa / Kelurahan',
+          value: item.locationVillage!.trim(),
+        ),
+      if (_nonEmpty(item.locationDistrict) != null)
+        _SpecTileData(
+          icon: Icons.location_city_outlined,
+          label: 'Kecamatan',
+          value: item.locationDistrict!.trim(),
+        ),
+      if (_nonEmpty(item.locationCity) != null)
+        _SpecTileData(
+          icon: Icons.apartment_outlined,
+          label: 'Kabupaten / Kota',
+          value: item.locationCity!.trim(),
+        ),
+      if (_nonEmpty(item.locationProvince) != null)
+        _SpecTileData(
+          icon: Icons.map_outlined,
+          label: 'Provinsi',
+          value: item.locationProvince!.trim(),
+        ),
+      if (_nonEmpty(item.locationPostalCode) != null)
+        _SpecTileData(
+          icon: Icons.markunread_mailbox_outlined,
+          label: 'Kode Pos',
+          value: item.locationPostalCode!.trim(),
+        ),
+    ];
 
     return _LuxuryGlassCard(
+      enableHoverGlow: true,
       padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1208,7 +1583,7 @@ class _GpsLocationCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Informasi Lokasi GPS',
+                      'Lokasi & Informasi GPS',
                       style: TextStyle(
                         color: _DetailColors.textPrimary,
                         fontWeight: FontWeight.w800,
@@ -1217,7 +1592,7 @@ class _GpsLocationCard extends StatelessWidget {
                     ),
                     SizedBox(height: 2),
                     Text(
-                      'Koordinat dan alamat penyimpanan aktual',
+                      'Alamat hasil Reverse Geocoding dan koordinat asli tersimpan',
                       style: TextStyle(
                         color: _DetailColors.textSecondary,
                         fontSize: 12,
@@ -1229,7 +1604,7 @@ class _GpsLocationCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-          if (!hasCoords && address == null)
+          if (!hasAnyGpsDetails)
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(14),
@@ -1237,7 +1612,7 @@ class _GpsLocationCard extends StatelessWidget {
                 color: _DetailColors.cardInner,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: _DetailColors.goldPrimary.withValues(alpha: 0.16),
+                  color: _DetailColors.goldPrimary.withValues(alpha: 0.18),
                 ),
               ),
               child: const Row(
@@ -1250,11 +1625,11 @@ class _GpsLocationCard extends StatelessWidget {
                   SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Koordinat GPS belum disimpan untuk barang ini. Gunakan menu Edit untuk menambahkan lokasi GPS.',
+                      'Lokasi belum tersedia',
                       style: TextStyle(
                         color: _DetailColors.textSecondary,
-                        fontSize: 12.5,
-                        height: 1.4,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -1277,7 +1652,7 @@ class _GpsLocationCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'Alamat Lokasi',
+                      'Alamat Lokasi Barang',
                       style: TextStyle(
                         color: _DetailColors.goldHighlight,
                         fontSize: 11,
@@ -1297,6 +1672,17 @@ class _GpsLocationCard extends StatelessWidget {
                   ],
                 ),
               ),
+            if (locationParts.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Column(
+                children: [
+                  for (int i = 0; i < locationParts.length; i++) ...[
+                    _SpecTile(data: locationParts[i]),
+                    if (i < locationParts.length - 1) const SizedBox(height: 8),
+                  ],
+                ],
+              ),
+            ],
             if (hasCoords) ...[
               const SizedBox(height: 10),
               Row(
@@ -1321,15 +1707,9 @@ class _GpsLocationCard extends StatelessWidget {
                 width: double.infinity,
                 child: _LuxurySecondaryActionButton(
                   icon: Icons.map_outlined,
-                  label: 'Lihat Lokasi di Peta',
+                  label: 'Lihat Lokasi di Maps',
                   accentColor: _DetailColors.goldHighlight,
-                  onPressed: () {
-                    final uri = LocationService.buildOpenStreetMapUri(
-                      item.latitude!,
-                      item.longitude!,
-                    );
-                    launchUrl(uri, mode: LaunchMode.externalApplication);
-                  },
+                  onPressed: onOpenMaps,
                 ),
               ),
             ],
@@ -1338,11 +1718,16 @@ class _GpsLocationCard extends StatelessWidget {
       ),
     );
   }
+
+  static String? _nonEmpty(String? value) {
+    final trimmed = value?.trim();
+    if (trimmed == null || trimmed.isEmpty) return null;
+    return trimmed;
+  }
 }
 
 class _ActionButtonsCard extends StatelessWidget {
   const _ActionButtonsCard({
-    required this.item,
     required this.isSubmitting,
     required this.onEdit,
     required this.onDelete,
@@ -1351,7 +1736,6 @@ class _ActionButtonsCard extends StatelessWidget {
     required this.onBackToList,
   });
 
-  final ItemModel item;
   final bool isSubmitting;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
@@ -1432,7 +1816,7 @@ class _ActionButtonsCard extends StatelessWidget {
               Expanded(
                 child: _LuxurySecondaryActionButton(
                   icon: Icons.arrow_back_rounded,
-                  label: 'Kembali ke Daftar',
+                  label: 'Kembali ke Daftar Barang',
                   onPressed: onBackToList,
                 ),
               ),
@@ -1444,19 +1828,115 @@ class _ActionButtonsCard extends StatelessWidget {
   }
 }
 
-class _ItemMutationHistoryCard extends StatelessWidget {
-  const _ItemMutationHistoryCard({required this.itemId, required this.unit});
+class _ActivityTimelineItem {
+  const _ActivityTimelineItem({
+    required this.title,
+    required this.timestamp,
+    required this.icon,
+    required this.accent,
+    required this.textAccent,
+    required this.badgeText,
+    this.quantityText,
+    this.userName,
+    this.note,
+    this.unSynced = false,
+  });
 
-  final String itemId;
-  final String unit;
+  final String title;
+  final DateTime timestamp;
+  final IconData icon;
+  final Color accent;
+  final Color textAccent;
+  final String badgeText;
+  final String? quantityText;
+  final String? userName;
+  final String? note;
+  final bool unSynced;
+}
+
+class _ItemMutationHistoryCard extends StatelessWidget {
+  const _ItemMutationHistoryCard({required this.item});
+
+  final ItemModel item;
 
   @override
   Widget build(BuildContext context) {
-    final txController = Get.find<StockTransactionController>();
+    final hasTxCtrl = Get.isRegistered<StockTransactionController>();
 
     return Obx(() {
-      final list = txController.transactionsForItem(itemId).take(10).toList();
+      final txList = hasTxCtrl
+          ? Get.find<StockTransactionController>()
+                .transactionsForItem(item.id)
+                .take(10)
+                .toList()
+          : const <StockTransactionModel>[];
+      final isLoadingTx =
+          hasTxCtrl &&
+          Get.find<StockTransactionController>().isLoading.value &&
+          txList.isEmpty;
+
+      final activities = <_ActivityTimelineItem>[
+        for (final tx in txList)
+          _ActivityTimelineItem(
+            title: tx.isStockIn ? 'Transaksi Stok Masuk' : 'Transaksi Stok Keluar',
+            timestamp: tx.tanggal.toLocal(),
+            icon: tx.isStockIn
+                ? Icons.arrow_downward_rounded
+                : Icons.arrow_upward_rounded,
+            accent: tx.isStockIn
+                ? _DetailColors.emeraldSafe
+                : _DetailColors.roseCritical,
+            textAccent: tx.isStockIn
+                ? _DetailColors.emeraldText
+                : _DetailColors.roseText,
+            badgeText: tx.isStockIn
+                ? 'Stok Masuk (${tx.tipe.code})'
+                : 'Stok Keluar (${tx.tipe.code})',
+            quantityText: '${tx.isStockIn ? '+' : '-'}${tx.jumlah} ${item.unit}',
+            userName: tx.userName,
+            note: tx.catatan,
+            unSynced: !tx.synced,
+          ),
+      ];
+
+      // Tambahkan jejak pembaruan/lokasi/penambahan yang tercatat pada metadata ItemModel.
+      if (item.updatedAt != null &&
+          (item.createdAt == null ||
+              item.updatedAt!.difference(item.createdAt!).inSeconds.abs() > 5)) {
+        final hasLocation = item.hasCoordinates || item.hasLocationDetails;
+        activities.add(
+          _ActivityTimelineItem(
+            title: hasLocation
+                ? 'Pembaruan Informasi & Lokasi Barang'
+                : 'Pembaruan Informasi Barang',
+            timestamp: item.updatedAt!.toLocal(),
+            icon: Icons.edit_note_rounded,
+            accent: _DetailColors.goldPrimary,
+            textAccent: _DetailColors.goldHighlight,
+            badgeText: 'Pembaruan Data',
+            note: item.resolvedLocationSummary ?? item.rackLocation,
+          ),
+        );
+      }
+
+      if (item.createdAt != null) {
+        activities.add(
+          _ActivityTimelineItem(
+            title: 'Barang Pertama Kali Ditambahkan',
+            timestamp: item.createdAt!.toLocal(),
+            icon: Icons.add_box_outlined,
+            accent: _DetailColors.goldPrimary,
+            textAccent: _DetailColors.goldHighlight,
+            badgeText: 'Registrasi Awal',
+            note: 'SKU ${item.sku} • Lokasi: ${item.rackLocation ?? '-'}',
+          ),
+        );
+      }
+
+      activities.sort((a, b) => b.timestamp.compareTo(a.timestamp));
+
       return _LuxuryGlassCard(
+        enableHoverGlow: true,
         padding: const EdgeInsets.all(22),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1493,7 +1973,7 @@ class _ItemMutationHistoryCard extends StatelessWidget {
                       ),
                       SizedBox(height: 2),
                       Text(
-                        'Timeline 10 mutasi stok masuk & keluar terakhir',
+                        'Timeline mutasi stok & perubahan data barang',
                         style: TextStyle(
                           color: _DetailColors.textSecondary,
                           fontSize: 12,
@@ -1502,21 +1982,27 @@ class _ItemMutationHistoryCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                TextButton.icon(
-                  style: TextButton.styleFrom(
-                    foregroundColor: _DetailColors.goldHighlight,
+                if (hasTxCtrl)
+                  TextButton.icon(
+                    style: TextButton.styleFrom(
+                      foregroundColor: _DetailColors.goldHighlight,
+                    ),
+                    onPressed: () => Get.toNamed(Routes.transactionHistory),
+                    icon: const Icon(Icons.open_in_new_rounded, size: 15),
+                    label: const Text(
+                      'Lihat Semua',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12.5,
+                      ),
+                    ),
                   ),
-                  onPressed: () => Get.toNamed(Routes.transactionHistory),
-                  icon: const Icon(Icons.open_in_new_rounded, size: 15),
-                  label: const Text(
-                    'Lihat Semua',
-                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5),
-                  ),
-                ),
               ],
             ),
             const SizedBox(height: 16),
-            if (list.isEmpty)
+            if (isLoadingTx)
+              const _HistorySkeletonLoader()
+            else if (activities.isEmpty)
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(20),
@@ -1524,7 +2010,7 @@ class _ItemMutationHistoryCard extends StatelessWidget {
                   color: _DetailColors.cardInner,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                    color: _DetailColors.goldPrimary.withValues(alpha: 0.16),
+                    color: _DetailColors.goldPrimary.withValues(alpha: 0.18),
                   ),
                 ),
                 child: const Row(
@@ -1537,7 +2023,7 @@ class _ItemMutationHistoryCard extends StatelessWidget {
                     SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Belum ada riwayat mutasi stok untuk barang ini.',
+                        'Belum ada riwayat aktivitas untuk barang ini.',
                         style: TextStyle(
                           color: _DetailColors.textSecondary,
                           fontSize: 13,
@@ -1550,11 +2036,10 @@ class _ItemMutationHistoryCard extends StatelessWidget {
             else
               Column(
                 children: [
-                  for (int i = 0; i < list.length; i++)
-                    _TimelineTxRow(
-                      tx: list[i],
-                      unit: unit,
-                      isLast: i == list.length - 1,
+                  for (int i = 0; i < activities.length; i++)
+                    _TimelineActivityRow(
+                      activity: activities[i],
+                      isLast: i == activities.length - 1,
                     ),
                 ],
               ),
@@ -1565,25 +2050,80 @@ class _ItemMutationHistoryCard extends StatelessWidget {
   }
 }
 
-class _TimelineTxRow extends StatelessWidget {
-  const _TimelineTxRow({
-    required this.tx,
-    required this.unit,
+class _HistorySkeletonLoader extends StatelessWidget {
+  const _HistorySkeletonLoader();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: List.generate(
+        2,
+        (idx) => Container(
+          height: 70,
+          margin: EdgeInsets.only(bottom: idx == 0 ? 10 : 0),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: _DetailColors.cardInner,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: _DetailColors.goldPrimary.withValues(alpha: 0.14),
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: _DetailColors.goldPrimary.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      height: 11,
+                      width: 150,
+                      decoration: BoxDecoration(
+                        color: _DetailColors.cardBg,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      height: 9,
+                      width: 100,
+                      decoration: BoxDecoration(
+                        color: _DetailColors.cardBg,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TimelineActivityRow extends StatelessWidget {
+  const _TimelineActivityRow({
+    required this.activity,
     required this.isLast,
   });
 
-  final StockTransactionModel tx;
-  final String unit;
+  final _ActivityTimelineItem activity;
   final bool isLast;
 
   @override
   Widget build(BuildContext context) {
-    final isIn = tx.isStockIn;
-    final accent = isIn ? _DetailColors.emeraldSafe : _DetailColors.roseCritical;
-    final textAccent = isIn
-        ? _DetailColors.emeraldText
-        : _DetailColors.roseText;
-
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1596,18 +2136,16 @@ class _TimelineTxRow extends StatelessWidget {
                   width: 28,
                   height: 28,
                   decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.16),
+                    color: activity.accent.withValues(alpha: 0.16),
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: accent.withValues(alpha: 0.55),
+                      color: activity.accent.withValues(alpha: 0.55),
                     ),
                   ),
                   child: Icon(
-                    isIn
-                        ? Icons.arrow_downward_rounded
-                        : Icons.arrow_upward_rounded,
+                    activity.icon,
                     size: 15,
-                    color: textAccent,
+                    color: activity.textAccent,
                   ),
                 ),
                 if (!isLast)
@@ -1640,11 +2178,11 @@ class _TimelineTxRow extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          '${isIn ? '+' : '-'}${tx.jumlah} $unit',
+                          activity.quantityText ?? activity.title,
                           style: TextStyle(
-                            color: textAccent,
+                            color: activity.textAccent,
                             fontWeight: FontWeight.w800,
-                            fontSize: 15,
+                            fontSize: 14.5,
                           ),
                         ),
                       ),
@@ -1654,16 +2192,16 @@ class _TimelineTxRow extends StatelessWidget {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: accent.withValues(alpha: 0.14),
+                          color: activity.accent.withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(
-                            color: accent.withValues(alpha: 0.36),
+                            color: activity.accent.withValues(alpha: 0.36),
                           ),
                         ),
                         child: Text(
-                          isIn ? 'Stok Masuk (${tx.tipe.code})' : 'Stok Keluar (${tx.tipe.code})',
+                          activity.badgeText,
                           style: TextStyle(
-                            color: textAccent,
+                            color: activity.textAccent,
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
                           ),
@@ -1672,26 +2210,53 @@ class _TimelineTxRow extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 6),
-                  Row(
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      const Icon(
-                        Icons.access_time_rounded,
-                        size: 13,
-                        color: _DetailColors.textSecondary,
-                      ),
-                      const SizedBox(width: 5),
-                      Expanded(
-                        child: Text(
-                          DateFormat(
-                            'dd MMM yyyy, HH:mm',
-                          ).format(tx.tanggal.toLocal()),
-                          style: const TextStyle(
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.access_time_rounded,
+                            size: 13,
                             color: _DetailColors.textSecondary,
-                            fontSize: 12,
                           ),
-                        ),
+                          const SizedBox(width: 5),
+                          Text(
+                            DateFormat(
+                              'dd MMM yyyy, HH:mm',
+                            ).format(activity.timestamp),
+                            style: const TextStyle(
+                              color: _DetailColors.textSecondary,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
                       ),
-                      if (!tx.synced)
+                      if (activity.userName != null &&
+                          activity.userName!.trim().isNotEmpty)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.person_outline_rounded,
+                              size: 13,
+                              color: _DetailColors.goldHighlight,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              activity.userName!.trim(),
+                              style: const TextStyle(
+                                color: _DetailColors.textSecondary,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      if (activity.unSynced)
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 8,
@@ -1719,10 +2284,11 @@ class _TimelineTxRow extends StatelessWidget {
                         ),
                     ],
                   ),
-                  if (tx.catatan != null && tx.catatan!.trim().isNotEmpty) ...[
+                  if (activity.note != null &&
+                      activity.note!.trim().isNotEmpty) ...[
                     const SizedBox(height: 8),
                     Text(
-                      tx.catatan!,
+                      activity.note!,
                       style: const TextStyle(
                         color: _DetailColors.textPrimary,
                         fontSize: 12.5,
@@ -1765,7 +2331,7 @@ class _SpecTile extends StatelessWidget {
         color: _DetailColors.cardInner,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: _DetailColors.goldPrimary.withValues(alpha: 0.16),
+          color: _DetailColors.goldPrimary.withValues(alpha: 0.18),
         ),
       ),
       child: Row(
@@ -1869,7 +2435,7 @@ class _StockMetricBox extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: accent,
-                    fontSize: 17,
+                    fontSize: 16.5,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.2,
                   ),
@@ -1925,43 +2491,69 @@ class _CoordBadge extends StatelessWidget {
   }
 }
 
-class _LuxuryGlassCard extends StatelessWidget {
-  const _LuxuryGlassCard({required this.child, this.padding});
+class _LuxuryGlassCard extends StatefulWidget {
+  const _LuxuryGlassCard({
+    required this.child,
+    this.padding,
+    this.enableHoverGlow = false,
+  });
 
   final Widget child;
   final EdgeInsetsGeometry? padding;
+  final bool enableHoverGlow;
+
+  @override
+  State<_LuxuryGlassCard> createState() => _LuxuryGlassCardState();
+}
+
+class _LuxuryGlassCardState extends State<_LuxuryGlassCard> {
+  bool _hovered = false;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: padding,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            _DetailColors.cardBg.withValues(alpha: 0.96),
-            _DetailColors.bgSecondary.withValues(alpha: 0.96),
+    final activeGlow = widget.enableHoverGlow && _hovered;
+    return MouseRegion(
+      onEnter: widget.enableHoverGlow
+          ? (_) => setState(() => _hovered = true)
+          : null,
+      onExit: widget.enableHoverGlow
+          ? (_) => setState(() => _hovered = false)
+          : null,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        width: double.infinity,
+        padding: widget.padding,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              _DetailColors.cardBg.withValues(alpha: 0.96),
+              _DetailColors.bgSecondary.withValues(alpha: 0.96),
+            ],
+          ),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: _DetailColors.goldPrimary.withValues(
+              alpha: activeGlow ? 0.42 : 0.18,
+            ),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.42),
+              blurRadius: 24,
+              offset: const Offset(0, 12),
+            ),
+            BoxShadow(
+              color: _DetailColors.goldPrimary.withValues(
+                alpha: activeGlow ? 0.12 : 0.05,
+              ),
+              blurRadius: activeGlow ? 22 : 18,
+            ),
           ],
         ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: _DetailColors.goldPrimary.withValues(alpha: 0.24),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.42),
-            blurRadius: 24,
-            offset: const Offset(0, 12),
-          ),
-          BoxShadow(
-            color: _DetailColors.goldPrimary.withValues(alpha: 0.05),
-            blurRadius: 18,
-          ),
-        ],
+        child: widget.child,
       ),
-      child: child,
     );
   }
 }

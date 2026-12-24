@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -7,6 +8,7 @@ import 'package:inventory_pro/data/models/stock_transaction_model.dart';
 import 'package:inventory_pro/data/repositories/report_repository.dart';
 import 'package:inventory_pro/data/services/report_pdf_service.dart';
 import 'package:inventory_pro/modules/reports/controllers/report_controller.dart';
+import 'package:inventory_pro/modules/reports/views/report_page.dart';
 
 class _FakeReportRepository implements ReportRepository {
   @override
@@ -164,5 +166,114 @@ void main() {
       expect(pdfBytes.isNotEmpty, isTrue);
       expect(String.fromCharCodes(pdfBytes.take(4)), '%PDF');
     });
+
+    testWidgets(
+      'ReportPage renders Luxury Dark Gold analytics, charts, and tables cleanly',
+      (WidgetTester tester) async {
+        Get.reset();
+        Get.testMode = true;
+        addTearDown(Get.reset);
+
+        await tester.binding.setSurfaceSize(const Size(1280, 900));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        final controller = Get.put<ReportController>(
+          ReportController(
+            repository: _FakeReportRepository(),
+            pdfService: ReportPdfService(),
+          ),
+        );
+
+        controller.items.assignAll([
+          const ItemModel(
+            id: 'item-1',
+            userId: 'user-1',
+            categoryName: 'ATK',
+            name: 'Kertas A4',
+            sku: 'KRT-001',
+            unit: 'rim',
+            stock: 3,
+            minStock: 5,
+            rackLocation: 'Rak A-01',
+          ),
+          const ItemModel(
+            id: 'item-2',
+            userId: 'user-1',
+            categoryName: 'Tinta',
+            name: 'Tinta Hitam',
+            sku: 'TNT-002',
+            unit: 'botol',
+            stock: 0,
+            minStock: 4,
+            rackLocation: 'Rak B-02',
+          ),
+        ]);
+
+        final now = DateTime.now();
+        controller.transactions.assignAll([
+          StockTransactionModel(
+            id: 'tx-1',
+            itemId: 'item-1',
+            userId: 'user-1',
+            tipe: StockTransactionType.inType,
+            jumlah: 20,
+            tanggal: now,
+            userName: 'Alfin',
+            itemName: 'Kertas A4',
+            itemSku: 'KRT-001',
+            itemUnit: 'rim',
+          ),
+          StockTransactionModel(
+            id: 'tx-2',
+            itemId: 'item-2',
+            userId: 'user-1',
+            tipe: StockTransactionType.outType,
+            jumlah: 5,
+            tanggal: now,
+            userName: 'Alfin',
+            itemName: 'Tinta Hitam',
+            itemSku: 'TNT-002',
+            itemUnit: 'botol',
+          ),
+        ]);
+
+        await tester.pumpWidget(const GetMaterialApp(home: ReportPage()));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Laporan Inventory'), findsWidgets);
+        expect(find.text('Export PDF'), findsOneWidget);
+        expect(find.text('Total Jenis Barang'), findsOneWidget);
+        expect(find.text('Total Stok'), findsOneWidget);
+        expect(find.text('Grafik Barang Masuk & Keluar'), findsOneWidget);
+        expect(find.text('Distribusi Kategori Barang'), findsOneWidget);
+        expect(find.text('Grafik Kondisi Stok'), findsOneWidget);
+        expect(find.text('Laporan Riwayat Transaksi'), findsOneWidget);
+        expect(find.text('Laporan Kondisi Stok Barang'), findsOneWidget);
+
+        // Buka dialog Rentang Khusus pada desktop dan pilih preset 7 Hari Terakhir
+        await tester.tap(find.text('Rentang Khusus'));
+        await tester.pumpAndSettle();
+        expect(find.text('Rentang Tanggal Khusus'), findsOneWidget);
+        expect(find.text('Tanggal Mulai'), findsOneWidget);
+        expect(find.text('Tanggal Akhir'), findsOneWidget);
+
+        await tester.tap(find.text('7 Hari Terakhir'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Terapkan Rentang'));
+        await tester.pumpAndSettle();
+        expect(controller.selectedPeriod.value, ReportPeriodType.custom);
+
+        // Verify responsive mobile layout and Rentang Khusus dialog render without overflow
+        await tester.binding.setSurfaceSize(const Size(390, 844));
+        await tester.pumpAndSettle();
+        expect(find.text('Laporan Inventory'), findsWidgets);
+
+        await tester.tap(find.text('Ubah Tanggal'));
+        await tester.pumpAndSettle();
+        expect(find.text('Rentang Tanggal Khusus'), findsOneWidget);
+        await tester.tap(find.text('Batal'));
+        await tester.pumpAndSettle();
+      },
+    );
   });
 }

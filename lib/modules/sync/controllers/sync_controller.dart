@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -8,6 +8,7 @@ import '../../../data/models/sync_models.dart';
 import '../../../data/remote/supabase_service.dart';
 import '../../../data/repositories/sync_repository.dart';
 import '../../../data/services/connectivity_service.dart';
+import '../../../widgets/luxury_toast.dart';
 import '../../items/controllers/item_controller.dart';
 import '../../reports/controllers/report_controller.dart';
 import '../../transactions/controllers/stock_transaction_controller.dart';
@@ -328,6 +329,7 @@ class SyncController extends GetxController {
         message:
             'Berhasil: ${result.successCount}, Gagal: ${result.failedCount}. Periksa detail di halaman Profil.',
         isError: true,
+        type: LuxuryToastType.warning,
       );
     } else {
       _showMessage(
@@ -344,16 +346,12 @@ class SyncController extends GetxController {
     required String title,
     required String message,
     bool isError = false,
+    LuxuryToastType? type,
   }) {
-    if (Get.testMode || Get.overlayContext == null) return;
-    Get.snackbar(
-      title,
-      message,
-      snackPosition: SnackPosition.BOTTOM,
-      margin: const EdgeInsets.all(16),
-      backgroundColor: isError ? Colors.red.shade700 : Colors.green.shade700,
-      colorText: Colors.white,
-      duration: const Duration(seconds: 3),
+    LuxuryToast.show(
+      title: title,
+      message: message,
+      type: type ?? (isError ? LuxuryToastType.error : LuxuryToastType.success),
     );
   }
 }

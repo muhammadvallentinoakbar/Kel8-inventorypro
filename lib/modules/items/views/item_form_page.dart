@@ -68,6 +68,7 @@ class _ItemFormPageState extends State<ItemFormPage> {
   String? _pickedImageName;
   String? _pickedImageMimeType;
   bool _removeExistingImage = false;
+  bool _isPickingImage = false;
   bool _hasValidationFeedback = false;
 
   double? _latitude;
@@ -78,6 +79,7 @@ class _ItemFormPageState extends State<ItemFormPage> {
   String? _locationDistrict;
   String? _locationCity;
   String? _locationProvince;
+  String? _locationCountry;
   String? _locationPostalCode;
   String? _locationWarning;
   bool _clearLocation = false;
@@ -162,15 +164,21 @@ class _ItemFormPageState extends State<ItemFormPage> {
   }
 
   Future<void> _pickImage(ImageSource source) async {
-    final result = await _controller.pickItemPhoto(source, context: context);
-    if (result == null || !mounted) return;
+    if (_isPickingImage || _controller.isSubmitting.value) return;
+    _isPickingImage = true;
+    try {
+      final result = await _controller.pickItemPhoto(source, context: context);
+      if (result == null || !mounted) return;
 
-    setState(() {
-      _pickedImageBytes = result.bytes;
-      _pickedImageName = result.fileName;
-      _pickedImageMimeType = result.mimeType;
-      _removeExistingImage = false;
-    });
+      setState(() {
+        _pickedImageBytes = result.bytes;
+        _pickedImageName = result.fileName;
+        _pickedImageMimeType = result.mimeType;
+        _removeExistingImage = false;
+      });
+    } finally {
+      _isPickingImage = false;
+    }
   }
 
   Future<void> _fetchLocation() async {
@@ -185,6 +193,7 @@ class _ItemFormPageState extends State<ItemFormPage> {
       _locationDistrict = result.district;
       _locationCity = result.city;
       _locationProvince = result.province;
+      _locationCountry = result.country;
       _locationPostalCode = result.postalCode;
       _locationAddress = result.formattedAddress.isNotEmpty
           ? result.formattedAddress
@@ -210,6 +219,7 @@ class _ItemFormPageState extends State<ItemFormPage> {
       _locationDistrict = result.district;
       _locationCity = result.city;
       _locationProvince = result.province;
+      _locationCountry = result.country;
       _locationPostalCode = result.postalCode;
       _locationAddress = result.formattedAddress.isNotEmpty
           ? result.formattedAddress
@@ -226,7 +236,8 @@ class _ItemFormPageState extends State<ItemFormPage> {
 
     final osmUri = LocationService.buildOpenStreetMapUri(lat, lon);
     final googleMapsUri = LocationService.buildGoogleMapsUri(lat, lon);
-    final addressText = _locationAddress ??
+    final addressText =
+        _locationAddress ??
         '${lat.toStringAsFixed(6)}, ${lon.toStringAsFixed(6)}';
 
     await showDialog<void>(
@@ -439,6 +450,7 @@ class _ItemFormPageState extends State<ItemFormPage> {
       _locationDistrict = null;
       _locationCity = null;
       _locationProvince = null;
+      _locationCountry = null;
       _locationPostalCode = null;
       _locationWarning = null;
       _clearLocation = true;
@@ -820,11 +832,7 @@ class _ItemFormPageState extends State<ItemFormPage> {
         fontSize: 11.5,
         fontWeight: FontWeight.w500,
       ),
-      prefixIcon: Icon(
-        prefixIcon,
-        size: 20,
-        color: _FormColors.goldPrimary,
-      ),
+      prefixIcon: Icon(prefixIcon, size: 20, color: _FormColors.goldPrimary),
       filled: true,
       fillColor: _FormColors.bgSecondary,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
@@ -865,9 +873,7 @@ class _ItemFormPageState extends State<ItemFormPage> {
       backgroundColor: _FormColors.bgSecondary,
       foregroundColor: _FormColors.goldHighlight,
       disabledForegroundColor: _FormColors.textSecondary,
-      side: BorderSide(
-        color: _FormColors.goldPrimary.withValues(alpha: 0.45),
-      ),
+      side: BorderSide(color: _FormColors.goldPrimary.withValues(alpha: 0.45)),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     );
@@ -1788,7 +1794,8 @@ class _ItemFormPageState extends State<ItemFormPage> {
                         ),
                         _LocationInfoRow(
                           label: 'Nama Jalan',
-                          value: (_locationStreet != null &&
+                          value:
+                              (_locationStreet != null &&
                                   _locationStreet!.trim().isNotEmpty)
                               ? _locationStreet!
                               : '-',
@@ -1816,15 +1823,32 @@ class _ItemFormPageState extends State<ItemFormPage> {
                           _LocationInfoRow(
                             label: 'Provinsi',
                             value: _locationProvince!,
-                            isLast: _locationPostalCode == null ||
-                                _locationPostalCode!.trim().isEmpty,
+                            isLast:
+                                (_locationCountry == null ||
+                                    _locationCountry!.trim().isEmpty) &&
+                                (_locationPostalCode == null ||
+                                    _locationPostalCode!.trim().isEmpty) &&
+                                (_locationAddress == null ||
+                                    _locationAddress!.trim().isEmpty),
+                          ),
+                        if (_locationCountry != null &&
+                            _locationCountry!.trim().isNotEmpty)
+                          _LocationInfoRow(
+                            label: 'Negara',
+                            value: _locationCountry!,
+                            isLast:
+                                (_locationPostalCode == null ||
+                                    _locationPostalCode!.trim().isEmpty) &&
+                                (_locationAddress == null ||
+                                    _locationAddress!.trim().isEmpty),
                           ),
                         if (_locationPostalCode != null &&
                             _locationPostalCode!.trim().isNotEmpty)
                           _LocationInfoRow(
                             label: 'Kode Pos',
                             value: _locationPostalCode!,
-                            isLast: _locationAddress == null ||
+                            isLast:
+                                _locationAddress == null ||
                                 _locationAddress!.trim().isEmpty,
                           ),
                         if (_locationAddress != null &&
@@ -2267,10 +2291,26 @@ class _FormIntroBanner extends StatelessWidget {
               opacity: 0.24,
               child: ColorFiltered(
                 colorFilter: const ColorFilter.matrix(<double>[
-                  0.36, 0.48, 0.16, 0, 0,
-                  0.30, 0.44, 0.14, 0, 0,
-                  0.20, 0.30, 0.12, 0, 0,
-                  0, 0, 0, 1, 0,
+                  0.36,
+                  0.48,
+                  0.16,
+                  0,
+                  0,
+                  0.30,
+                  0.44,
+                  0.14,
+                  0,
+                  0,
+                  0.20,
+                  0.30,
+                  0.12,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
                 ]),
                 child: Image.asset(
                   'assets/images/warehouse_bg.jpg',
@@ -2411,10 +2451,7 @@ class _CardSectionTitle extends StatelessWidget {
             borderRadius: BorderRadius.circular(11),
             border: Border.all(color: color.withValues(alpha: 0.36)),
             boxShadow: [
-              BoxShadow(
-                color: color.withValues(alpha: 0.14),
-                blurRadius: 8,
-              ),
+              BoxShadow(color: color.withValues(alpha: 0.14), blurRadius: 8),
             ],
           ),
           child: Icon(icon, size: 18, color: color),

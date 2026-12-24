@@ -11,6 +11,7 @@ import '../../../data/remote/supabase_service.dart';
 import '../../../data/repositories/item_repository.dart';
 import '../../../data/services/image_picker_service.dart';
 import '../../../data/services/location_service.dart';
+import '../../../widgets/luxury_toast.dart';
 import '../../notifications/controllers/notification_controller.dart';
 import '../../sync/controllers/sync_controller.dart';
 
@@ -613,15 +614,10 @@ class ItemController extends GetxController {
     required String message,
     bool isError = false,
   }) {
-    if (Get.testMode || Get.overlayContext == null) return;
-    Get.snackbar(
-      title,
-      message,
-      snackPosition: SnackPosition.BOTTOM,
-      margin: const EdgeInsets.all(16),
-      backgroundColor: isError ? Colors.red.shade700 : Colors.green.shade700,
-      colorText: Colors.white,
-      duration: const Duration(seconds: 3),
+    LuxuryToast.showStatus(
+      title: title,
+      message: message,
+      isError: isError,
     );
   }
 }

@@ -7,6 +7,7 @@ import '../../../data/models/low_stock_model.dart';
 import '../../../data/models/stock_transaction_model.dart';
 import '../../../data/services/notification_service.dart';
 import '../../../widgets/item_image_box.dart';
+import '../../../widgets/luxury_toast.dart';
 import '../../../widgets/saas_motion.dart';
 import '../../items/controllers/item_controller.dart';
 import '../controllers/notification_controller.dart';
@@ -92,18 +93,13 @@ class _LowStockPageState extends State<LowStockPage> {
     final granted = await _notificationController
         .requestDeviceNotificationPermission();
     if (!mounted) return;
-    Get.snackbar(
-      granted ? 'Notifikasi Diaktifkan' : 'Izin Belum Diberikan',
-      granted
+    LuxuryToast.show(
+      title: granted ? 'Notifikasi Diaktifkan' : 'Izin Belum Diberikan',
+      message: granted
           ? 'Notifikasi perangkat untuk peringatan stok menipis telah aktif.'
           : (_notificationService?.platformLimitationMessage.value ??
                 'Izin notifikasi belum aktif. Peringatan tetap tampil di dalam aplikasi.'),
-      snackPosition: SnackPosition.BOTTOM,
-      margin: const EdgeInsets.all(16),
-      backgroundColor: granted
-          ? const Color(0xFF0E291C)
-          : _NotifColors.bgSecondary,
-      colorText: _NotifColors.textPrimary,
+      type: granted ? LuxuryToastType.success : LuxuryToastType.info,
     );
   }
 

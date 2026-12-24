@@ -1,9 +1,8 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get/get.dart';
 
-import '../../core/theme/inventory_palette.dart';
+import '../../widgets/luxury_toast.dart';
 import '../models/low_stock_model.dart';
 
 /// Hasil pengiriman notifikasi untuk satu barang stok menipis.
@@ -418,25 +417,16 @@ class NotificationService extends GetxService {
   }
 
   void _showInAppWarning(List<LowStockModel> alerts) {
-    if (Get.testMode || Get.overlayContext == null) return;
-
     final first = alerts.first;
     final message = alerts.length == 1
         ? first.notificationBody
         : '${alerts.length} barang mencapai stok minimum (termasuk ${first.item.name}: '
               'sisa ${first.currentStock} ${first.item.unit}).';
 
-    Get.snackbar(
-      first.notificationTitle,
-      message,
-      snackPosition: SnackPosition.TOP,
-      margin: const EdgeInsets.all(16),
-      backgroundColor: InventoryPalette.accentAmber,
-      colorText: InventoryPalette.slateDark,
-      icon: const Icon(
-        Icons.warning_amber_rounded,
-        color: InventoryPalette.slateDark,
-      ),
+    LuxuryToast.show(
+      title: first.notificationTitle,
+      message: message,
+      type: LuxuryToastType.warning,
       duration: const Duration(seconds: 4),
     );
   }

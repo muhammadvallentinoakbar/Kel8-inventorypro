@@ -42,6 +42,7 @@ class LocationAddressResult {
     this.district,
     this.city,
     this.province,
+    this.country,
     this.postalCode,
     this.geocodingWarning,
   });
@@ -64,6 +65,9 @@ class LocationAddressResult {
   /// Provinsi (`administrativeArea`).
   final String? province;
 
+  /// Negara (`country`).
+  final String? country;
+
   /// Kode pos (`postalCode`).
   final String? postalCode;
 
@@ -76,6 +80,7 @@ class LocationAddressResult {
       _nonEmpty(district) != null ||
       _nonEmpty(city) != null ||
       _nonEmpty(province) != null ||
+      _nonEmpty(country) != null ||
       _nonEmpty(postalCode) != null;
 
   String get formattedCoordinates =>
@@ -83,7 +88,15 @@ class LocationAddressResult {
 
   String get formattedAddress {
     final parts = <String>[];
-    for (final raw in [street, village, district, city, province, postalCode]) {
+    for (final raw in [
+      street,
+      village,
+      district,
+      city,
+      province,
+      postalCode,
+      country,
+    ]) {
       final clean = _nonEmpty(raw);
       if (clean != null && !parts.contains(clean)) {
         parts.add(clean);
@@ -506,9 +519,10 @@ class LocationService extends GetxService {
       final district = _clean(place.locality);
       final city = _clean(place.subAdministrativeArea);
       final province = _clean(place.administrativeArea);
+      final country = _clean(place.country);
       final postalCode = _clean(place.postalCode);
 
-      return LocationAddressResult(
+      final result = LocationAddressResult(
         latitude: latitude,
         longitude: longitude,
         street: street,
@@ -516,8 +530,20 @@ class LocationService extends GetxService {
         district: district,
         city: city,
         province: province,
+        country: country,
         postalCode: postalCode,
       );
+
+      if (!result.hasAddressDetails) {
+        return LocationAddressResult(
+          latitude: latitude,
+          longitude: longitude,
+          geocodingWarning:
+              'Koordinat berhasil diambil, tetapi komponen alamat tidak ditemukan atau belum lengkap.',
+        );
+      }
+
+      return result;
     } catch (e) {
       debugPrint('[LocationService] reverseGeocode fallback: $e');
       final offline = _looksLikeNetworkError(e);

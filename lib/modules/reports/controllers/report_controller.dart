@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -9,6 +8,7 @@ import '../../../data/models/stock_transaction_model.dart';
 import '../../../data/remote/supabase_service.dart';
 import '../../../data/repositories/report_repository.dart';
 import '../../../data/services/report_pdf_service.dart';
+import '../../../widgets/luxury_toast.dart';
 
 /// Controller GetX untuk fitur Laporan InventoryPro:
 /// mengelola filter periode, pengambilan data dari Supabase, perhitungan
@@ -445,17 +445,10 @@ class ReportController extends GetxController {
     required String message,
     required bool isError,
   }) {
-    if (Get.testMode) return;
-    Get.snackbar(
-      title,
-      message,
-      snackPosition: SnackPosition.BOTTOM,
-      margin: const EdgeInsets.all(16),
-      backgroundColor: isError
-          ? const Color(0xFF991B1B)
-          : const Color(0xFF065F46),
-      colorText: Colors.white,
-      duration: const Duration(seconds: 3),
+    LuxuryToast.showStatus(
+      title: title,
+      message: message,
+      isError: isError,
     );
   }
 }

@@ -5,6 +5,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../app/routes/app_routes.dart';
 import '../../../data/models/sync_models.dart';
+import '../../../data/services/notification_service.dart';
+import '../../../widgets/luxury_toast.dart';
 import '../../../widgets/saas_motion.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../notifications/controllers/notification_controller.dart';
@@ -44,12 +46,14 @@ enum _ProfileSection {
   all('Semua', 'Semua Bagian', Icons.dashboard_customize_outlined),
   account('Profil', 'Profil & Akun', Icons.person_outline_rounded),
   sync('Sinkronisasi', 'Sinkronisasi Data', Icons.sync_rounded),
-  preferences(
+  notifications(
     'Notifikasi',
-    'Notifikasi & Laporan',
+    'Pengaturan Notifikasi',
     Icons.notifications_none_rounded,
   ),
-  security('Keamanan', 'Keamanan & Sesi', Icons.shield_outlined);
+  appearance('Tampilan', 'Pengaturan Tampilan', Icons.palette_outlined),
+  security('Keamanan', 'Keamanan & Sesi', Icons.shield_outlined),
+  about('Aplikasi', 'Informasi Aplikasi', Icons.info_outline_rounded);
 
   const _ProfileSection(this.shortLabel, this.label, this.icon);
 
@@ -60,9 +64,10 @@ enum _ProfileSection {
 
 /// Halaman **Profil & Pengaturan** InventoryPro bertema Premium Luxury Dark Gold.
 ///
-/// Menampilkan profil akun pengguna, informasi akun Supabase Auth, status
-/// koneksi & sinkronisasi SQLite–Supabase, catatan konflik data, navigasi
-/// notifikasi & laporan, serta keamanan sesi dan logout.
+/// Menampilkan profil akun pengguna, informasi pribadi dari Supabase Auth,
+/// status sinkronisasi SQLite–Supabase beserta catatan konflik, pengaturan
+/// notifikasi perangkat & stok menipis, preferensi tampilan, keamanan sesi &
+/// logout, serta informasi aplikasi InventoryPro.
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
 
@@ -75,12 +80,16 @@ class _ProfilePageState extends State<ProfilePage> {
   SyncController get _syncController => Get.find<SyncController>();
 
   _ProfileSection _selectedSection = _ProfileSection.all;
+  bool _isRequestingNotifPerm = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _syncController.refreshPendingStatus();
+      if (Get.isRegistered<NotificationService>()) {
+        Get.find<NotificationService>().refreshPlatformStatus();
+      }
     });
   }
 
@@ -100,6 +109,30 @@ class _ProfilePageState extends State<ProfilePage> {
       ),
       dividerColor: _ProfileColors.goldPrimary.withValues(alpha: 0.14),
     );
+  }
+
+  Future<void> _requestDeviceNotifications() async {
+    if (_isRequestingNotifPerm || !Get.isRegistered<NotificationService>()) {
+      return;
+    }
+    setState(() => _isRequestingNotifPerm = true);
+    try {
+      final service = Get.find<NotificationService>();
+      final granted = await service.requestPermissionFromUserAction();
+      if (!mounted) return;
+      LuxuryToast.show(
+        title: granted ? 'Notifikasi Diaktifkan' : 'Izin Notifikasi Belum Aktif',
+        message: granted
+            ? 'Notifikasi perangkat untuk peringatan stok menipis telah diaktifkan.'
+            : (service.platformLimitationMessage.value ??
+                  'Izin notifikasi belum aktif. Peringatan tetap tampil di dalam aplikasi.'),
+        type: granted ? LuxuryToastType.success : LuxuryToastType.info,
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isRequestingNotifPerm = false);
+      }
+    }
   }
 
   Future<void> _confirmLogout() async {
@@ -348,8 +381,84 @@ class _ProfilePageState extends State<ProfilePage> {
             LayoutBuilder(
               builder: (context, constraints) {
                 final w = constraints.maxWidth;
+                final h = constraints.maxHeight;
                 final isDesktop = w >= 960;
-                final hPad = w >= 1280 ? 32.0 : (w >= 720 ? 24.0 : 16.0);
+                final isWideDesktop = w >= 1240;
+                final hPad = w >= 1280 ? 28.0 : (w >= 720 ? 24.0 : 16.0);
+
+                if (isDesktop) {
+                  return SizedBox(
+                    width: w,
+                    height: h,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Container(
+                          width: 280,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF0D0D0F),
+                            border: Border(
+                              right: BorderSide(
+                                color: _ProfileColors.goldPrimary.withValues(
+                                  alpha: 0.22,
+                                ),
+                              ),
+                            ),
+                          ),
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.all(18),
+                            child: SaasEntrance(
+                              delay: const Duration(milliseconds: 35),
+                              child: _DesktopSidebarNav(
+                                selected: _selectedSection,
+                                onChanged: (section) => setState(
+                                  () => _selectedSection = section,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: RefreshIndicator(
+                            color: _ProfileColors.goldHighlight,
+                            backgroundColor: _ProfileColors.cardBg,
+                            onRefresh: _syncController.refreshPendingStatus,
+                            child: SingleChildScrollView(
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              padding: EdgeInsets.all(hPad),
+                              child: ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  minHeight: (h - (hPad * 2)).clamp(
+                                    0.0,
+                                    double.infinity,
+                                  ),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    SaasEntrance(
+                                      delay: const Duration(milliseconds: 20),
+                                      child: _PageHeroHeader(
+                                        onNavigateDashboard: () =>
+                                            Get.offAllNamed(Routes.dashboard),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 18),
+                                    _buildMainContent(
+                                      useTwoColumnGrid: isWideDesktop &&
+                                          _selectedSection ==
+                                              _ProfileSection.all,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }
 
                 return RefreshIndicator(
                   color: _ProfileColors.goldHighlight,
@@ -359,57 +468,35 @@ class _ProfilePageState extends State<ProfilePage> {
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: EdgeInsets.symmetric(
                       horizontal: hPad,
-                      vertical: 20,
+                      vertical: 18,
                     ),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1280),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            const SaasEntrance(
-                              delay: Duration(milliseconds: 20),
-                              child: _PageHeroHeader(),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: (h - 36).clamp(0.0, double.infinity),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SaasEntrance(
+                            delay: const Duration(milliseconds: 20),
+                            child: _PageHeroHeader(
+                              onNavigateDashboard: () =>
+                                  Get.offAllNamed(Routes.dashboard),
                             ),
-                            const SizedBox(height: 16),
-                            if (!isDesktop) ...[
-                              SaasEntrance(
-                                delay: const Duration(milliseconds: 50),
-                                child: _MobileCategoryTabs(
-                                  selected: _selectedSection,
-                                  onChanged: (section) => setState(
-                                    () => _selectedSection = section,
-                                  ),
-                                ),
+                          ),
+                          const SizedBox(height: 14),
+                          SaasEntrance(
+                            delay: const Duration(milliseconds: 45),
+                            child: _MobileCategoryTabs(
+                              selected: _selectedSection,
+                              onChanged: (section) => setState(
+                                () => _selectedSection = section,
                               ),
-                              const SizedBox(height: 16),
-                            ],
-                            isDesktop
-                                ? Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      SizedBox(
-                                        width: 270,
-                                        child: SaasEntrance(
-                                          delay: const Duration(
-                                            milliseconds: 50,
-                                          ),
-                                          child: _DesktopSidebarNav(
-                                            selected: _selectedSection,
-                                            onChanged: (section) => setState(
-                                              () => _selectedSection = section,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 20),
-                                      Expanded(child: _buildMainContent()),
-                                    ],
-                                  )
-                                : _buildMainContent(),
-                          ],
-                        ),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          _buildMainContent(useTwoColumnGrid: false),
+                        ],
                       ),
                     ),
                   ),
@@ -422,93 +509,159 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Widget _buildMainContent() {
+  Widget _buildMainContent({required bool useTwoColumnGrid}) {
+    final accountCard = SaasEntrance(
+      delay: const Duration(milliseconds: 60),
+      child: Obx(
+        () => _AccountCard(
+          user: _authController.currentUser.value,
+          displayName: _authController.displayName,
+          email: _authController.userEmail,
+          userId: _authController.currentUser.value?.id ?? '-',
+          isOnline: _syncController.isOnline.value,
+        ),
+      ),
+    );
+
+    final syncCard = SaasEntrance(
+      delay: const Duration(milliseconds: 90),
+      child: Obx(
+        () => _SyncStatusCard(
+          isOnline: _syncController.isOnline.value,
+          isSyncing: _syncController.isSyncing.value,
+          phase: _syncController.phase.value,
+          lastSyncAt: _syncController.lastSyncAt.value,
+          pendingTotal: _syncController.pendingCount.value,
+          pendingCategories: _syncController.pendingCategoriesCount.value,
+          pendingItems: _syncController.pendingItemsCount.value,
+          pendingTransactions: _syncController.pendingTransactionsCount.value,
+          pendingPhotos: _syncController.pendingPhotosCount.value,
+          lastSuccessCount: _syncController.lastSuccessCount.value,
+          lastFailedCount: _syncController.lastFailedCount.value,
+          lastPulledCount: _syncController.lastPulledCount.value,
+          lastErrorMessage: _syncController.lastErrorMessage.value,
+          onSyncNow: () => _syncController.syncNow(silent: false),
+        ),
+      ),
+    );
+
+    final conflictsCard = Obx(() {
+      final conflicts = _syncController.conflicts;
+      if (conflicts.isEmpty) {
+        return const SizedBox.shrink();
+      }
+      return Padding(
+        padding: const EdgeInsets.only(top: 16),
+        child: _ConflictsCard(
+          conflicts: conflicts.toList(),
+          onResolve: _syncController.markConflictResolved,
+          onClearResolved: _syncController.clearResolvedConflicts,
+        ),
+      );
+    });
+
+    final notificationsCard = SaasEntrance(
+      delay: const Duration(milliseconds: 120),
+      child: _NotificationSettingsCard(
+        isRequestingPermission: _isRequestingNotifPerm,
+        onRequestDevicePermission: _requestDeviceNotifications,
+        onOpenNotifications: () => Get.toNamed(Routes.notifications),
+        onOpenReports: () => Get.toNamed(Routes.reports),
+      ),
+    );
+
+    const appearanceCard = SaasEntrance(
+      delay: Duration(milliseconds: 145),
+      child: _AppearanceSettingsCard(),
+    );
+
+    final securityCard = SaasEntrance(
+      delay: const Duration(milliseconds: 170),
+      child: Obx(
+        () => _SecuritySessionCard(
+          user: _authController.currentUser.value,
+          pendingCount: _syncController.pendingCount.value,
+          isLoggingOut: _authController.isLoading.value,
+          onLogout: _confirmLogout,
+        ),
+      ),
+    );
+
+    const aboutCard = SaasEntrance(
+      delay: Duration(milliseconds: 190),
+      child: _AppInfoCard(),
+    );
+
+    if (useTwoColumnGrid) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            flex: 6,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                accountCard,
+                const SizedBox(height: 16),
+                notificationsCard,
+                const SizedBox(height: 16),
+                appearanceCard,
+              ],
+            ),
+          ),
+          const SizedBox(width: 18),
+          Expanded(
+            flex: 6,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                syncCard,
+                conflictsCard,
+                const SizedBox(height: 16),
+                securityCard,
+                const SizedBox(height: 16),
+                aboutCard,
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (_shouldShow(_ProfileSection.account)) ...[
-          SaasEntrance(
-            delay: const Duration(milliseconds: 70),
-            child: Obx(
-              () => _AccountCard(
-                user: _authController.currentUser.value,
-                displayName: _authController.displayName,
-                email: _authController.userEmail,
-                userId: _authController.currentUser.value?.id ?? '-',
-                isOnline: _syncController.isOnline.value,
-              ),
-            ),
-          ),
+          accountCard,
           const SizedBox(height: 16),
         ],
         if (_shouldShow(_ProfileSection.sync)) ...[
-          SaasEntrance(
-            delay: const Duration(milliseconds: 110),
-            child: Obx(
-              () => _SyncStatusCard(
-                isOnline: _syncController.isOnline.value,
-                isSyncing: _syncController.isSyncing.value,
-                phase: _syncController.phase.value,
-                lastSyncAt: _syncController.lastSyncAt.value,
-                pendingTotal: _syncController.pendingCount.value,
-                pendingCategories:
-                    _syncController.pendingCategoriesCount.value,
-                pendingItems: _syncController.pendingItemsCount.value,
-                pendingTransactions:
-                    _syncController.pendingTransactionsCount.value,
-                pendingPhotos: _syncController.pendingPhotosCount.value,
-                lastSuccessCount: _syncController.lastSuccessCount.value,
-                lastFailedCount: _syncController.lastFailedCount.value,
-                lastPulledCount: _syncController.lastPulledCount.value,
-                lastErrorMessage: _syncController.lastErrorMessage.value,
-                onSyncNow: () => _syncController.syncNow(silent: false),
-              ),
-            ),
-          ),
-          Obx(() {
-            final conflicts = _syncController.conflicts;
-            if (conflicts.isEmpty) {
-              return const SizedBox.shrink();
-            }
-            return Padding(
-              padding: const EdgeInsets.only(top: 16),
-              child: _ConflictsCard(
-                conflicts: conflicts.toList(),
-                onResolve: _syncController.markConflictResolved,
-                onClearResolved: _syncController.clearResolvedConflicts,
-              ),
-            );
-          }),
+          syncCard,
+          conflictsCard,
           const SizedBox(height: 16),
         ],
-        if (_shouldShow(_ProfileSection.preferences)) ...[
-          SaasEntrance(
-            delay: const Duration(milliseconds: 150),
-            child: _PreferencesAndNotificationsCard(
-              onOpenNotifications: () => Get.toNamed(Routes.notifications),
-              onOpenReports: () => Get.toNamed(Routes.reports),
-            ),
-          ),
+        if (_shouldShow(_ProfileSection.notifications)) ...[
+          notificationsCard,
           const SizedBox(height: 16),
         ],
-        if (_shouldShow(_ProfileSection.security))
-          SaasEntrance(
-            delay: const Duration(milliseconds: 180),
-            child: Obx(
-              () => _SecuritySessionCard(
-                user: _authController.currentUser.value,
-                pendingCount: _syncController.pendingCount.value,
-                onLogout: _confirmLogout,
-              ),
-            ),
-          ),
+        if (_shouldShow(_ProfileSection.appearance)) ...[
+          appearanceCard,
+          const SizedBox(height: 16),
+        ],
+        if (_shouldShow(_ProfileSection.security)) ...[
+          securityCard,
+          const SizedBox(height: 16),
+        ],
+        if (_shouldShow(_ProfileSection.about)) aboutCard,
       ],
     );
   }
 }
 
 class _PageHeroHeader extends StatelessWidget {
-  const _PageHeroHeader();
+  const _PageHeroHeader({required this.onNavigateDashboard});
+
+  final VoidCallback onNavigateDashboard;
 
   @override
   Widget build(BuildContext context) {
@@ -546,21 +699,59 @@ class _PageHeroHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 14),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                Wrap(
+                  spacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    InkWell(
+                      borderRadius: BorderRadius.circular(6),
+                      onTap: onNavigateDashboard,
+                      child: const Text(
+                        'Dashboard',
+                        style: TextStyle(
+                          color: _ProfileColors.textSecondary,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    const Text.rich(
+                      TextSpan(
+                        text: '/  ',
+                        style: TextStyle(
+                          color: _ProfileColors.textSecondary,
+                          fontSize: 11.5,
+                        ),
+                        children: [
+                          TextSpan(
+                            text: 'Profil & Pengaturan Akun',
+                            style: TextStyle(
+                              color: _ProfileColors.goldHighlight,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                const Text(
                   'Pusat Akun, Sinkronisasi & Preferensi',
                   style: TextStyle(
                     color: _ProfileColors.textPrimary,
-                    fontSize: 16,
+                    fontSize: 16.5,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.2,
                   ),
                 ),
-                SizedBox(height: 3),
-                Text(
+                const SizedBox(height: 3),
+                const Text(
                   'Kelola identitas akun, pantau sinkronisasi SQLite–Supabase, notifikasi stok menipis, dan keamanan sesi Anda.',
                   style: TextStyle(
                     color: _ProfileColors.textSecondary,
@@ -854,6 +1045,12 @@ class _AccountCard extends StatelessWidget {
         ? displayName.trim()[0].toUpperCase()
         : 'U';
 
+    final avatarUrl = user?.userMetadata?['avatar_url']?.toString().trim();
+    final hasAvatar =
+        avatarUrl != null &&
+        avatarUrl.isNotEmpty &&
+        (avatarUrl.startsWith('http://') || avatarUrl.startsWith('https://'));
+
     final rawRole =
         user?.appMetadata['role']?.toString().trim() ??
         user?.userMetadata?['role']?.toString().trim();
@@ -874,7 +1071,7 @@ class _AccountCard extends StatelessWidget {
     final joinedDate = user != null ? DateTime.tryParse(user!.createdAt) : null;
     final joinedLabel = joinedDate != null
         ? DateFormat('dd MMM yyyy', 'id_ID').format(joinedDate.toLocal())
-        : '-';
+        : 'Belum tersedia';
 
     return _LuxuryGlassCard(
       padding: const EdgeInsets.all(22),
@@ -888,8 +1085,8 @@ class _AccountCard extends StatelessWidget {
                 clipBehavior: Clip.none,
                 children: [
                   Container(
-                    width: 70,
-                    height: 70,
+                    width: 72,
+                    height: 72,
                     padding: const EdgeInsets.all(2.5),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
@@ -912,20 +1109,15 @@ class _AccountCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    child: Container(
-                      decoration: const BoxDecoration(
-                        color: _ProfileColors.cardInner,
-                        shape: BoxShape.circle,
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        initial,
-                        style: const TextStyle(
-                          fontSize: 26,
-                          fontWeight: FontWeight.w800,
-                          color: _ProfileColors.goldHighlight,
-                        ),
-                      ),
+                    child: ClipOval(
+                      child: hasAvatar
+                          ? Image.network(
+                              avatarUrl,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) =>
+                                  _InitialAvatarFallback(initial: initial),
+                            )
+                          : _InitialAvatarFallback(initial: initial),
                     ),
                   ),
                   Positioned(
@@ -1016,7 +1208,7 @@ class _AccountCard extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           const Text(
-            'Informasi Pengguna',
+            'Informasi Pribadi',
             style: TextStyle(
               color: _ProfileColors.textPrimary,
               fontSize: 14,
@@ -1083,6 +1275,28 @@ class _AccountCard extends StatelessWidget {
   static String _shortenId(String id) {
     if (id.length <= 10) return id;
     return '${id.substring(0, 8)}...';
+  }
+}
+
+class _InitialAvatarFallback extends StatelessWidget {
+  const _InitialAvatarFallback({required this.initial});
+
+  final String initial;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: _ProfileColors.cardInner,
+      alignment: Alignment.center,
+      child: Text(
+        initial,
+        style: const TextStyle(
+          fontSize: 26,
+          fontWeight: FontWeight.w800,
+          color: _ProfileColors.goldHighlight,
+        ),
+      ),
+    );
   }
 }
 
@@ -1704,20 +1918,23 @@ class _ConflictsCard extends StatelessWidget {
   }
 }
 
-class _PreferencesAndNotificationsCard extends StatelessWidget {
-  const _PreferencesAndNotificationsCard({
+class _NotificationSettingsCard extends StatelessWidget {
+  const _NotificationSettingsCard({
+    required this.isRequestingPermission,
+    required this.onRequestDevicePermission,
     required this.onOpenNotifications,
     required this.onOpenReports,
   });
 
+  final bool isRequestingPermission;
+  final VoidCallback onRequestDevicePermission;
   final VoidCallback onOpenNotifications;
   final VoidCallback onOpenReports;
 
   @override
   Widget build(BuildContext context) {
-    final unreadAlerts = Get.isRegistered<NotificationController>()
-        ? Get.find<NotificationController>().unreadCount
-        : 0;
+    final hasNotifCtrl = Get.isRegistered<NotificationController>();
+    final hasNotifService = Get.isRegistered<NotificationService>();
 
     return _LuxuryGlassCard(
       padding: const EdgeInsets.all(20),
@@ -1727,13 +1944,13 @@ class _PreferencesAndNotificationsCard extends StatelessWidget {
           const Row(
             children: [
               Icon(
-                Icons.tune_rounded,
+                Icons.notifications_active_outlined,
                 color: _ProfileColors.goldHighlight,
                 size: 19,
               ),
               SizedBox(width: 8),
               Text(
-                'Pengaturan Tampilan, Notifikasi & Laporan',
+                'Pengaturan Notifikasi & Laporan',
                 style: TextStyle(
                   color: _ProfileColors.textPrimary,
                   fontWeight: FontWeight.w800,
@@ -1743,37 +1960,76 @@ class _PreferencesAndNotificationsCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-          _LuxurySettingTile(
-            icon: Icons.palette_outlined,
-            iconColor: _ProfileColors.goldHighlight,
-            title: 'Preferensi Tema Tampilan',
-            subtitle: 'Luxury Dark Gold — Tema utama enterprise InventoryPro',
-            trailing: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: _ProfileColors.goldPrimary.withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: _ProfileColors.goldPrimary.withValues(alpha: 0.4),
+          if (hasNotifService) ...[
+            Obx(() {
+              final service = Get.find<NotificationService>();
+              final permitted = service.hasPermission.value;
+              final canAsk = service.canRequestPermission.value;
+              final note = service.platformLimitationMessage.value;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _LuxurySettingTile(
+                  icon: permitted
+                      ? Icons.notifications_on_outlined
+                      : Icons.notifications_paused_outlined,
+                  iconColor: permitted
+                      ? _ProfileColors.emeraldText
+                      : _ProfileColors.goldHighlight,
+                  title: 'Notifikasi Stok Menipis & Stok Habis (Perangkat)',
+                  subtitle: permitted
+                      ? 'Aktif — Peringatan stok menipis dikirim ke notifikasi perangkat'
+                      : (note ?? 'Aktifkan izin notifikasi perangkat Anda'),
+                  trailing: canAsk && !permitted
+                      ? Switch.adaptive(
+                          value: permitted,
+                          activeThumbColor: _ProfileColors.goldHighlight,
+                          activeTrackColor: _ProfileColors.goldPrimary
+                              .withValues(alpha: 0.45),
+                          onChanged: isRequestingPermission
+                              ? null
+                              : (_) => onRequestDevicePermission(),
+                        )
+                      : Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: (permitted
+                                    ? _ProfileColors.emeraldSafe
+                                    : _ProfileColors.amberLow)
+                                .withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: (permitted
+                                      ? _ProfileColors.emeraldSafe
+                                      : _ProfileColors.amberLow)
+                                  .withValues(alpha: 0.38),
+                            ),
+                          ),
+                          child: Text(
+                            permitted ? 'Aktif' : 'In-App',
+                            style: TextStyle(
+                              color: permitted
+                                  ? _ProfileColors.emeraldText
+                                  : _ProfileColors.amberText,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
                 ),
-              ),
-              child: const Text(
-                'Aktif',
-                style: TextStyle(
-                  color: _ProfileColors.goldHighlight,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
+              );
+            }),
+          ],
           _LuxurySettingTile(
-            icon: Icons.notifications_active_outlined,
+            icon: Icons.warning_amber_rounded,
             iconColor: _ProfileColors.amberText,
-            title: 'Notifikasi Stok Menipis',
-            subtitle: unreadAlerts > 0
-                ? '$unreadAlerts peringatan belum dibaca • Kelola batas stok minimum'
+            title: 'Daftar Peringatan Stok Menipis & Habis',
+            subtitle: hasNotifCtrl
+                ? (Get.find<NotificationController>().unreadCount > 0
+                      ? '${Get.find<NotificationController>().unreadCount} peringatan belum dibaca • Kelola batas stok minimum'
+                      : 'Lihat seluruh peringatan stok menipis dan stok habis')
                 : 'Kelola peringatan dan batas stok minimum',
             trailing: const Icon(
               Icons.chevron_right_rounded,
@@ -1786,7 +2042,7 @@ class _PreferencesAndNotificationsCard extends StatelessWidget {
             icon: Icons.assessment_outlined,
             iconColor: _ProfileColors.goldHighlight,
             title: 'Laporan & Ekspor PDF',
-            subtitle: 'Lihat grafik mutasi dan ekspor laporan',
+            subtitle: 'Lihat grafik mutasi barang masuk/keluar dan ekspor PDF',
             trailing: const Icon(
               Icons.chevron_right_rounded,
               color: _ProfileColors.goldHighlight,
@@ -1799,20 +2055,117 @@ class _PreferencesAndNotificationsCard extends StatelessWidget {
   }
 }
 
+class _AppearanceSettingsCard extends StatelessWidget {
+  const _AppearanceSettingsCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return _LuxuryGlassCard(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(
+                Icons.palette_outlined,
+                color: _ProfileColors.goldHighlight,
+                size: 19,
+              ),
+              SizedBox(width: 8),
+              Text(
+                'Pengaturan Tampilan',
+                style: TextStyle(
+                  color: _ProfileColors.textPrimary,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 15.5,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          _LuxurySettingTile(
+            icon: Icons.dark_mode_outlined,
+            iconColor: _ProfileColors.goldHighlight,
+            title: 'Tema Utama Aplikasi',
+            subtitle: 'Luxury Dark Gold — Hitam pekat, charcoal, dan aksen emas',
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final c in const [
+                  _ProfileColors.bgPrimary,
+                  _ProfileColors.cardBg,
+                  _ProfileColors.goldPrimary,
+                  _ProfileColors.goldHighlight,
+                ])
+                  Container(
+                    width: 14,
+                    height: 14,
+                    margin: const EdgeInsets.only(right: 4),
+                    decoration: BoxDecoration(
+                      color: c,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: _ProfileColors.goldPrimary.withValues(alpha: 0.5),
+                      ),
+                    ),
+                  ),
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _ProfileColors.goldPrimary.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: _ProfileColors.goldPrimary.withValues(alpha: 0.4),
+                    ),
+                  ),
+                  child: const Text(
+                    'Aktif',
+                    style: TextStyle(
+                      color: _ProfileColors.goldHighlight,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _SecuritySessionCard extends StatelessWidget {
   const _SecuritySessionCard({
     required this.user,
     required this.pendingCount,
+    required this.isLoggingOut,
     required this.onLogout,
   });
 
   final User? user;
   final int pendingCount;
+  final bool isLoggingOut;
   final VoidCallback onLogout;
 
   @override
   Widget build(BuildContext context) {
     final isVerified = user?.emailConfirmedAt != null;
+    final lastSignIn = user?.lastSignInAt != null
+        ? DateTime.tryParse(user!.lastSignInAt!)
+        : null;
+    final lastSignInLabel = lastSignIn != null
+        ? DateFormat('dd MMM yyyy, HH:mm', 'id_ID').format(
+            lastSignIn.toLocal(),
+          )
+        : null;
+
     return _LuxuryGlassCard(
       padding: const EdgeInsets.all(20),
       child: Column(
@@ -1860,10 +2213,21 @@ class _SecuritySessionCard extends StatelessWidget {
                 ),
                 _InfoMetricRow(
                   icon: Icons.mark_email_read_outlined,
-                  label: 'Status Sesi Akun',
+                  label: 'Status Akun & Email',
                   value: isVerified ? 'Email Terverifikasi' : 'Sesi Aktif',
                   valueColor: _ProfileColors.goldHighlight,
                 ),
+                if (lastSignInLabel != null) ...[
+                  Divider(
+                    height: 18,
+                    color: _ProfileColors.goldPrimary.withValues(alpha: 0.12),
+                  ),
+                  _InfoMetricRow(
+                    icon: Icons.login_rounded,
+                    label: 'Login Terakhir',
+                    value: lastSignInLabel,
+                  ),
+                ],
                 if (pendingCount > 0) ...[
                   Divider(
                     height: 18,
@@ -1884,14 +2248,96 @@ class _SecuritySessionCard extends StatelessWidget {
             icon: Icons.logout_rounded,
             iconColor: _ProfileColors.roseText,
             borderTint: _ProfileColors.roseCritical.withValues(alpha: 0.35),
-            title: 'Logout Akun',
+            title: isLoggingOut ? 'Sedang Logout...' : 'Logout Akun',
             titleColor: _ProfileColors.roseText,
             subtitle: 'Keluar dari sesi Supabase Auth saat ini',
-            trailing: const Icon(
-              Icons.chevron_right_rounded,
-              color: _ProfileColors.roseText,
+            trailing: isLoggingOut
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: _ProfileColors.roseText,
+                    ),
+                  )
+                : const Icon(
+                    Icons.chevron_right_rounded,
+                    color: _ProfileColors.roseText,
+                  ),
+            onTap: isLoggingOut ? null : onLogout,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AppInfoCard extends StatelessWidget {
+  const _AppInfoCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return _LuxuryGlassCard(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(
+                Icons.info_outline_rounded,
+                color: _ProfileColors.goldHighlight,
+                size: 19,
+              ),
+              SizedBox(width: 8),
+              Text(
+                'Informasi Aplikasi',
+                style: TextStyle(
+                  color: _ProfileColors.textPrimary,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 15.5,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: _ProfileColors.cardInner,
+              borderRadius: BorderRadius.circular(13),
+              border: Border.all(
+                color: _ProfileColors.goldPrimary.withValues(alpha: 0.16),
+              ),
             ),
-            onTap: onLogout,
+            child: Column(
+              children: [
+                const _InfoMetricRow(
+                  icon: Icons.inventory_2_outlined,
+                  label: 'Nama Aplikasi',
+                  value: 'InventoryPro',
+                  valueColor: _ProfileColors.goldHighlight,
+                ),
+                Divider(
+                  height: 18,
+                  color: _ProfileColors.goldPrimary.withValues(alpha: 0.12),
+                ),
+                const _InfoMetricRow(
+                  icon: Icons.tag_rounded,
+                  label: 'Versi Aplikasi',
+                  value: '1.0.0+1',
+                ),
+                Divider(
+                  height: 18,
+                  color: _ProfileColors.goldPrimary.withValues(alpha: 0.12),
+                ),
+                const _InfoMetricRow(
+                  icon: Icons.storage_rounded,
+                  label: 'Arsitektur Data',
+                  value: 'Offline-First SQLite + Supabase',
+                ),
+              ],
+            ),
           ),
         ],
       ),

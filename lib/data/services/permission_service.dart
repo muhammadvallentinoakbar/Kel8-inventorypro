@@ -6,6 +6,7 @@ import 'package:permission_handler/permission_handler.dart' as ph;
 import 'package:permission_handler/permission_handler.dart' show PermissionStatus, PermissionStatusGetters;
 
 import '../../core/theme/inventory_palette.dart';
+import '../../widgets/luxury_toast.dart';
 
 /// Jenis izin perangkat yang dikelola oleh [PermissionService].
 enum AppPermissionType { camera, gallery, locationWhenInUse }
@@ -43,6 +44,11 @@ class FlutterPermissionDriver implements PermissionDriver {
       // Pada web/desktop, delegasikan prompt ke API browser atau OS terkait.
       return PermissionStatus.granted;
     }
+    if (type == AppPermissionType.gallery &&
+        defaultTargetPlatform == TargetPlatform.android) {
+      // image_picker memanfaatkan Android System Photo Picker tanpa izin penyimpanan luas.
+      return PermissionStatus.granted;
+    }
     try {
       return await _mapPermission(type).status;
     } on MissingPluginException {
@@ -58,6 +64,10 @@ class FlutterPermissionDriver implements PermissionDriver {
   @override
   Future<PermissionStatus> request(AppPermissionType type) async {
     if (!_isMobilePlatform) {
+      return PermissionStatus.granted;
+    }
+    if (type == AppPermissionType.gallery &&
+        defaultTargetPlatform == TargetPlatform.android) {
       return PermissionStatus.granted;
     }
     try {
@@ -397,15 +407,10 @@ class PermissionService extends GetxService {
       callback(title, message, isError);
       return;
     }
-    if (Get.testMode || Get.overlayContext == null) return;
-    Get.snackbar(
-      title,
-      message,
-      snackPosition: SnackPosition.BOTTOM,
-      margin: const EdgeInsets.all(16),
-      backgroundColor: isError ? Colors.red.shade700 : Colors.orange.shade800,
-      colorText: Colors.white,
-      duration: const Duration(seconds: 3),
+    LuxuryToast.show(
+      title: title,
+      message: message,
+      type: isError ? LuxuryToastType.error : LuxuryToastType.warning,
     );
   }
 

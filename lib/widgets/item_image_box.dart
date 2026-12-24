@@ -21,6 +21,7 @@ class ItemImageBox extends StatelessWidget {
     this.backgroundColor = InventoryPalette.inputFill,
     this.borderColor = InventoryPalette.cardBorder,
     this.placeholderIconColor = InventoryPalette.textMuted,
+    this.fit = BoxFit.cover,
   });
 
   final String? imageUrl;
@@ -34,6 +35,7 @@ class ItemImageBox extends StatelessWidget {
   final Color backgroundColor;
   final Color borderColor;
   final Color placeholderIconColor;
+  final BoxFit fit;
 
   @override
   Widget build(BuildContext context) {
@@ -45,7 +47,7 @@ class ItemImageBox extends StatelessWidget {
     if (memoryBytes == null && hasLocalPath) {
       localWidget = LocalImageStorage.buildLocalImageWidget(
         localImagePath!.trim(),
-        fit: BoxFit.cover,
+        fit: fit,
         errorBuilder: (_, _, _) => _PlaceholderContent(
           icon: Icons.broken_image_outlined,
           iconSize: placeholderIconSize,
@@ -59,7 +61,7 @@ class ItemImageBox extends StatelessWidget {
     if (memoryBytes != null) {
       content = Image.memory(
         memoryBytes!,
-        fit: BoxFit.cover,
+        fit: fit,
         errorBuilder: (_, _, _) => _PlaceholderContent(
           icon: Icons.broken_image_outlined,
           iconSize: placeholderIconSize,
@@ -72,7 +74,7 @@ class ItemImageBox extends StatelessWidget {
     } else if (hasUrl) {
       content = Image.network(
         imageUrl!.trim(),
-        fit: BoxFit.cover,
+        fit: fit,
         loadingBuilder: (context, child, loadingProgress) {
           if (loadingProgress == null) return child;
           return Center(

@@ -1,11 +1,11 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../app/routes/app_routes.dart';
 import '../../../data/remote/supabase_service.dart';
+import '../../../widgets/luxury_toast.dart';
 import '../../items/controllers/item_controller.dart';
 import '../../notifications/controllers/notification_controller.dart';
 import '../../sync/controllers/sync_controller.dart';
@@ -277,15 +277,10 @@ class AuthController extends GetxController {
     required String message,
     bool isError = false,
   }) {
-    if (Get.testMode || Get.overlayContext == null) return;
-    Get.snackbar(
-      title,
-      message,
-      snackPosition: SnackPosition.BOTTOM,
-      margin: const EdgeInsets.all(16),
-      backgroundColor: isError ? Colors.red.shade700 : Colors.green.shade700,
-      colorText: Colors.white,
-      duration: const Duration(seconds: 3),
+    LuxuryToast.showStatus(
+      title: title,
+      message: message,
+      isError: isError,
     );
   }
 }
