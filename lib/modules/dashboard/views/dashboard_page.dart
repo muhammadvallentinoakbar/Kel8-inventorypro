@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
@@ -13,6 +11,8 @@ import '../../items/controllers/item_controller.dart';
 import '../../notifications/controllers/notification_controller.dart';
 import '../../sync/controllers/sync_controller.dart';
 import '../../transactions/controllers/stock_transaction_controller.dart';
+import 'widgets/dashboard_greeting_clock.dart';
+import 'widgets/dashboard_recent_activities.dart';
 
 /// Palet warna Luxury Dark Gold untuk Dashboard InventoryPro.
 class _DashColors {
@@ -479,36 +479,76 @@ class _DashboardPageState extends State<DashboardPage> {
                                 accentColor: _DashColors.goldHighlight,
                               ),
                               const SizedBox(height: 14),
-                              SaasEntrance(
-                                delay: const Duration(milliseconds: 70),
-                                child: Obx(
-                                  () => _SummaryKpiGrid(
-                                    isWide: isKpiRow,
-                                    totalProducts:
-                                        _itemController.totalProducts,
-                                    totalAvailableStock:
-                                        _itemController.totalAvailableStock,
-                                    lowStockCount:
-                                        _itemController.lowStockCount,
-                                    unreadNotificationCount:
-                                        _notificationController?.unreadCount ??
-                                        0,
-                                    totalInToday: _txController.totalInToday,
-                                    totalOutToday: _txController.totalOutToday,
-                                    onOpenItems: () =>
-                                        Get.toNamed(Routes.items),
-                                    onOpenHistory: () => Get.toNamed(
-                                      Routes.transactionHistory,
-                                    ),
-                                    onOpenNotifications: () =>
-                                        Get.toNamed(Routes.notifications),
+                              Obx(
+                                () => _SummaryKpiGrid(
+                                  isWide: isKpiRow,
+                                  totalProducts:
+                                      _itemController.totalProducts,
+                                  totalAvailableStock:
+                                      _itemController.totalAvailableStock,
+                                  lowStockCount:
+                                      _itemController.lowStockCount,
+                                  unreadNotificationCount:
+                                      _notificationController?.unreadCount ??
+                                      0,
+                                  totalInToday: _txController.totalInToday,
+                                  totalOutToday: _txController.totalOutToday,
+                                  onOpenItems: () =>
+                                      Get.toNamed(Routes.items),
+                                  onOpenHistory: () => Get.toNamed(
+                                    Routes.transactionHistory,
                                   ),
+                                  onOpenNotifications: () =>
+                                      Get.toNamed(Routes.notifications),
                                 ),
                               ),
                               const SizedBox(height: 28),
                               SaasEntrance(
                                 delay: const Duration(milliseconds: 130),
                                 child: bodyLayout,
+                              ),
+                              const SizedBox(height: 24),
+                              SaasEntrance(
+                                delay: const Duration(milliseconds: 170),
+                                child: Obx(() {
+                                  final activities =
+                                      DashboardActivityBuilder.build(
+                                        activeItems:
+                                            _itemController.items.toList(),
+                                        inactiveItems: _itemController
+                                            .inactiveItems
+                                            .toList(),
+                                        transactions: _txController
+                                            .transactions
+                                            .toList(),
+                                        limit: 8,
+                                      );
+                                  final isLoading =
+                                      _itemController.isLoading.value ||
+                                      _txController.isLoading.value;
+                                  final err =
+                                      _itemController.errorMessage.value ??
+                                      _txController.errorMessage.value;
+                                  return DashboardRecentActivitiesSection(
+                                    activities: activities,
+                                    isLoading: isLoading,
+                                    errorMessage: err,
+                                    onSeeAll: () => Get.toNamed(
+                                      Routes.transactionHistory,
+                                    ),
+                                    onRetry: _refreshAll,
+                                    onTapActivity: (activity) {
+                                      if (activity.isStockTransaction) {
+                                        Get.toNamed(Routes.transactionHistory);
+                                      } else if (activity.relatedItem != null) {
+                                        Get.toNamed(
+                                          Routes.itemDetail,
+                                          arguments: activity.relatedItem,
+                                        );
+                                      }
+                                    },
+                                  );
+                                }),
                               ),
                             ],
                           ),
@@ -601,7 +641,6 @@ class _HeroWelcomeCard extends StatelessWidget {
     final initial = displayName.trim().isNotEmpty
         ? displayName.trim()[0].toUpperCase()
         : 'U';
-    final today = DateFormat('EEEE, d MMMM y').format(DateTime.now());
 
     final userInfoRow = Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -647,39 +686,8 @@ class _HeroWelcomeCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  const Icon(
-                    Icons.calendar_today_rounded,
-                    size: 12.5,
-                    color: _DashColors.goldHighlight,
-                  ),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      today,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: _DashColors.goldHighlight,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.25,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 5),
-              Text(
-                'Halo, $displayName',
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: _DashColors.textPrimary,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.3,
-                ),
-              ),
-              const SizedBox(height: 2),
+              DashboardPersonalizedGreeting(displayName: displayName),
+              const SizedBox(height: 6),
               Text(
                 userEmail,
                 overflow: TextOverflow.ellipsis,
@@ -834,7 +842,7 @@ class _HeroWelcomeCard extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          const _DashboardLiveClock(compact: false),
+                          const DashboardLiveClock(compact: false),
                           const SizedBox(height: 12),
                           addButton,
                         ],
@@ -846,7 +854,7 @@ class _HeroWelcomeCard extends StatelessWidget {
                     children: [
                       userInfoRow,
                       const SizedBox(height: 14),
-                      const _DashboardLiveClock(compact: true),
+                      const DashboardLiveClock(compact: true),
                       const SizedBox(height: 12),
                       addButton,
                     ],
@@ -1099,43 +1107,47 @@ class _SummaryKpiGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fmt = NumberFormat.decimalPattern();
-    final cards = [
+    final rawCards = [
       _KpiCard(
+        staggerIndex: 0,
         title: 'Total Produk',
-        value: fmt.format(totalProducts),
+        numericValue: totalProducts,
         subtitle: 'Lihat daftar barang',
         icon: Icons.inventory_2_rounded,
         accentColor: _DashColors.goldHighlight,
         onTap: onOpenItems,
       ),
       _KpiCard(
+        staggerIndex: 1,
         title: 'Total Stok Tersedia',
-        value: fmt.format(totalAvailableStock),
+        numericValue: totalAvailableStock,
         subtitle: 'Akumulasi seluruh barang',
         icon: Icons.warehouse_rounded,
         accentColor: _DashColors.goldPrimary,
         onTap: onOpenItems,
       ),
       _KpiCard(
+        staggerIndex: 2,
         title: 'Barang Masuk Hari Ini',
-        value: fmt.format(totalInToday),
+        numericValue: totalInToday,
         subtitle: 'Lihat riwayat masuk',
         icon: Icons.arrow_downward_rounded,
         accentColor: _DashColors.emeraldStock,
         onTap: onOpenHistory,
       ),
       _KpiCard(
+        staggerIndex: 3,
         title: 'Barang Keluar Hari Ini',
-        value: fmt.format(totalOutToday),
+        numericValue: totalOutToday,
         subtitle: 'Lihat riwayat keluar',
         icon: Icons.arrow_upward_rounded,
         accentColor: _DashColors.roseAlert,
         onTap: onOpenHistory,
       ),
       _KpiCard(
+        staggerIndex: 4,
         title: 'Stok Menipis',
-        value: fmt.format(lowStockCount),
+        numericValue: lowStockCount,
         subtitle: unreadNotificationCount > 0
             ? '$unreadNotificationCount notifikasi belum dibaca'
             : (lowStockCount > 0 ? 'Perlu segera restock' : 'Semua aman'),
@@ -1144,6 +1156,17 @@ class _SummaryKpiGrid extends StatelessWidget {
         onTap: onOpenNotifications,
       ),
     ];
+
+    final cards = List<Widget>.generate(
+      rawCards.length,
+      (i) => SaasEntrance(
+        key: ValueKey('kpi_stagger_$i'),
+        delay: Duration(milliseconds: 80 * i),
+        duration: const Duration(milliseconds: 460),
+        offsetY: 16,
+        child: rawCards[i],
+      ),
+    );
 
     if (isWide) {
       return IntrinsicHeight(
@@ -1185,16 +1208,18 @@ class _SummaryKpiGrid extends StatelessWidget {
 
 class _KpiCard extends StatefulWidget {
   const _KpiCard({
+    required this.staggerIndex,
     required this.title,
-    required this.value,
+    required this.numericValue,
     required this.subtitle,
     required this.icon,
     required this.accentColor,
     this.onTap,
   });
 
+  final int staggerIndex;
   final String title;
-  final String value;
+  final int numericValue;
   final String subtitle;
   final IconData icon;
   final Color accentColor;
@@ -1206,10 +1231,11 @@ class _KpiCard extends StatefulWidget {
 
 class _KpiCardState extends State<_KpiCard> {
   bool _hovered = false;
+  bool _pressed = false;
 
   @override
   Widget build(BuildContext context) {
-    final borderColor = _hovered
+    final borderColor = (_hovered || _pressed)
         ? _DashColors.goldHighlight.withValues(alpha: 0.62)
         : _DashColors.goldPrimary.withValues(alpha: 0.25);
 
@@ -1219,178 +1245,296 @@ class _KpiCardState extends State<_KpiCard> {
           : SystemMouseCursors.basic,
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
+      child: AnimatedScale(
+        scale: _pressed ? 0.982 : 1.0,
+        duration: const Duration(milliseconds: 120),
         curve: Curves.easeOutCubic,
-        transform: Matrix4.translationValues(0, _hovered ? -3 : 0, 0),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: _hovered
-                ? [const Color(0xFF242118), _DashColors.bgSecondary]
-                : [_DashColors.cardBg, _DashColors.bgSecondary],
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          transform: Matrix4.translationValues(
+            0,
+            _pressed ? 0 : (_hovered ? -3 : 0),
+            0,
           ),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: borderColor, width: _hovered ? 1.2 : 1.0),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: _hovered ? 0.60 : 0.45),
-              blurRadius: _hovered ? 24 : 16,
-              offset: Offset(0, _hovered ? 10 : 6),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: (_hovered || _pressed)
+                  ? [const Color(0xFF242118), _DashColors.bgSecondary]
+                  : [_DashColors.cardBg, _DashColors.bgSecondary],
             ),
-            BoxShadow(
-              color: _DashColors.goldPrimary.withValues(
-                alpha: _hovered ? 0.16 : 0.05,
-              ),
-              blurRadius: _hovered ? 20 : 12,
-              spreadRadius: -2,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: borderColor,
+              width: (_hovered || _pressed) ? 1.2 : 1.0,
             ),
-          ],
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: widget.onTap,
-            splashColor: _DashColors.goldPrimary.withValues(alpha: 0.14),
-            highlightColor: _DashColors.goldPrimary.withValues(alpha: 0.06),
-            child: Stack(
-              children: [
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: 0,
-                  child: Container(
-                    height: 3,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          widget.accentColor,
-                          _DashColors.goldPrimary.withValues(alpha: 0.45),
-                        ],
-                      ),
-                    ),
-                  ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(
+                  alpha: _pressed ? 0.38 : (_hovered ? 0.60 : 0.45),
                 ),
-                Positioned(
-                  right: -24,
-                  top: -24,
-                  child: IgnorePointer(
+                blurRadius: _pressed ? 12 : (_hovered ? 24 : 16),
+                offset: Offset(0, _pressed ? 4 : (_hovered ? 10 : 6)),
+              ),
+              BoxShadow(
+                color: _DashColors.goldPrimary.withValues(
+                  alpha: (_hovered || _pressed) ? 0.16 : 0.05,
+                ),
+                blurRadius: (_hovered || _pressed) ? 20 : 12,
+                spreadRadius: -2,
+              ),
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: widget.onTap,
+              onHighlightChanged: widget.onTap != null
+                  ? (highlighted) {
+                      if (_pressed != highlighted) {
+                        setState(() => _pressed = highlighted);
+                      }
+                    }
+                  : null,
+              splashColor: _DashColors.goldPrimary.withValues(alpha: 0.16),
+              highlightColor: _DashColors.goldPrimary.withValues(alpha: 0.08),
+              child: Stack(
+                children: [
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 0,
                     child: Container(
-                      width: 90,
-                      height: 90,
+                      height: 3,
                       decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: RadialGradient(
+                        gradient: LinearGradient(
                           colors: [
-                            _DashColors.goldPrimary.withValues(
-                              alpha: _hovered ? 0.16 : 0.07,
-                            ),
-                            Colors.transparent,
+                            widget.accentColor,
+                            _DashColors.goldPrimary.withValues(alpha: 0.45),
                           ],
                         ),
                       ),
                     ),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: _DashColors.cardInner,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: widget.accentColor.withValues(
-                                  alpha: 0.35,
-                                ),
+                  Positioned(
+                    right: -24,
+                    top: -24,
+                    child: IgnorePointer(
+                      child: Container(
+                        width: 90,
+                        height: 90,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: RadialGradient(
+                            colors: [
+                              _DashColors.goldPrimary.withValues(
+                                alpha: (_hovered || _pressed) ? 0.16 : 0.07,
                               ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: widget.accentColor.withValues(
-                                    alpha: 0.14,
-                                  ),
-                                  blurRadius: 10,
-                                ),
-                              ],
-                            ),
-                            child: Icon(
-                              widget.icon,
-                              color: widget.accentColor,
-                              size: 21,
-                            ),
+                              Colors.transparent,
+                            ],
                           ),
-                          if (widget.onTap != null)
-                            AnimatedContainer(
-                              duration: const Duration(milliseconds: 180),
-                              padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                color: _hovered
-                                    ? _DashColors.goldPrimary.withValues(
-                                        alpha: 0.18,
-                                      )
-                                    : _DashColors.cardInner,
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(
-                                  color: _DashColors.goldPrimary.withValues(
-                                    alpha: _hovered ? 0.45 : 0.16,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            TweenAnimationBuilder<double>(
+                              tween: Tween<double>(begin: 0.80, end: 1.0),
+                              duration: Duration(
+                                milliseconds: 480 + widget.staggerIndex * 70,
+                              ),
+                              curve: Curves.easeOutBack,
+                              builder: (context, scale, child) =>
+                                  Transform.scale(scale: scale, child: child),
+                              child: Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: _DashColors.cardInner,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: widget.accentColor.withValues(
+                                      alpha: 0.35,
+                                    ),
                                   ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: widget.accentColor.withValues(
+                                        alpha: 0.14,
+                                      ),
+                                      blurRadius: 10,
+                                    ),
+                                  ],
+                                ),
+                                child: Icon(
+                                  widget.icon,
+                                  color: widget.accentColor,
+                                  size: 21,
                                 ),
                               ),
-                              child: Icon(
-                                Icons.arrow_forward_ios_rounded,
-                                size: 12,
-                                color: _hovered
-                                    ? _DashColors.goldHighlight
-                                    : _DashColors.textSecondary,
+                            ),
+                            if (widget.onTap != null)
+                              AnimatedContainer(
+                                duration: const Duration(milliseconds: 180),
+                                padding: const EdgeInsets.all(6),
+                                decoration: BoxDecoration(
+                                  color: (_hovered || _pressed)
+                                      ? _DashColors.goldPrimary.withValues(
+                                          alpha: 0.18,
+                                        )
+                                      : _DashColors.cardInner,
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: _DashColors.goldPrimary.withValues(
+                                      alpha:
+                                          (_hovered || _pressed) ? 0.45 : 0.16,
+                                    ),
+                                  ),
+                                ),
+                                child: Icon(
+                                  Icons.arrow_forward_ios_rounded,
+                                  size: 12,
+                                  color: (_hovered || _pressed)
+                                      ? _DashColors.goldHighlight
+                                      : _DashColors.textSecondary,
+                                ),
                               ),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        widget.value,
-                        style: Theme.of(context).textTheme.headlineMedium
-                            ?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              color: _DashColors.textPrimary,
-                              letterSpacing: -0.5,
-                            ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        widget.title,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          color: _DashColors.textPrimary,
-                          fontSize: 13.5,
+                          ],
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        widget.subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: _DashColors.textSecondary,
-                          fontSize: 12,
+                        const SizedBox(height: 16),
+                        _AnimatedStatNumber(
+                          value: widget.numericValue,
+                          style: Theme.of(context).textTheme.headlineMedium
+                              ?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                color: _DashColors.textPrimary,
+                                letterSpacing: -0.5,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 4),
+                        Text(
+                          widget.title,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: _DashColors.textPrimary,
+                            fontSize: 13.5,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          widget.subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: _DashColors.textSecondary,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Widget angka statistik dengan animasi Count-Up halus dari 0 (atau dari nilai
+/// sebelumnya saat data diperbarui) tepat menuju nilai asli dengan kurva easeOutCubic.
+class _AnimatedStatNumber extends StatefulWidget {
+  const _AnimatedStatNumber({
+    required this.value,
+    this.style,
+  });
+
+  final int value;
+  final TextStyle? style;
+
+  @override
+  State<_AnimatedStatNumber> createState() => _AnimatedStatNumberState();
+}
+
+class _AnimatedStatNumberState extends State<_AnimatedStatNumber>
+    with SingleTickerProviderStateMixin {
+  static final NumberFormat _formatter = NumberFormat.decimalPattern();
+
+  late final AnimationController _controller;
+  late Animation<double> _animation;
+  int _displayedValue = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1000),
+    );
+    _startCountUp(from: 0, to: widget.value);
+  }
+
+  @override
+  void didUpdateWidget(covariant _AnimatedStatNumber oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.value != widget.value) {
+      _startCountUp(from: _displayedValue, to: widget.value);
+    }
+  }
+
+  void _startCountUp({required int from, required int to}) {
+    if (from == to) {
+      _displayedValue = to;
+      _animation = AlwaysStoppedAnimation<double>(to.toDouble());
+      return;
+    }
+
+    _animation = Tween<double>(
+      begin: from.toDouble(),
+      end: to.toDouble(),
+    ).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
+    );
+
+    _controller
+      ..reset()
+      ..forward();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final raw = _controller.isAnimating
+            ? _animation.value.round()
+            : widget.value;
+        _displayedValue = raw;
+        return Text(
+          _formatter.format(raw),
+          style: widget.style,
+        );
+      },
     );
   }
 }
@@ -2034,258 +2178,6 @@ class _NotificationBellButton extends StatelessWidget {
             ),
         ],
       ),
-    );
-  }
-}
-
-/// Komponen jam digital 24 jam, hari, dan tanggal berbahasa Indonesia secara
-/// real-time yang diperbarui setiap detik pada Dashboard InventoryPro.
-class _DashboardLiveClock extends StatefulWidget {
-  const _DashboardLiveClock({required this.compact});
-
-  final bool compact;
-
-  @override
-  State<_DashboardLiveClock> createState() => _DashboardLiveClockState();
-}
-
-class _DashboardLiveClockState extends State<_DashboardLiveClock> {
-  static const List<String> _idDays = [
-    'Senin',
-    'Selasa',
-    'Rabu',
-    'Kamis',
-    'Jumat',
-    'Sabtu',
-    'Minggu',
-  ];
-
-  static const List<String> _idMonths = [
-    'Januari',
-    'Februari',
-    'Maret',
-    'April',
-    'Mei',
-    'Juni',
-    'Juli',
-    'Agustus',
-    'September',
-    'Oktober',
-    'November',
-    'Desember',
-  ];
-
-  Timer? _timer;
-  late DateTime _now;
-
-  @override
-  void initState() {
-    super.initState();
-    _now = DateTime.now();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted) return;
-      setState(() {
-        _now = DateTime.now();
-      });
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    _timer = null;
-    super.dispose();
-  }
-
-  String _formatTime24(DateTime dt) {
-    try {
-      return DateFormat('HH:mm:ss', 'id_ID').format(dt);
-    } catch (_) {
-      final hh = dt.hour.toString().padLeft(2, '0');
-      final mm = dt.minute.toString().padLeft(2, '0');
-      final ss = dt.second.toString().padLeft(2, '0');
-      return '$hh:$mm:$ss';
-    }
-  }
-
-  String _formatIndonesianDay(DateTime dt) {
-    try {
-      return DateFormat('EEEE', 'id_ID').format(dt);
-    } catch (_) {
-      return _idDays[dt.weekday - 1];
-    }
-  }
-
-  String _formatIndonesianDate(DateTime dt) {
-    try {
-      return DateFormat('d MMMM yyyy', 'id_ID').format(dt);
-    } catch (_) {
-      final month = _idMonths[dt.month - 1];
-      return '${dt.day} $month ${dt.year}';
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final timeText = _formatTime24(_now);
-    final dayText = _formatIndonesianDay(_now);
-    final dateText = _formatIndonesianDate(_now);
-
-    return Container(
-      key: const ValueKey('dashboard_live_clock'),
-      padding: EdgeInsets.symmetric(
-        horizontal: widget.compact ? 14 : 16,
-        vertical: widget.compact ? 10 : 11,
-      ),
-      decoration: BoxDecoration(
-        color: _DashColors.cardInner.withValues(alpha: 0.86),
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(
-          color: _DashColors.goldPrimary.withValues(alpha: 0.34),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.36),
-            blurRadius: 14,
-            offset: const Offset(0, 6),
-          ),
-          BoxShadow(
-            color: _DashColors.goldPrimary.withValues(alpha: 0.08),
-            blurRadius: 16,
-            spreadRadius: -2,
-          ),
-        ],
-      ),
-      child: widget.compact
-          ? Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(7.5),
-                  decoration: BoxDecoration(
-                    color: _DashColors.goldPrimary.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: _DashColors.goldPrimary.withValues(alpha: 0.28),
-                    ),
-                  ),
-                  child: const Icon(
-                    Icons.schedule_rounded,
-                    size: 17,
-                    color: _DashColors.goldHighlight,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Text(
-                  timeText,
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    color: _DashColors.textPrimary,
-                    letterSpacing: 1.0,
-                    fontFeatures: [FontFeature.tabularFigures()],
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        dayText,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: _DashColors.goldHighlight,
-                        ),
-                      ),
-                      Text(
-                        dateText,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                          color: _DashColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            )
-          : Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8.5),
-                  decoration: BoxDecoration(
-                    color: _DashColors.goldPrimary.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(11),
-                    border: Border.all(
-                      color: _DashColors.goldPrimary.withValues(alpha: 0.30),
-                    ),
-                  ),
-                  child: const Icon(
-                    Icons.schedule_rounded,
-                    size: 18,
-                    color: _DashColors.goldHighlight,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      timeText,
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        color: _DashColors.textPrimary,
-                        letterSpacing: 1.1,
-                        height: 1.1,
-                        fontFeatures: [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          dayText,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: _DashColors.goldHighlight,
-                          ),
-                        ),
-                        const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 6),
-                          child: Text(
-                            '•',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: _DashColors.textSecondary,
-                            ),
-                          ),
-                        ),
-                        Text(
-                          dateText,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: _DashColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ],
-            ),
     );
   }
 }

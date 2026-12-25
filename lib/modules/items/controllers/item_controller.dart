@@ -48,6 +48,7 @@ class ItemController extends GetxController {
   final LocationService _locationService;
 
   final RxList<ItemModel> items = <ItemModel>[].obs;
+  final RxList<ItemModel> inactiveItems = <ItemModel>[].obs;
   final RxList<CategoryModel> categories = <CategoryModel>[].obs;
 
   final RxBool isLoading = false.obs;
@@ -119,9 +120,11 @@ class ItemController extends GetxController {
       final results = await Future.wait([
         _repository.fetchItems(),
         _repository.fetchCategories(),
+        _repository.fetchInactiveItems(),
       ]);
       items.assignAll(results[0] as List<ItemModel>);
       categories.assignAll(results[1] as List<CategoryModel>);
+      inactiveItems.assignAll(results[2] as List<ItemModel>);
       await _evaluateLowStockNotifications();
     } catch (e) {
       final message = _mapError(e);
@@ -522,6 +525,15 @@ class ItemController extends GetxController {
         item,
       );
       items.removeWhere((element) => element.id == item.id);
+      inactiveItems.removeWhere((element) => element.id == item.id);
+      inactiveItems.insert(
+        0,
+        item.copyWith(
+          isActive: false,
+          isDeleted: permanentlyDeleted,
+          updatedAt: DateTime.now().toUtc(),
+        ),
+      );
       await _evaluateLowStockNotifications();
       await _refreshSyncQueueAndMaybeSync();
 
@@ -547,6 +559,7 @@ class ItemController extends GetxController {
   /// Membersihkan state memori saat logout.
   void clearLocalState() {
     items.clear();
+    inactiveItems.clear();
     categories.clear();
     searchQuery.value = '';
     selectedCategoryId.value = null;

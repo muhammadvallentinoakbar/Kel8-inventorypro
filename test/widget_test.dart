@@ -14,6 +14,8 @@ import 'package:inventory_pro/data/repositories/stock_transaction_repository.dar
 import 'package:inventory_pro/data/services/image_picker_service.dart';
 import 'package:inventory_pro/main.dart';
 import 'package:inventory_pro/modules/auth/controllers/auth_controller.dart';
+import 'package:inventory_pro/modules/dashboard/views/widgets/dashboard_greeting_clock.dart';
+import 'package:inventory_pro/modules/dashboard/views/widgets/dashboard_recent_activities.dart';
 import 'package:inventory_pro/modules/items/controllers/item_controller.dart';
 import 'package:inventory_pro/modules/transactions/controllers/stock_transaction_controller.dart';
 
@@ -360,6 +362,10 @@ void main() {
 
     expect(find.text('Dashboard InventoryPro'), findsOneWidget);
     expect(find.byKey(const ValueKey('dashboard_live_clock')), findsOneWidget);
+    expect(
+      find.text('Semoga aktivitas inventaris hari ini berjalan lancar.'),
+      findsOneWidget,
+    );
     expect(find.textContaining(RegExp(r'^\d{2}:\d{2}:\d{2}$')), findsOneWidget);
     expect(
       find.textContaining(
@@ -384,6 +390,405 @@ void main() {
     expect(find.text('Barang Masuk Hari Ini'), findsOneWidget);
     expect(find.text('Barang Keluar Hari Ini'), findsOneWidget);
   });
+
+  test('DashboardGreetingInfo maps local hours to Indonesian greetings', () {
+    expect(
+      DashboardGreetingInfo.fromDateTime(DateTime(2026, 12, 25, 5, 0)).greeting,
+      'Selamat pagi',
+    );
+    expect(
+      DashboardGreetingInfo.fromDateTime(
+        DateTime(2026, 12, 25, 10, 59),
+      ).greeting,
+      'Selamat pagi',
+    );
+    expect(
+      DashboardGreetingInfo.fromDateTime(
+        DateTime(2026, 12, 25, 11, 0),
+      ).greeting,
+      'Selamat siang',
+    );
+    expect(
+      DashboardGreetingInfo.fromDateTime(
+        DateTime(2026, 12, 25, 14, 59),
+      ).greeting,
+      'Selamat siang',
+    );
+    expect(
+      DashboardGreetingInfo.fromDateTime(
+        DateTime(2026, 12, 25, 15, 0),
+      ).greeting,
+      'Selamat sore',
+    );
+    expect(
+      DashboardGreetingInfo.fromDateTime(
+        DateTime(2026, 12, 25, 17, 59),
+      ).greeting,
+      'Selamat sore',
+    );
+    expect(
+      DashboardGreetingInfo.fromDateTime(
+        DateTime(2026, 12, 25, 18, 0),
+      ).greeting,
+      'Selamat malam',
+    );
+    expect(
+      DashboardGreetingInfo.fromDateTime(DateTime(2026, 12, 25, 4, 59)).greeting,
+      'Selamat malam',
+    );
+  });
+
+  testWidgets(
+    'DashboardPersonalizedGreeting and DashboardLiveClock tick & handle missing name cleanly',
+    (WidgetTester tester) async {
+      var mockNow = DateTime(2026, 12, 25, 20, 32, 45); // Jumat 25 Des 2026
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                DashboardPersonalizedGreeting(
+                  displayName: 'Muhammad Vallentino Akbar',
+                  nowProvider: () => mockNow,
+                ),
+                DashboardLiveClock(
+                  compact: false,
+                  nowProvider: () => mockNow,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      expect(
+        find.text('Selamat malam, Muhammad Vallentino Akbar!'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Semoga aktivitas inventaris hari ini berjalan lancar.'),
+        findsOneWidget,
+      );
+      expect(find.text('20:32:45'), findsOneWidget);
+      expect(find.text('Jumat'), findsOneWidget);
+      expect(find.text('25 Desember 2026'), findsOneWidget);
+
+      // Maju 1 detik dan pastikan jam real-time diperbarui tanpa duplikasi timer.
+      mockNow = mockNow.add(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('20:32:46'), findsOneWidget);
+
+      // Uji fallback nama pengguna saat tidak tersedia ('Pengguna').
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: DashboardPersonalizedGreeting(
+              displayName: 'Pengguna',
+              nowProvider: () => DateTime(2026, 12, 25, 8, 15, 0),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Selamat pagi!'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'DashboardPage KPI cards animate count-up accurately, update on transactions, and keep navigation',
+    (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(1280, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final itemsStore = <ItemModel>[
+        const ItemModel(
+          id: 'item-1',
+          userId: 'user-1',
+          name: 'Printer Thermal',
+          sku: 'PRN-001',
+          unit: 'unit',
+          stock: 80,
+          minStock: 10,
+          rackLocation: 'Rak A-01',
+        ),
+        const ItemModel(
+          id: 'item-2',
+          userId: 'user-1',
+          name: 'Label Barcode',
+          sku: 'LBL-002',
+          unit: 'roll',
+          stock: 20,
+          minStock: 25,
+          rackLocation: 'Rak B-02',
+        ),
+      ];
+      final now = DateTime.now();
+      final txStore = <StockTransactionModel>[
+        StockTransactionModel(
+          id: 'tx-1',
+          itemId: 'item-1',
+          userId: 'user-1',
+          tipe: StockTransactionType.inType,
+          jumlah: 25,
+          tanggal: now,
+          itemName: 'Printer Thermal',
+          itemSku: 'PRN-001',
+          itemUnit: 'unit',
+        ),
+        StockTransactionModel(
+          id: 'tx-2',
+          itemId: 'item-2',
+          userId: 'user-1',
+          tipe: StockTransactionType.outType,
+          jumlah: 10,
+          tanggal: now,
+          itemName: 'Label Barcode',
+          itemSku: 'LBL-002',
+          itemUnit: 'roll',
+        ),
+      ];
+
+      Get.replace<ItemController>(
+        ItemController(repository: _FakeItemRepository(itemsStore)),
+      );
+      Get.replace<StockTransactionController>(
+        StockTransactionController(
+          repository: _FakeStockTransactionRepository(itemsStore, txStore),
+        ),
+      );
+      final itemCtrl = Get.find<ItemController>();
+      final txCtrl = Get.find<StockTransactionController>();
+      itemCtrl.items.assignAll(itemsStore);
+      txCtrl.transactions.assignAll(txStore);
+
+      await tester.pumpWidget(
+        GetMaterialApp(initialRoute: Routes.dashboard, getPages: AppPages.pages),
+      );
+
+      // Pada frame awal t=0, animasi Count-Up mulai dari 0 sebelum mencapai 100.
+      expect(find.text('100'), findsNothing);
+
+      // Setelah animasi Count-Up dan Staggered Entrance selesai, angka tepat sesuai data.
+      await tester.pumpAndSettle();
+      expect(find.text('2'), findsWidgets);
+      expect(find.text('100'), findsOneWidget);
+      expect(find.text('25'), findsWidgets);
+      expect(find.text('10'), findsWidgets);
+      expect(find.text('1'), findsWidgets);
+
+      // Simulasikan transaksi masuk baru dan pastikan nilai beranimasi menuju nilai terbaru.
+      txCtrl.transactions.insert(
+        0,
+        StockTransactionModel(
+          id: 'tx-3',
+          itemId: 'item-1',
+          userId: 'user-1',
+          tipe: StockTransactionType.inType,
+          jumlah: 15,
+          tanggal: now,
+          itemName: 'Printer Thermal',
+          itemSku: 'PRN-001',
+          itemUnit: 'unit',
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('40'), findsOneWidget);
+
+      // Pastikan kartu KPI tetap dapat diklik menuju halaman tujuan.
+      await tester.tap(find.text('Total Produk'));
+      await tester.pumpAndSettle();
+      expect(Get.currentRoute, Routes.items);
+    },
+  );
+
+  test(
+    'DashboardActivityBuilder aggregates real activities, sorts descending, and deduplicates stock-linked updates',
+    () {
+      final t1 = DateTime(2026, 12, 25, 9, 0); // item1 added
+      final t2 = DateTime(2026, 12, 25, 10, 0); // item1 edited
+      final t3 = DateTime(2026, 12, 25, 11, 0); // tx IN on item2
+      final t4 = DateTime(2026, 12, 25, 12, 0); // tx OUT on item1
+      final t5 = DateTime(2026, 12, 25, 13, 0); // item3 deactivated (soft delete)
+
+      final activeItems = <ItemModel>[
+        ItemModel(
+          id: 'item-1',
+          userId: 'user-1',
+          name: 'Scanner Barcode',
+          sku: 'SCN-01',
+          unit: 'unit',
+          stock: 8,
+          minStock: 2,
+          categoryName: 'Elektronik',
+          rackLocation: 'A-01',
+          createdAt: t1,
+          updatedAt: t2,
+        ),
+        ItemModel(
+          id: 'item-2',
+          userId: 'user-1',
+          name: 'Kertas Thermal',
+          sku: 'KRT-02',
+          unit: 'roll',
+          stock: 30,
+          minStock: 5,
+          createdAt: t1,
+          // Simulasi RPC transaksi menaikkan items.updated_at berdekatan dengan t3:
+          // harus dideduplikasi agar tidak muncul ganda bersama Stok Masuk.
+          updatedAt: t3.add(const Duration(seconds: 2)),
+        ),
+      ];
+      final inactiveItems = <ItemModel>[
+        ItemModel(
+          id: 'item-3',
+          userId: 'user-1',
+          name: 'Tinta Lama',
+          sku: 'TNT-03',
+          unit: 'botol',
+          stock: 0,
+          minStock: 2,
+          isActive: false,
+          hasTransactions: true,
+          createdAt: t1,
+          updatedAt: t5,
+        ),
+      ];
+      final txs = <StockTransactionModel>[
+        StockTransactionModel(
+          id: 'tx-in',
+          itemId: 'item-2',
+          userId: 'user-1',
+          tipe: StockTransactionType.inType,
+          jumlah: 20,
+          tanggal: t3,
+          catatan: 'Restock mingguan',
+          userName: 'Alfin',
+        ),
+        StockTransactionModel(
+          id: 'tx-out',
+          itemId: 'item-1',
+          userId: 'user-1',
+          tipe: StockTransactionType.outType,
+          jumlah: 2,
+          tanggal: t4,
+          catatan: 'Pengiriman cabang',
+          userName: 'Budi',
+        ),
+      ];
+
+      final activities = DashboardActivityBuilder.build(
+        activeItems: activeItems,
+        inactiveItems: inactiveItems,
+        transactions: txs,
+        limit: 8,
+      );
+
+      expect(activities.map((e) => e.typeLabel).toList(), [
+        'Barang Dinonaktifkan',
+        'Stok Keluar',
+        'Stok Masuk',
+        'Barang Diperbarui',
+        'Barang Ditambahkan',
+        'Barang Ditambahkan',
+        'Barang Ditambahkan',
+      ]);
+      expect(activities[1].quantityText, '-2 unit');
+      expect(activities[2].quantityText, '+20 roll');
+      expect(activities[2].itemName, 'Kertas Thermal');
+    },
+  );
+
+  testWidgets(
+    'DashboardPage shows Aktivitas Terbaru empty state, live updates across CRUD & transactions, and Lihat Semua navigation',
+    (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(1280, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final itemsStore = <ItemModel>[];
+      final txStore = <StockTransactionModel>[];
+      Get.replace<ItemController>(
+        ItemController(repository: _FakeItemRepository(itemsStore)),
+      );
+      Get.replace<StockTransactionController>(
+        StockTransactionController(
+          repository: _FakeStockTransactionRepository(itemsStore, txStore),
+        ),
+      );
+
+      await tester.pumpWidget(
+        GetMaterialApp(initialRoute: Routes.dashboard, getPages: AppPages.pages),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Aktivitas Terbaru'), findsOneWidget);
+      expect(
+        find.text('Pantau aktivitas inventaris terkini.'),
+        findsOneWidget,
+      );
+      expect(find.text('Belum ada aktivitas terbaru'), findsOneWidget);
+
+      // Tambah, perbarui, dan catat transaksi stok lalu verifikasi Dashboard terbarui otomatis.
+      final now = DateTime.now();
+      final itemCtrl = Get.find<ItemController>();
+      final txCtrl = Get.find<StockTransactionController>();
+
+      itemCtrl.items.add(
+        ItemModel(
+          id: 'item-10',
+          userId: 'user-1',
+          name: 'Mouse Wireless Pro',
+          sku: 'MSE-010',
+          unit: 'pcs',
+          stock: 15,
+          minStock: 4,
+          categoryName: 'Aksesoris',
+          rackLocation: 'E-02',
+          createdAt: now.subtract(const Duration(minutes: 10)),
+          updatedAt: now.subtract(const Duration(minutes: 5)),
+        ),
+      );
+      txCtrl.transactions.add(
+        StockTransactionModel(
+          id: 'tx-10',
+          itemId: 'item-10',
+          userId: 'user-1',
+          tipe: StockTransactionType.inType,
+          jumlah: 10,
+          tanggal: now,
+          catatan: 'Stok awal masuk',
+          itemName: 'Mouse Wireless Pro',
+          itemSku: 'MSE-010',
+          itemUnit: 'pcs',
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Belum ada aktivitas terbaru'), findsNothing);
+      expect(find.text('Stok Masuk'), findsOneWidget);
+      expect(find.text('+10 pcs'), findsOneWidget);
+      expect(find.text('Barang Diperbarui'), findsOneWidget);
+      expect(find.text('Barang Ditambahkan'), findsOneWidget);
+
+      // Uji tampilan mobile responsif tanpa overflow.
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      await tester.pumpAndSettle();
+      expect(find.text('Aktivitas Terbaru'), findsOneWidget);
+
+      // Uji tombol Lihat Semua pada section Aktivitas Terbaru.
+      final recentSection = find.byKey(
+        const ValueKey('dashboard_recent_activities_section'),
+      );
+      final seeAllButton = find.descendant(
+        of: recentSection,
+        matching: find.text('Lihat Semua'),
+      );
+      await tester.ensureVisible(seeAllButton);
+      await tester.pumpAndSettle();
+      await tester.tap(seeAllButton);
+      await tester.pumpAndSettle();
+      expect(Get.currentRoute, Routes.transactionHistory);
+    },
+  );
 
   test('ImagePickerService validates file type and max 5 MB size', () {
     final service = ImagePickerService();

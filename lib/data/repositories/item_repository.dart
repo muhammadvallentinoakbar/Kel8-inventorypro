@@ -62,6 +62,20 @@ class ItemRepository {
     return _localStore.getItems(resolvedUserId, activeOnly: true);
   }
 
+  /// Mengambil barang yang dinonaktifkan/dihapus (soft delete) dari penyimpanan
+  /// lokal SQLite milik pengguna aktif untuk riwayat aktivitas.
+  Future<List<ItemModel>> fetchInactiveItems({String? userId}) async {
+    if (!SupabaseService.isInitialized || !_supabaseService.isAuthenticated) {
+      return const [];
+    }
+    final resolvedUserId = userId ?? _requireUserId;
+    final allItems = await _localStore.getItems(
+      resolvedUserId,
+      activeOnly: false,
+    );
+    return allItems.where((item) => !item.isActive || item.isDeleted).toList();
+  }
+
   /// Mengambil daftar kategori dari penyimpanan lokal SQLite.
   Future<List<CategoryModel>> fetchCategories({String? userId}) async {
     final resolvedUserId = userId ?? _requireUserId;
