@@ -262,15 +262,18 @@ void main() {
         await tester.tap(find.text('Terapkan Rentang'));
         await tester.pumpAndSettle();
         expect(controller.selectedPeriod.value, ReportPeriodType.custom);
+        expect(tester.takeException(), isNull);
 
         // Verify responsive mobile layout and Rentang Khusus dialog render without overflow
         await tester.binding.setSurfaceSize(const Size(390, 844));
         await tester.pumpAndSettle();
         expect(find.text('Laporan Inventory'), findsWidgets);
+        expect(tester.takeException(), isNull);
 
         await tester.tap(find.text('Ubah Tanggal'));
         await tester.pumpAndSettle();
         expect(find.text('Rentang Tanggal Khusus'), findsOneWidget);
+        expect(tester.takeException(), isNull);
         await tester.tap(find.text('Batal'));
         await tester.pumpAndSettle();
       },

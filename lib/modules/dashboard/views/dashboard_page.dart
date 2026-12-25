@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
@@ -828,14 +830,24 @@ class _HeroWelcomeCard extends StatelessWidget {
                     children: [
                       Expanded(child: userInfoRow),
                       const SizedBox(width: 20),
-                      addButton,
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          const _DashboardLiveClock(compact: false),
+                          const SizedBox(height: 12),
+                          addButton,
+                        ],
+                      ),
                     ],
                   )
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       userInfoRow,
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 14),
+                      const _DashboardLiveClock(compact: true),
+                      const SizedBox(height: 12),
                       addButton,
                     ],
                   ),
@@ -2022,6 +2034,258 @@ class _NotificationBellButton extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// Komponen jam digital 24 jam, hari, dan tanggal berbahasa Indonesia secara
+/// real-time yang diperbarui setiap detik pada Dashboard InventoryPro.
+class _DashboardLiveClock extends StatefulWidget {
+  const _DashboardLiveClock({required this.compact});
+
+  final bool compact;
+
+  @override
+  State<_DashboardLiveClock> createState() => _DashboardLiveClockState();
+}
+
+class _DashboardLiveClockState extends State<_DashboardLiveClock> {
+  static const List<String> _idDays = [
+    'Senin',
+    'Selasa',
+    'Rabu',
+    'Kamis',
+    'Jumat',
+    'Sabtu',
+    'Minggu',
+  ];
+
+  static const List<String> _idMonths = [
+    'Januari',
+    'Februari',
+    'Maret',
+    'April',
+    'Mei',
+    'Juni',
+    'Juli',
+    'Agustus',
+    'September',
+    'Oktober',
+    'November',
+    'Desember',
+  ];
+
+  Timer? _timer;
+  late DateTime _now;
+
+  @override
+  void initState() {
+    super.initState();
+    _now = DateTime.now();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      setState(() {
+        _now = DateTime.now();
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _timer = null;
+    super.dispose();
+  }
+
+  String _formatTime24(DateTime dt) {
+    try {
+      return DateFormat('HH:mm:ss', 'id_ID').format(dt);
+    } catch (_) {
+      final hh = dt.hour.toString().padLeft(2, '0');
+      final mm = dt.minute.toString().padLeft(2, '0');
+      final ss = dt.second.toString().padLeft(2, '0');
+      return '$hh:$mm:$ss';
+    }
+  }
+
+  String _formatIndonesianDay(DateTime dt) {
+    try {
+      return DateFormat('EEEE', 'id_ID').format(dt);
+    } catch (_) {
+      return _idDays[dt.weekday - 1];
+    }
+  }
+
+  String _formatIndonesianDate(DateTime dt) {
+    try {
+      return DateFormat('d MMMM yyyy', 'id_ID').format(dt);
+    } catch (_) {
+      final month = _idMonths[dt.month - 1];
+      return '${dt.day} $month ${dt.year}';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final timeText = _formatTime24(_now);
+    final dayText = _formatIndonesianDay(_now);
+    final dateText = _formatIndonesianDate(_now);
+
+    return Container(
+      key: const ValueKey('dashboard_live_clock'),
+      padding: EdgeInsets.symmetric(
+        horizontal: widget.compact ? 14 : 16,
+        vertical: widget.compact ? 10 : 11,
+      ),
+      decoration: BoxDecoration(
+        color: _DashColors.cardInner.withValues(alpha: 0.86),
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(
+          color: _DashColors.goldPrimary.withValues(alpha: 0.34),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.36),
+            blurRadius: 14,
+            offset: const Offset(0, 6),
+          ),
+          BoxShadow(
+            color: _DashColors.goldPrimary.withValues(alpha: 0.08),
+            blurRadius: 16,
+            spreadRadius: -2,
+          ),
+        ],
+      ),
+      child: widget.compact
+          ? Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(7.5),
+                  decoration: BoxDecoration(
+                    color: _DashColors.goldPrimary.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: _DashColors.goldPrimary.withValues(alpha: 0.28),
+                    ),
+                  ),
+                  child: const Icon(
+                    Icons.schedule_rounded,
+                    size: 17,
+                    color: _DashColors.goldHighlight,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  timeText,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: _DashColors.textPrimary,
+                    letterSpacing: 1.0,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        dayText,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: _DashColors.goldHighlight,
+                        ),
+                      ),
+                      Text(
+                        dateText,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: _DashColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            )
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8.5),
+                  decoration: BoxDecoration(
+                    color: _DashColors.goldPrimary.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(11),
+                    border: Border.all(
+                      color: _DashColors.goldPrimary.withValues(alpha: 0.30),
+                    ),
+                  ),
+                  child: const Icon(
+                    Icons.schedule_rounded,
+                    size: 18,
+                    color: _DashColors.goldHighlight,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      timeText,
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        color: _DashColors.textPrimary,
+                        letterSpacing: 1.1,
+                        height: 1.1,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          dayText,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: _DashColors.goldHighlight,
+                          ),
+                        ),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 6),
+                          child: Text(
+                            '•',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: _DashColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          dateText,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: _DashColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ],
+            ),
     );
   }
 }

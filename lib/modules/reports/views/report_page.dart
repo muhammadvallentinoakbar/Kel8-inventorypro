@@ -3053,12 +3053,16 @@ class _GoldGradientButtonState extends State<_GoldGradientButton> {
                         color: _ReportColors.bgPrimary,
                       ),
                     const SizedBox(width: 8),
-                    Text(
-                      widget.label,
-                      style: const TextStyle(
-                        color: _ReportColors.bgPrimary,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 13.5,
+                    Flexible(
+                      child: Text(
+                        widget.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: _ReportColors.bgPrimary,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13.5,
+                        ),
                       ),
                     ),
                   ],
@@ -3364,10 +3368,6 @@ class _LuxuryCustomDateRangeDialogState
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
-    final isWide = media.size.width >= 760;
-    final isCompactMobile = media.size.width < 520;
-    final isDualMonth = isWide;
-
     final shortDateFormat = DateFormat('dd MMM yyyy', 'id_ID');
     final weekdayFormat = DateFormat('EEEE', 'id_ID');
     final monthYearFormat = DateFormat('MMMM yyyy', 'id_ID');
@@ -3376,21 +3376,31 @@ class _LuxuryCustomDateRangeDialogState
     final now = DateTime.now();
     final today = _dateOnly(now);
 
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: isWide ? 24 : 12,
-          vertical: isWide ? 20 : 14,
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: isWide ? 860 : 470,
-              maxHeight: media.size.height * 0.92,
+    return LayoutBuilder(
+      builder: (context, viewport) {
+        final viewportWidth = viewport.maxWidth.isFinite
+            ? viewport.maxWidth
+            : media.size.width;
+        final isWide = viewportWidth >= 760;
+        final isCompactMobile = viewportWidth < 520;
+        final isDualMonth = isWide;
+
+        return Center(
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: isWide ? 24 : 12,
+              vertical: isWide ? 20 : 14,
             ),
-            child: Container(
-              decoration: BoxDecoration(
+            child: Material(
+              color: Colors.transparent,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: isWide ? 860 : 470,
+                  maxHeight: media.size.height * 0.92,
+                ),
+                child: Container(
+                  width: double.infinity,
+                  decoration: BoxDecoration(
                 gradient: const LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
@@ -3417,6 +3427,7 @@ class _LuxuryCustomDateRangeDialogState
                 borderRadius: BorderRadius.circular(22),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     // Header
                     Container(
@@ -4039,6 +4050,8 @@ class _LuxuryCustomDateRangeDialogState
           ),
         ),
       ),
+    );
+      },
     );
   }
 }

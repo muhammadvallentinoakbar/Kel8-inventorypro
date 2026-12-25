@@ -359,13 +359,24 @@ void main() {
     );
 
     expect(find.text('Dashboard InventoryPro'), findsOneWidget);
+    expect(find.byKey(const ValueKey('dashboard_live_clock')), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^\d{2}:\d{2}:\d{2}$')), findsOneWidget);
+    expect(
+      find.textContaining(
+        RegExp(r'^(Senin|Selasa|Rabu|Kamis|Jumat|Sabtu|Minggu)$'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Ringkasan Stok Barang'), findsOneWidget);
     expect(find.text('Total Produk'), findsOneWidget);
     expect(find.text('Stok Menipis'), findsOneWidget);
 
     await tester.binding.setSurfaceSize(const Size(1200, 900));
     await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
 
+    expect(find.byKey(const ValueKey('dashboard_live_clock')), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^\d{2}:\d{2}:\d{2}$')), findsOneWidget);
     expect(find.text('Perlu Perhatian Stok'), findsOneWidget);
     expect(find.text('Barang Terbaru'), findsOneWidget);
     expect(find.text('Manajemen Barang & Stok'), findsOneWidget);
