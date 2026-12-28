@@ -203,6 +203,34 @@ class ItemController extends GetxController {
     }
   }
 
+  /// Memvalidasi bytes gambar hasil drag-and-drop agar memakai aturan format
+  /// (JPG/PNG/WEBP) dan batas ukuran (maks. 5 MB) yang sama dengan galeri/kamera.
+  PickedImageResult? validateDroppedPhoto({
+    required Uint8List bytes,
+    required String fileName,
+  }) {
+    try {
+      return _imagePickerService.validateImageBytes(
+        bytes: bytes,
+        fileName: fileName,
+      );
+    } on ImageSelectionException catch (e) {
+      _showMessage(
+        title: 'Foto Tidak Valid',
+        message: e.message,
+        isError: true,
+      );
+      return null;
+    } catch (e) {
+      _showMessage(
+        title: 'Gagal Memuat Foto',
+        message: _mapError(e),
+        isError: true,
+      );
+      return null;
+    }
+  }
+
   /// Mengambil koordinat GPS perangkat dan mengonversinya menjadi alamat.
   /// Mengembalikan `null` jika layanan GPS mati, izin ditolak, atau gagal.
   Future<LocationAddressResult?> fetchCurrentLocation({

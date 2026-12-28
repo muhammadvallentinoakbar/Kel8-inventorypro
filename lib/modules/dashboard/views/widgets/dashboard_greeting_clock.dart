@@ -7,11 +7,11 @@ import 'package:intl/intl.dart';
 class _GreetingClockColors {
   _GreetingClockColors._();
 
-  static const Color cardInner = Color(0xFF121212);
+  static const Color cardInner = Color(0xFF101013);
   static const Color goldPrimary = Color(0xFFD4AF37);
-  static const Color goldHighlight = Color(0xFFFFD76A);
+  static const Color goldHighlight = Color(0xFFF3CE68);
   static const Color textPrimary = Color(0xFFFFFFFF);
-  static const Color textSecondary = Color(0xFFA3A3A3);
+  static const Color textSecondary = Color(0xFFA1A1AA);
   static const Color textSupport = Color(0xFFD4D4D8);
 }
 
@@ -295,24 +295,19 @@ class _DashboardLiveClockState extends State<DashboardLiveClock> {
       key: const ValueKey('dashboard_live_clock'),
       padding: EdgeInsets.symmetric(
         horizontal: widget.compact ? 14 : 16,
-        vertical: widget.compact ? 11 : 12,
+        vertical: widget.compact ? 10 : 11,
       ),
       decoration: BoxDecoration(
-        color: _GreetingClockColors.cardInner.withValues(alpha: 0.88),
-        borderRadius: BorderRadius.circular(16),
+        color: _GreetingClockColors.cardInner.withValues(alpha: 0.92),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: _GreetingClockColors.goldPrimary.withValues(alpha: 0.34),
+          color: _GreetingClockColors.goldPrimary.withValues(alpha: 0.24),
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.38),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-          BoxShadow(
-            color: _GreetingClockColors.goldPrimary.withValues(alpha: 0.08),
-            blurRadius: 16,
-            spreadRadius: -2,
+            color: Colors.black.withValues(alpha: 0.28),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
           ),
         ],
       ),

@@ -381,11 +381,15 @@ class _SaasActionButtonState extends State<SaasActionButton> {
                             ),
                           ),
                           const SizedBox(width: 10),
-                          Text(
-                            widget.label,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 15,
+                          Flexible(
+                            child: Text(
+                              widget.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 15,
+                              ),
                             ),
                           ),
                         ],
@@ -399,11 +403,15 @@ class _SaasActionButtonState extends State<SaasActionButton> {
                             Icon(widget.icon, size: 19),
                             const SizedBox(width: 8),
                           ],
-                          Text(
-                            widget.label,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 15,
+                          Flexible(
+                            child: Text(
+                              widget.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 15,
+                              ),
                             ),
                           ),
                         ],

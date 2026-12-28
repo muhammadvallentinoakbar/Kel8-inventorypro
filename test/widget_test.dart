@@ -361,6 +361,8 @@ void main() {
     );
 
     expect(find.text('Dashboard InventoryPro'), findsOneWidget);
+    expect(find.byKey(const ValueKey('dashboard_drawer_button')), findsOneWidget);
+    expect(find.byKey(const ValueKey('dashboard_desktop_sidebar')), findsNothing);
     expect(find.byKey(const ValueKey('dashboard_live_clock')), findsOneWidget);
     expect(
       find.text('Semoga aktivitas inventaris hari ini berjalan lancar.'),
@@ -377,15 +379,31 @@ void main() {
     expect(find.text('Total Produk'), findsOneWidget);
     expect(find.text('Stok Menipis'), findsOneWidget);
 
+    // Uji buka drawer navigasi pada mobile.
+    await tester.tap(find.byKey(const ValueKey('dashboard_drawer_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Luxury Warehouse Suite'), findsOneWidget);
+    await tester.tap(find.byTooltip('Tutup Menu'));
+    await tester.pumpAndSettle();
+
+    // Uji layout tablet.
+    await tester.binding.setSurfaceSize(const Size(820, 900));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('dashboard_drawer_button')), findsOneWidget);
+
+    // Uji layout desktop dengan sidebar permanen.
     await tester.binding.setSurfaceSize(const Size(1200, 900));
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 1));
 
+    expect(find.byKey(const ValueKey('dashboard_desktop_sidebar')), findsOneWidget);
+    expect(find.byKey(const ValueKey('dashboard_drawer_button')), findsNothing);
     expect(find.byKey(const ValueKey('dashboard_live_clock')), findsOneWidget);
     expect(find.textContaining(RegExp(r'^\d{2}:\d{2}:\d{2}$')), findsOneWidget);
     expect(find.text('Perlu Perhatian Stok'), findsOneWidget);
     expect(find.text('Barang Terbaru'), findsOneWidget);
-    expect(find.text('Manajemen Barang & Stok'), findsOneWidget);
+    expect(find.text('Aktivitas Terbaru'), findsOneWidget);
+    expect(find.text('Manajemen Barang & Stok'), findsNothing);
     expect(find.text('Total Stok Tersedia'), findsOneWidget);
     expect(find.text('Barang Masuk Hari Ini'), findsOneWidget);
     expect(find.text('Barang Keluar Hari Ini'), findsOneWidget);
@@ -857,13 +875,21 @@ void main() {
     await tester.pumpWidget(
       GetMaterialApp(initialRoute: Routes.itemForm, getPages: AppPages.pages),
     );
+    expect(find.byKey(const ValueKey('item_photo_drop_zone')), findsOneWidget);
+    expect(find.byKey(const ValueKey('item_form_drawer_button')), findsOneWidget);
+    expect(find.byKey(const ValueKey('item_form_desktop_sidebar')), findsNothing);
     expect(find.text('Kamera'), findsOneWidget);
     expect(find.text('Galeri'), findsOneWidget);
+    expect(find.text('Registrasi Produk Gudang Baru'), findsOneWidget);
 
     await tester.binding.setSurfaceSize(const Size(1366, 768));
     await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('item_form_desktop_sidebar')), findsOneWidget);
+    expect(find.byKey(const ValueKey('item_form_drawer_button')), findsNothing);
     expect(find.text('Identitas & Kategori Barang'), findsOneWidget);
     expect(find.text('Stok & Lokasi Penyimpanan'), findsOneWidget);
+    expect(find.text('Batal'), findsOneWidget);
+    expect(find.text('Simpan Barang'), findsOneWidget);
   });
 
   testWidgets('ItemList, ItemDetail, and ItemForm edit mode show photo UI', (
@@ -892,10 +918,27 @@ void main() {
 
     expect(find.text('Scanner Barcode'), findsOneWidget);
     expect(find.text('Total: 1'), findsOneWidget);
+    expect(find.byKey(const ValueKey('items_drawer_button')), findsOneWidget);
+    expect(find.byKey(const ValueKey('items_desktop_sidebar')), findsNothing);
+    expect(find.text('Total Barang'), findsOneWidget);
+    expect(find.text('Stok Aman'), findsWidgets);
+    expect(find.text('Stok Menipis'), findsOneWidget);
+    expect(find.text('Stok Habis'), findsWidgets);
+
+    // Uji buka drawer navigasi pada mobile/tablet (< 1080).
+    await tester.tap(find.byKey(const ValueKey('items_drawer_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Luxury Warehouse Suite'), findsOneWidget);
+    await tester.tap(find.byTooltip('Tutup Menu'));
+    await tester.pumpAndSettle();
 
     await tester.binding.setSurfaceSize(const Size(1366, 768));
     await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('items_desktop_sidebar')), findsOneWidget);
+    expect(find.byKey(const ValueKey('items_drawer_button')), findsNothing);
     expect(find.text('Scanner Barcode'), findsOneWidget);
+    expect(find.text('NAMA BARANG'), findsOneWidget);
+    expect(find.text('Menampilkan 1–1 dari 1 data'), findsOneWidget);
 
     await tester.tap(find.text('Scanner Barcode'));
     await tester.pumpAndSettle();

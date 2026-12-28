@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../app/routes/app_routes.dart';
 import '../../../data/models/item_model.dart';
+import '../../../widgets/inventory_navigation_sidebar.dart';
 import '../../../widgets/item_image_box.dart';
 import '../../../widgets/saas_motion.dart';
 import '../../auth/controllers/auth_controller.dart';
@@ -18,26 +19,28 @@ import 'widgets/dashboard_recent_activities.dart';
 class _DashColors {
   _DashColors._();
 
-  static const Color bgPrimary = Color(0xFF090909);
-  static const Color bgSecondary = Color(0xFF151515);
-  static const Color cardBg = Color(0xFF1C1C1C);
-  static const Color cardInner = Color(0xFF121212);
+  static const Color bgPrimary = Color(0xFF080809);
+  static const Color sidebarBg = Color(0xFF0C0C0E);
+  static const Color bgSecondary = Color(0xFF121215);
+  static const Color cardBg = Color(0xFF16161A);
+  static const Color cardInner = Color(0xFF101013);
 
   static const Color goldPrimary = Color(0xFFD4AF37);
-  static const Color goldHighlight = Color(0xFFFFD76A);
+  static const Color goldHighlight = Color(0xFFF3CE68);
   static const Color goldDeep = Color(0xFF9E7718);
 
   static const Color textPrimary = Color(0xFFFFFFFF);
-  static const Color textSecondary = Color(0xFFA3A3A3);
+  static const Color textSecondary = Color(0xFFA1A1AA);
 
-  static const Color divider = Color(0xFF262626);
+  static const Color divider = Color(0xFF232328);
   static const Color emeraldStock = Color(0xFF22C55E);
-  static const Color roseAlert = Color(0xFFF43F5E);
+  static const Color roseAlert = Color(0xFFEF4444);
+  static const Color blueInfo = Color(0xFF3B82F6);
 
   static const LinearGradient goldGradient = LinearGradient(
     begin: Alignment.centerLeft,
     end: Alignment.centerRight,
-    colors: [Color(0xFFFFD76A), Color(0xFFD4AF37), Color(0xFFA67C1E)],
+    colors: [Color(0xFFF3CE68), Color(0xFFD4AF37), Color(0xFFA67C1E)],
   );
 }
 
@@ -58,9 +61,8 @@ class _DashboardPageState extends State<DashboardPage> {
       : null;
   StockTransactionController get _txController =>
       Get.find<StockTransactionController>();
-  SyncController? get _syncController => Get.isRegistered<SyncController>()
-      ? Get.find<SyncController>()
-      : null;
+  SyncController? get _syncController =>
+      Get.isRegistered<SyncController>() ? Get.find<SyncController>() : null;
 
   @override
   void initState() {
@@ -179,389 +181,476 @@ class _DashboardPageState extends State<DashboardPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Theme(
-      data: _buildLuxuryDarkTheme(context),
-      child: Scaffold(
-        backgroundColor: _DashColors.bgPrimary,
-        appBar: AppBar(
-          backgroundColor: _DashColors.bgPrimary,
-          foregroundColor: _DashColors.textPrimary,
-          surfaceTintColor: Colors.transparent,
-          elevation: 0,
-          toolbarHeight: 68,
-          titleSpacing: 20,
-          flexibleSpace: Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0xFF060606), Color(0xFF101010)],
-              ),
-            ),
-          ),
-          bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(1),
-            child: Container(
-              height: 1,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    Colors.transparent,
-                    _DashColors.goldPrimary.withValues(alpha: 0.42),
-                    _DashColors.goldHighlight.withValues(alpha: 0.52),
-                    _DashColors.goldPrimary.withValues(alpha: 0.42),
-                    Colors.transparent,
-                  ],
-                ),
-              ),
-            ),
-          ),
-          title: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8.5),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      _DashColors.goldHighlight,
-                      _DashColors.goldPrimary,
-                      _DashColors.goldDeep,
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: _DashColors.goldHighlight.withValues(alpha: 0.55),
-                    width: 0.8,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: _DashColors.goldPrimary.withValues(alpha: 0.30),
-                      blurRadius: 12,
-                      offset: const Offset(0, 3),
+    return LayoutBuilder(
+      builder: (context, viewport) {
+        final screenWidth = viewport.maxWidth.isFinite
+            ? viewport.maxWidth
+            : MediaQuery.sizeOf(context).width;
+        final showPermanentSidebar = screenWidth >= 1080;
+
+        return Theme(
+          data: _buildLuxuryDarkTheme(context),
+          child: Scaffold(
+            backgroundColor: _DashColors.bgPrimary,
+            drawer: showPermanentSidebar
+                ? null
+                : Drawer(
+                    width: 276,
+                    backgroundColor: _DashColors.sidebarBg,
+                    surfaceTintColor: Colors.transparent,
+                    child: SafeArea(
+                      child: Obx(
+                        () => InventoryNavigationSidebar(
+                          activeRoute: Routes.dashboard,
+                          isDrawer: true,
+                          displayName: _authController.displayName,
+                          userEmail: _authController.userEmail,
+                          lowStockCount: _itemController.lowStockCount,
+                          unreadCount:
+                              _notificationController?.unreadCount ??
+                              _itemController.lowStockCount,
+                          pendingSyncCount:
+                              _syncController?.pendingCount.value ?? 0,
+                          isOnline: _syncController?.isOnline.value ?? true,
+                          onLogout: () => _confirmLogout(context),
+                        ),
+                      ),
                     ),
-                  ],
-                ),
-                child: const Icon(
-                  Icons.inventory_2_rounded,
-                  size: 20,
-                  color: _DashColors.bgPrimary,
-                ),
-              ),
-              const SizedBox(width: 12),
-              const Flexible(
-                child: Text(
-                  'Dashboard InventoryPro',
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: _DashColors.textPrimary,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 18,
-                    letterSpacing: -0.2,
                   ),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            Obx(() {
-              final lowCount = _itemController.lowStockCount;
-              final unreadCount =
-                  _notificationController?.unreadCount ?? lowCount;
-              return _LuxuryNavAction(
-                child: _NotificationBellButton(
-                  lowStockCount: lowCount,
-                  unreadCount: unreadCount,
-                  onPressed: () => Get.toNamed(Routes.notifications),
-                ),
-              );
-            }),
-            const SizedBox(width: 4),
-            Obx(() {
-              final isBusy =
-                  _itemController.isLoading.value ||
-                  _txController.isLoading.value ||
-                  (_syncController?.isSyncing.value ?? false);
-              return _LuxuryNavAction(
-                child: IconButton(
-                  tooltip: 'Muat Ulang Data',
-                  onPressed: isBusy ? null : _refreshAll,
-                  color: _DashColors.goldHighlight,
-                  icon: isBusy
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: _DashColors.goldHighlight,
-                          ),
-                        )
-                      : const Icon(Icons.refresh_rounded),
-                ),
-              );
-            }),
-            const SizedBox(width: 4),
-            _LuxuryNavAction(
-              child: IconButton(
-                tooltip: 'Profil & Sinkronisasi',
-                onPressed: () => Get.toNamed(Routes.profile),
-                color: _DashColors.goldHighlight,
-                icon: const Icon(Icons.manage_accounts_rounded),
-              ),
-            ),
-            const SizedBox(width: 4),
-            Obx(
-              () => _LuxuryNavAction(
-                hoverColor: _DashColors.roseAlert,
-                child: IconButton(
-                  tooltip: 'Logout',
-                  onPressed: _authController.isLoading.value
-                      ? null
-                      : () => _confirmLogout(context),
-                  color: _DashColors.textSecondary,
-                  icon: const Icon(Icons.logout_rounded),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-          ],
-        ),
-        body: Stack(
-          children: [
-            // Subtle luxury radial gold aura behind the dark dashboard canvas
-            Positioned(
-              top: -120,
-              right: -100,
-              child: IgnorePointer(
+            appBar: AppBar(
+              backgroundColor: _DashColors.sidebarBg,
+              foregroundColor: _DashColors.textPrimary,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              toolbarHeight: 64,
+              titleSpacing: showPermanentSidebar ? 22 : 8,
+              leading: showPermanentSidebar
+                  ? null
+                  : Builder(
+                      builder: (drawerContext) => _LuxuryNavAction(
+                        child: IconButton(
+                          key: const ValueKey('dashboard_drawer_button'),
+                          tooltip: 'Menu Navigasi',
+                          onPressed: () =>
+                              Scaffold.of(drawerContext).openDrawer(),
+                          color: _DashColors.goldHighlight,
+                          icon: const Icon(Icons.menu_rounded),
+                        ),
+                      ),
+                    ),
+              automaticallyImplyLeading: false,
+              bottom: PreferredSize(
+                preferredSize: const Size.fromHeight(1),
                 child: Container(
-                  width: 380,
-                  height: 380,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      colors: [
-                        _DashColors.goldPrimary.withValues(alpha: 0.08),
-                        _DashColors.goldPrimary.withValues(alpha: 0.0),
-                      ],
-                    ),
-                  ),
+                  height: 1,
+                  color: _DashColors.goldPrimary.withValues(alpha: 0.16),
                 ),
               ),
-            ),
-            RefreshIndicator(
-              color: _DashColors.goldHighlight,
-              backgroundColor: _DashColors.cardBg,
-              onRefresh: _refreshAll,
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final w = constraints.maxWidth;
-                  final isTablet = w >= 720;
-                  final isDesktop = w >= 960;
-                  final isTriple = w >= 1280;
-                  final isKpiRow = w >= 1000;
-                  final hPad = w >= 1280 ? 32.0 : (isTablet ? 24.0 : 16.0);
-
-                  final lowStock = Obx(
-                    () => _LowStockSection(
-                      allItems: _itemController.items.toList(),
-                      isLoading: _itemController.isLoading.value,
-                    ),
-                  );
-                  final recent = Obx(
-                    () => _RecentItemsSection(
-                      allItems: _itemController.items.toList(),
-                      isLoading: _itemController.isLoading.value,
-                    ),
-                  );
-                  final quick = _QuickActionsSection(onRefresh: _refreshAll);
-
-                  Widget bodyLayout;
-                  if (isTriple) {
-                    bodyLayout = IntrinsicHeight(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(flex: 4, child: lowStock),
-                          const SizedBox(width: 20),
-                          Expanded(flex: 4, child: recent),
-                          const SizedBox(width: 20),
-                          Expanded(flex: 3, child: quick),
+              title: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          _DashColors.goldHighlight,
+                          _DashColors.goldPrimary,
+                          _DashColors.goldDeep,
                         ],
                       ),
-                    );
-                  } else if (isDesktop) {
-                    bodyLayout = IntrinsicHeight(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(
-                            flex: 6,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                lowStock,
-                                const SizedBox(height: 20),
-                                recent,
-                              ],
+                      borderRadius: BorderRadius.circular(11),
+                      border: Border.all(
+                        color: _DashColors.goldHighlight.withValues(
+                          alpha: 0.45,
+                        ),
+                        width: 0.8,
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.inventory_2_rounded,
+                      size: 19,
+                      color: _DashColors.bgPrimary,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Flexible(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          'Dashboard InventoryPro',
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: _DashColors.textPrimary,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 16.5,
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                        if (screenWidth >= 520)
+                          const Text(
+                            'Manajemen Stok & Operasional Gudang',
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: _DashColors.textSecondary,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
-                          const SizedBox(width: 20),
-                          Expanded(flex: 4, child: quick),
-                        ],
-                      ),
-                    );
-                  } else {
-                    bodyLayout = Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        quick,
-                        const SizedBox(height: 20),
-                        lowStock,
-                        const SizedBox(height: 20),
-                        recent,
                       ],
-                    );
-                  }
-
-                  return ListView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: EdgeInsets.symmetric(
-                      horizontal: hPad,
-                      vertical: 24,
                     ),
-                    children: [
-                      Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 1800),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              SaasEntrance(
-                                child: Obx(
-                                  () => _HeroWelcomeCard(
-                                    displayName: _authController.displayName,
-                                    userEmail: _authController.userEmail,
-                                    categoryCount:
-                                        _itemController.categories.length,
-                                    isOnline:
-                                        _syncController?.isOnline.value ?? true,
-                                    pendingSyncCount:
-                                        _syncController?.pendingCount.value ??
-                                        0,
-                                    isWide: isTablet,
-                                    onAddItem: () =>
-                                        Get.toNamed(Routes.itemForm),
-                                  ),
-                                ),
+                  ),
+                ],
+              ),
+              actions: [
+                Obx(() {
+                  final lowCount = _itemController.lowStockCount;
+                  final unreadCount =
+                      _notificationController?.unreadCount ?? lowCount;
+                  return _LuxuryNavAction(
+                    child: _NotificationBellButton(
+                      lowStockCount: lowCount,
+                      unreadCount: unreadCount,
+                      onPressed: () => Get.toNamed(Routes.notifications),
+                    ),
+                  );
+                }),
+                const SizedBox(width: 4),
+                Obx(() {
+                  final isBusy =
+                      _itemController.isLoading.value ||
+                      _txController.isLoading.value ||
+                      (_syncController?.isSyncing.value ?? false);
+                  return _LuxuryNavAction(
+                    child: IconButton(
+                      tooltip: 'Muat Ulang Data',
+                      onPressed: isBusy ? null : _refreshAll,
+                      color: _DashColors.goldHighlight,
+                      icon: isBusy
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: _DashColors.goldHighlight,
                               ),
-                              const SizedBox(height: 24),
-                              Obx(() {
-                                final err =
-                                    _itemController.errorMessage.value ??
-                                    _txController.errorMessage.value;
-                                if (err == null || err.isEmpty) {
-                                  return const SizedBox.shrink();
-                                }
-                                return Padding(
-                                  padding: const EdgeInsets.only(bottom: 20),
-                                  child: _ErrorBannerCard(
-                                    message: err,
-                                    onRetry: _refreshAll,
-                                  ),
-                                );
-                              }),
-                              const _SectionHeader(
-                                title: 'Ringkasan Stok Barang',
-                                subtitle:
-                                    'Pantau total produk dan status ketersediaan stok',
-                                leadingIcon: Icons.analytics_outlined,
-                                accentColor: _DashColors.goldHighlight,
-                              ),
-                              const SizedBox(height: 14),
-                              Obx(
-                                () => _SummaryKpiGrid(
-                                  isWide: isKpiRow,
-                                  totalProducts:
-                                      _itemController.totalProducts,
-                                  totalAvailableStock:
-                                      _itemController.totalAvailableStock,
-                                  lowStockCount:
-                                      _itemController.lowStockCount,
-                                  unreadNotificationCount:
-                                      _notificationController?.unreadCount ??
-                                      0,
-                                  totalInToday: _txController.totalInToday,
-                                  totalOutToday: _txController.totalOutToday,
-                                  onOpenItems: () =>
-                                      Get.toNamed(Routes.items),
-                                  onOpenHistory: () => Get.toNamed(
-                                    Routes.transactionHistory,
-                                  ),
-                                  onOpenNotifications: () =>
-                                      Get.toNamed(Routes.notifications),
-                                ),
-                              ),
-                              const SizedBox(height: 28),
-                              SaasEntrance(
-                                delay: const Duration(milliseconds: 130),
-                                child: bodyLayout,
-                              ),
-                              const SizedBox(height: 24),
-                              SaasEntrance(
-                                delay: const Duration(milliseconds: 170),
-                                child: Obx(() {
-                                  final activities =
-                                      DashboardActivityBuilder.build(
-                                        activeItems:
-                                            _itemController.items.toList(),
-                                        inactiveItems: _itemController
-                                            .inactiveItems
-                                            .toList(),
-                                        transactions: _txController
-                                            .transactions
-                                            .toList(),
-                                        limit: 8,
-                                      );
-                                  final isLoading =
-                                      _itemController.isLoading.value ||
-                                      _txController.isLoading.value;
-                                  final err =
-                                      _itemController.errorMessage.value ??
-                                      _txController.errorMessage.value;
-                                  return DashboardRecentActivitiesSection(
-                                    activities: activities,
-                                    isLoading: isLoading,
-                                    errorMessage: err,
-                                    onSeeAll: () => Get.toNamed(
-                                      Routes.transactionHistory,
-                                    ),
-                                    onRetry: _refreshAll,
-                                    onTapActivity: (activity) {
-                                      if (activity.isStockTransaction) {
-                                        Get.toNamed(Routes.transactionHistory);
-                                      } else if (activity.relatedItem != null) {
-                                        Get.toNamed(
-                                          Routes.itemDetail,
-                                          arguments: activity.relatedItem,
-                                        );
-                                      }
-                                    },
-                                  );
-                                }),
-                              ),
-                            ],
+                            )
+                          : const Icon(Icons.refresh_rounded),
+                    ),
+                  );
+                }),
+                const SizedBox(width: 4),
+                _LuxuryNavAction(
+                  child: IconButton(
+                    tooltip: 'Profil & Sinkronisasi',
+                    onPressed: () => Get.toNamed(Routes.profile),
+                    color: _DashColors.goldHighlight,
+                    icon: const Icon(Icons.manage_accounts_rounded),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Obx(
+                  () => _LuxuryNavAction(
+                    hoverColor: _DashColors.roseAlert,
+                    child: IconButton(
+                      tooltip: 'Logout',
+                      onPressed: _authController.isLoading.value
+                          ? null
+                          : () => _confirmLogout(context),
+                      color: _DashColors.textSecondary,
+                      icon: const Icon(Icons.logout_rounded),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+              ],
+            ),
+            body: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (showPermanentSidebar)
+                  Container(
+                    key: const ValueKey('dashboard_desktop_sidebar'),
+                    width: 256,
+                    decoration: BoxDecoration(
+                      color: _DashColors.sidebarBg,
+                      border: Border(
+                        right: BorderSide(
+                          color: _DashColors.goldPrimary.withValues(
+                            alpha: 0.14,
                           ),
                         ),
                       ),
-                    ],
-                  );
-                },
+                    ),
+                    child: Obx(
+                      () => InventoryNavigationSidebar(
+                        activeRoute: Routes.dashboard,
+                        isDrawer: false,
+                        displayName: _authController.displayName,
+                        userEmail: _authController.userEmail,
+                        lowStockCount: _itemController.lowStockCount,
+                        unreadCount:
+                            _notificationController?.unreadCount ??
+                            _itemController.lowStockCount,
+                        pendingSyncCount:
+                            _syncController?.pendingCount.value ?? 0,
+                        isOnline: _syncController?.isOnline.value ?? true,
+                        onLogout: () => _confirmLogout(context),
+                      ),
+                    ),
+                  ),
+                Expanded(
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        top: -140,
+                        right: -120,
+                        child: IgnorePointer(
+                          child: Container(
+                            width: 340,
+                            height: 340,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: RadialGradient(
+                                colors: [
+                                  _DashColors.goldPrimary.withValues(
+                                    alpha: 0.05,
+                                  ),
+                                  _DashColors.goldPrimary.withValues(
+                                    alpha: 0.0,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      RefreshIndicator(
+                    color: _DashColors.goldHighlight,
+                    backgroundColor: _DashColors.cardBg,
+                    onRefresh: _refreshAll,
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final w = constraints.maxWidth;
+                        final isTablet = w >= 640;
+                        final isDesktop = w >= 880;
+                        final isTriple = w >= 1140;
+                        final isKpiRow = w >= 860;
+                        final hPad = w >= 1140
+                            ? 28.0
+                            : (isTablet ? 22.0 : 16.0);
+
+                        final lowStock = Obx(
+                          () => _LowStockSection(
+                            allItems: _itemController.items.toList(),
+                            isLoading: _itemController.isLoading.value,
+                          ),
+                        );
+                        final recent = Obx(
+                          () => _RecentItemsSection(
+                            allItems: _itemController.items.toList(),
+                            isLoading: _itemController.isLoading.value,
+                          ),
+                        );
+                        final recentActivities = Obx(() {
+                          final activities = DashboardActivityBuilder.build(
+                            activeItems: _itemController.items.toList(),
+                            inactiveItems: _itemController.inactiveItems
+                                .toList(),
+                            transactions: _txController.transactions.toList(),
+                            limit: 8,
+                          );
+                          final isLoading =
+                              _itemController.isLoading.value ||
+                              _txController.isLoading.value;
+                          final err =
+                              _itemController.errorMessage.value ??
+                              _txController.errorMessage.value;
+                          return DashboardRecentActivitiesSection(
+                            activities: activities,
+                            isLoading: isLoading,
+                            errorMessage: err,
+                            onSeeAll: () =>
+                                Get.toNamed(Routes.transactionHistory),
+                            onRetry: _refreshAll,
+                            onTapActivity: (activity) {
+                              if (activity.isStockTransaction) {
+                                Get.toNamed(Routes.transactionHistory);
+                              } else if (activity.relatedItem != null) {
+                                Get.toNamed(
+                                  Routes.itemDetail,
+                                  arguments: activity.relatedItem,
+                                );
+                              }
+                            },
+                          );
+                        });
+
+                        Widget bodyLayout;
+                        if (isTriple) {
+                          bodyLayout = IntrinsicHeight(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(flex: 4, child: lowStock),
+                                const SizedBox(width: 18),
+                                Expanded(flex: 4, child: recent),
+                                const SizedBox(width: 18),
+                                Expanded(flex: 4, child: recentActivities),
+                              ],
+                            ),
+                          );
+                        } else if (isDesktop) {
+                          bodyLayout = IntrinsicHeight(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(
+                                  flex: 6,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      lowStock,
+                                      const SizedBox(height: 18),
+                                      recent,
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 18),
+                                Expanded(flex: 5, child: recentActivities),
+                              ],
+                            ),
+                          );
+                        } else {
+                          bodyLayout = Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              lowStock,
+                              const SizedBox(height: 18),
+                              recent,
+                              const SizedBox(height: 18),
+                              recentActivities,
+                            ],
+                          );
+                        }
+
+                        return ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: hPad,
+                            vertical: 22,
+                          ),
+                          children: [
+                            Center(
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 1680,
+                                ),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    SaasEntrance(
+                                      child: Obx(
+                                        () => _HeroWelcomeCard(
+                                          displayName:
+                                              _authController.displayName,
+                                          userEmail: _authController.userEmail,
+                                          categoryCount: _itemController
+                                              .categories
+                                              .length,
+                                          isOnline:
+                                              _syncController?.isOnline.value ??
+                                              true,
+                                          pendingSyncCount:
+                                              _syncController
+                                                  ?.pendingCount
+                                                  .value ??
+                                              0,
+                                          isWide: isTablet,
+                                          onAddItem: () =>
+                                              Get.toNamed(Routes.itemForm),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 22),
+                                    Obx(() {
+                                      final err =
+                                          _itemController.errorMessage.value ??
+                                          _txController.errorMessage.value;
+                                      if (err == null || err.isEmpty) {
+                                        return const SizedBox.shrink();
+                                      }
+                                      return Padding(
+                                        padding: const EdgeInsets.only(
+                                          bottom: 18,
+                                        ),
+                                        child: _ErrorBannerCard(
+                                          message: err,
+                                          onRetry: _refreshAll,
+                                        ),
+                                      );
+                                    }),
+                                    const _SectionHeader(
+                                      title: 'Ringkasan Stok Barang',
+                                      subtitle:
+                                          'Pantau total produk dan status ketersediaan stok',
+                                      leadingIcon: Icons.analytics_outlined,
+                                      accentColor: _DashColors.goldHighlight,
+                                    ),
+                                    const SizedBox(height: 14),
+                                    Obx(
+                                      () => _SummaryKpiGrid(
+                                        isWide: isKpiRow,
+                                        totalProducts:
+                                            _itemController.totalProducts,
+                                        totalAvailableStock:
+                                            _itemController.totalAvailableStock,
+                                        lowStockCount:
+                                            _itemController.lowStockCount,
+                                        unreadNotificationCount:
+                                            _notificationController
+                                                ?.unreadCount ??
+                                            0,
+                                        totalInToday:
+                                            _txController.totalInToday,
+                                        totalOutToday:
+                                            _txController.totalOutToday,
+                                        onOpenItems: () =>
+                                            Get.toNamed(Routes.items),
+                                        onOpenHistory: () => Get.toNamed(
+                                          Routes.transactionHistory,
+                                        ),
+                                        onOpenNotifications: () =>
+                                            Get.toNamed(Routes.notifications),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 24),
+                                    SaasEntrance(
+                                      delay: const Duration(milliseconds: 120),
+                                      child: bodyLayout,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
         ),
       ),
+    );
+      },
     );
   }
 }
@@ -595,21 +684,13 @@ class _LuxuryNavActionState extends State<_LuxuryNavAction> {
         decoration: BoxDecoration(
           color: _hovered
               ? widget.hoverColor.withValues(alpha: 0.14)
-              : _DashColors.bgSecondary.withValues(alpha: 0.85),
-          borderRadius: BorderRadius.circular(12),
+              : _DashColors.bgSecondary.withValues(alpha: 0.9),
+          borderRadius: BorderRadius.circular(11),
           border: Border.all(
             color: _hovered
-                ? widget.hoverColor.withValues(alpha: 0.55)
-                : _DashColors.goldPrimary.withValues(alpha: 0.18),
+                ? widget.hoverColor.withValues(alpha: 0.45)
+                : _DashColors.goldPrimary.withValues(alpha: 0.16),
           ),
-          boxShadow: _hovered
-              ? [
-                  BoxShadow(
-                    color: widget.hoverColor.withValues(alpha: 0.18),
-                    blurRadius: 10,
-                  ),
-                ]
-              : const [],
         ),
         child: widget.child,
       ),
@@ -646,8 +727,8 @@ class _HeroWelcomeCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Container(
-          width: 64,
-          height: 64,
+          width: 60,
+          height: 60,
           decoration: BoxDecoration(
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
@@ -658,16 +739,16 @@ class _HeroWelcomeCard extends StatelessWidget {
                 _DashColors.goldDeep,
               ],
             ),
-            borderRadius: BorderRadius.circular(19),
+            borderRadius: BorderRadius.circular(17),
             border: Border.all(
-              color: _DashColors.goldHighlight.withValues(alpha: 0.55),
-              width: 1.2,
+              color: _DashColors.goldHighlight.withValues(alpha: 0.45),
+              width: 1.0,
             ),
             boxShadow: [
               BoxShadow(
-                color: _DashColors.goldPrimary.withValues(alpha: 0.34),
-                blurRadius: 18,
-                offset: const Offset(0, 6),
+                color: Colors.black.withValues(alpha: 0.35),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
               ),
             ],
           ),
@@ -675,13 +756,13 @@ class _HeroWelcomeCard extends StatelessWidget {
           child: Text(
             initial,
             style: const TextStyle(
-              fontSize: 27,
+              fontSize: 25,
               fontWeight: FontWeight.w900,
               color: _DashColors.bgPrimary,
             ),
           ),
         ),
-        const SizedBox(width: 18),
+        const SizedBox(width: 16),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -693,10 +774,10 @@ class _HeroWelcomeCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: _DashColors.textSecondary,
-                  fontSize: 13.5,
+                  fontSize: 13,
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 11),
               Wrap(
                 spacing: 8,
                 runSpacing: 6,
@@ -712,14 +793,14 @@ class _HeroWelcomeCard extends StatelessWidget {
                         : 'Mode Offline ($pendingSyncCount Pending)',
                     color: isOnline
                         ? (pendingSyncCount > 0
-                              ? _DashColors.goldHighlight
+                              ? _DashColors.blueInfo
                               : _DashColors.emeraldStock)
                         : _DashColors.roseAlert,
                   ),
                   _StatusChip(
                     icon: Icons.category_rounded,
                     label: '$categoryCount Kategori',
-                    color: _DashColors.goldHighlight,
+                    color: _DashColors.blueInfo,
                   ),
                 ],
               ),
@@ -734,8 +815,8 @@ class _HeroWelcomeCard extends StatelessWidget {
       backgroundColor: _DashColors.goldPrimary,
       foregroundColor: _DashColors.bgPrimary,
       gradient: _DashColors.goldGradient,
-      borderRadius: 15,
-      verticalPadding: 15,
+      borderRadius: 14,
+      verticalPadding: 14,
       icon: Icons.add_box_rounded,
       label: 'Tambah Barang',
     );
@@ -745,28 +826,23 @@ class _HeroWelcomeCard extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          stops: [0.0, 0.55, 1.0],
+          stops: [0.0, 0.60, 1.0],
           colors: [
-            Color(0xFF0C0C0E),
+            Color(0xFF0E0E11),
             _DashColors.bgSecondary,
-            Color(0xFF211B10),
+            Color(0xFF1A160D),
           ],
         ),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: _DashColors.goldPrimary.withValues(alpha: 0.36),
-          width: 1.15,
+          color: _DashColors.goldPrimary.withValues(alpha: 0.24),
+          width: 1.0,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.55),
-            blurRadius: 28,
-            offset: const Offset(0, 14),
-          ),
-          BoxShadow(
-            color: _DashColors.goldPrimary.withValues(alpha: 0.08),
-            blurRadius: 24,
-            spreadRadius: -2,
+            color: Colors.black.withValues(alpha: 0.36),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
           ),
         ],
       ),
@@ -776,13 +852,29 @@ class _HeroWelcomeCard extends StatelessWidget {
           // Latar ilustrasi gudang modern bertonasi gelap hangat & elegan
           Positioned.fill(
             child: Opacity(
-              opacity: 0.24,
+              opacity: 0.16,
               child: ColorFiltered(
                 colorFilter: const ColorFilter.matrix(<double>[
-                  0.36, 0.48, 0.16, 0, 0,
-                  0.30, 0.44, 0.14, 0, 0,
-                  0.20, 0.30, 0.12, 0, 0,
-                  0, 0, 0, 1, 0,
+                  0.36,
+                  0.48,
+                  0.16,
+                  0,
+                  0,
+                  0.30,
+                  0.44,
+                  0.14,
+                  0,
+                  0,
+                  0.20,
+                  0.30,
+                  0.12,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
                 ]),
                 child: Image.asset(
                   'assets/images/warehouse_bg.jpg',
@@ -942,15 +1034,14 @@ class _ErrorBannerCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFF281316),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _DashColors.roseAlert.withValues(alpha: 0.45)),
+        border: Border.all(
+          color: _DashColors.roseAlert.withValues(alpha: 0.45),
+        ),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
         children: [
-          const Icon(
-            Icons.error_outline_rounded,
-            color: Color(0xFFFCA5A5),
-          ),
+          const Icon(Icons.error_outline_rounded, color: Color(0xFFFCA5A5)),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
@@ -1049,32 +1140,24 @@ class _SectionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        gradient: LinearGradient(
+        gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            _DashColors.cardBg.withValues(alpha: 0.96),
-            _DashColors.bgSecondary.withValues(alpha: 0.98),
-          ],
+          colors: [_DashColors.cardBg, _DashColors.bgSecondary],
         ),
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: _DashColors.goldPrimary.withValues(alpha: 0.24),
+          color: _DashColors.goldPrimary.withValues(alpha: 0.18),
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.48),
-            blurRadius: 22,
-            offset: const Offset(0, 10),
-          ),
-          BoxShadow(
-            color: _DashColors.goldPrimary.withValues(alpha: 0.04),
-            blurRadius: 16,
-            spreadRadius: -2,
+            color: Colors.black.withValues(alpha: 0.34),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
-      padding: const EdgeInsets.all(22),
+      padding: const EdgeInsets.all(20),
       child: child,
     );
   }
@@ -1123,7 +1206,7 @@ class _SummaryKpiGrid extends StatelessWidget {
         numericValue: totalAvailableStock,
         subtitle: 'Akumulasi seluruh barang',
         icon: Icons.warehouse_rounded,
-        accentColor: _DashColors.goldPrimary,
+        accentColor: _DashColors.blueInfo,
         onTap: onOpenItems,
       ),
       _KpiCard(
@@ -1152,7 +1235,9 @@ class _SummaryKpiGrid extends StatelessWidget {
             ? '$unreadNotificationCount notifikasi belum dibaca'
             : (lowStockCount > 0 ? 'Perlu segera restock' : 'Semua aman'),
         icon: Icons.warning_amber_rounded,
-        accentColor: _DashColors.goldHighlight,
+        accentColor: lowStockCount > 0
+            ? _DashColors.goldHighlight
+            : _DashColors.emeraldStock,
         onTap: onOpenNotifications,
       ),
     ];
@@ -1236,8 +1321,8 @@ class _KpiCardState extends State<_KpiCard> {
   @override
   Widget build(BuildContext context) {
     final borderColor = (_hovered || _pressed)
-        ? _DashColors.goldHighlight.withValues(alpha: 0.62)
-        : _DashColors.goldPrimary.withValues(alpha: 0.25);
+        ? widget.accentColor.withValues(alpha: 0.48)
+        : _DashColors.goldPrimary.withValues(alpha: 0.16);
 
     return MouseRegion(
       cursor: widget.onTap != null
@@ -1246,15 +1331,15 @@ class _KpiCardState extends State<_KpiCard> {
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
       child: AnimatedScale(
-        scale: _pressed ? 0.982 : 1.0,
+        scale: _pressed ? 0.985 : 1.0,
         duration: const Duration(milliseconds: 120),
         curve: Curves.easeOutCubic,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
+          duration: const Duration(milliseconds: 180),
           curve: Curves.easeOutCubic,
           transform: Matrix4.translationValues(
             0,
-            _pressed ? 0 : (_hovered ? -3 : 0),
+            _pressed ? 0 : (_hovered ? -2.5 : 0),
             0,
           ),
           decoration: BoxDecoration(
@@ -1262,28 +1347,24 @@ class _KpiCardState extends State<_KpiCard> {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: (_hovered || _pressed)
-                  ? [const Color(0xFF242118), _DashColors.bgSecondary]
+                  ? [
+                      Color.lerp(_DashColors.cardBg, widget.accentColor, 0.06)!,
+                      _DashColors.bgSecondary,
+                    ]
                   : [_DashColors.cardBg, _DashColors.bgSecondary],
             ),
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
               color: borderColor,
-              width: (_hovered || _pressed) ? 1.2 : 1.0,
+              width: (_hovered || _pressed) ? 1.15 : 1.0,
             ),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(
-                  alpha: _pressed ? 0.38 : (_hovered ? 0.60 : 0.45),
+                  alpha: _pressed ? 0.28 : (_hovered ? 0.44 : 0.30),
                 ),
-                blurRadius: _pressed ? 12 : (_hovered ? 24 : 16),
-                offset: Offset(0, _pressed ? 4 : (_hovered ? 10 : 6)),
-              ),
-              BoxShadow(
-                color: _DashColors.goldPrimary.withValues(
-                  alpha: (_hovered || _pressed) ? 0.16 : 0.05,
-                ),
-                blurRadius: (_hovered || _pressed) ? 20 : 12,
-                spreadRadius: -2,
+                blurRadius: _pressed ? 10 : (_hovered ? 18 : 12),
+                offset: Offset(0, _pressed ? 3 : (_hovered ? 8 : 5)),
               ),
             ],
           ),
@@ -1299,8 +1380,8 @@ class _KpiCardState extends State<_KpiCard> {
                       }
                     }
                   : null,
-              splashColor: _DashColors.goldPrimary.withValues(alpha: 0.16),
-              highlightColor: _DashColors.goldPrimary.withValues(alpha: 0.08),
+              splashColor: widget.accentColor.withValues(alpha: 0.14),
+              highlightColor: widget.accentColor.withValues(alpha: 0.06),
               child: Stack(
                 children: [
                   Positioned(
@@ -1308,40 +1389,19 @@ class _KpiCardState extends State<_KpiCard> {
                     right: 0,
                     top: 0,
                     child: Container(
-                      height: 3,
+                      height: 2.5,
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: [
                             widget.accentColor,
-                            _DashColors.goldPrimary.withValues(alpha: 0.45),
+                            widget.accentColor.withValues(alpha: 0.25),
                           ],
                         ),
                       ),
                     ),
                   ),
-                  Positioned(
-                    right: -24,
-                    top: -24,
-                    child: IgnorePointer(
-                      child: Container(
-                        width: 90,
-                        height: 90,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: RadialGradient(
-                            colors: [
-                              _DashColors.goldPrimary.withValues(
-                                alpha: (_hovered || _pressed) ? 0.16 : 0.07,
-                              ),
-                              Colors.transparent,
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
+                    padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -1357,60 +1417,57 @@ class _KpiCardState extends State<_KpiCard> {
                               builder: (context, scale, child) =>
                                   Transform.scale(scale: scale, child: child),
                               child: Container(
-                                padding: const EdgeInsets.all(10),
+                                padding: const EdgeInsets.all(9.5),
                                 decoration: BoxDecoration(
-                                  color: _DashColors.cardInner,
-                                  borderRadius: BorderRadius.circular(12),
+                                  color: widget.accentColor.withValues(
+                                    alpha: 0.10,
+                                  ),
+                                  borderRadius: BorderRadius.circular(11),
                                   border: Border.all(
                                     color: widget.accentColor.withValues(
-                                      alpha: 0.35,
+                                      alpha: 0.28,
                                     ),
                                   ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: widget.accentColor.withValues(
-                                        alpha: 0.14,
-                                      ),
-                                      blurRadius: 10,
-                                    ),
-                                  ],
                                 ),
                                 child: Icon(
                                   widget.icon,
                                   color: widget.accentColor,
-                                  size: 21,
+                                  size: 20,
                                 ),
                               ),
                             ),
                             if (widget.onTap != null)
                               AnimatedContainer(
-                                duration: const Duration(milliseconds: 180),
+                                duration: const Duration(milliseconds: 160),
                                 padding: const EdgeInsets.all(6),
                                 decoration: BoxDecoration(
                                   color: (_hovered || _pressed)
-                                      ? _DashColors.goldPrimary.withValues(
-                                          alpha: 0.18,
+                                      ? widget.accentColor.withValues(
+                                          alpha: 0.16,
                                         )
                                       : _DashColors.cardInner,
                                   borderRadius: BorderRadius.circular(8),
                                   border: Border.all(
-                                    color: _DashColors.goldPrimary.withValues(
-                                      alpha:
-                                          (_hovered || _pressed) ? 0.45 : 0.16,
-                                    ),
+                                    color: (_hovered || _pressed)
+                                        ? widget.accentColor.withValues(
+                                            alpha: 0.42,
+                                          )
+                                        : _DashColors.goldPrimary.withValues(
+                                            alpha: 0.14,
+                                          ),
                                   ),
                                 ),
                                 child: Icon(
                                   Icons.arrow_forward_ios_rounded,
-                                  size: 12,
+                                  size: 11.5,
                                   color: (_hovered || _pressed)
-                                      ? _DashColors.goldHighlight
+                                      ? widget.accentColor
                                       : _DashColors.textSecondary,
                                 ),
                               ),
                           ],
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 14),
                         _AnimatedStatNumber(
                           value: widget.numericValue,
                           style: Theme.of(context).textTheme.headlineMedium
@@ -1458,10 +1515,7 @@ class _KpiCardState extends State<_KpiCard> {
 /// Widget angka statistik dengan animasi Count-Up halus dari 0 (atau dari nilai
 /// sebelumnya saat data diperbarui) tepat menuju nilai asli dengan kurva easeOutCubic.
 class _AnimatedStatNumber extends StatefulWidget {
-  const _AnimatedStatNumber({
-    required this.value,
-    this.style,
-  });
+  const _AnimatedStatNumber({required this.value, this.style});
 
   final int value;
   final TextStyle? style;
@@ -1506,9 +1560,7 @@ class _AnimatedStatNumberState extends State<_AnimatedStatNumber>
     _animation = Tween<double>(
       begin: from.toDouble(),
       end: to.toDouble(),
-    ).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
-    );
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
 
     _controller
       ..reset()
@@ -1530,10 +1582,7 @@ class _AnimatedStatNumberState extends State<_AnimatedStatNumber>
             ? _animation.value.round()
             : widget.value;
         _displayedValue = raw;
-        return Text(
-          _formatter.format(raw),
-          style: widget.style,
-        );
+        return Text(_formatter.format(raw), style: widget.style);
       },
     );
   }
@@ -1553,7 +1602,21 @@ class _StockItemRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isOut = item.stock <= 0;
     final isLow = showMinStock ? true : item.isLowStock;
+    final badgeBg = isOut
+        ? _DashColors.roseAlert.withValues(alpha: 0.13)
+        : (isLow
+              ? _DashColors.goldPrimary.withValues(alpha: 0.14)
+              : _DashColors.emeraldStock.withValues(alpha: 0.13));
+    final badgeBorder = isOut
+        ? _DashColors.roseAlert.withValues(alpha: 0.45)
+        : (isLow
+              ? _DashColors.goldPrimary.withValues(alpha: 0.45)
+              : _DashColors.emeraldStock.withValues(alpha: 0.42));
+    final badgeText = isOut
+        ? const Color(0xFFFCA5A5)
+        : (isLow ? _DashColors.goldHighlight : const Color(0xFF6EE7B7));
 
     return InkWell(
       onTap: () => Get.toNamed(Routes.itemDetail, arguments: item),
@@ -1561,7 +1624,7 @@ class _StockItemRow extends StatelessWidget {
       hoverColor: _DashColors.goldPrimary.withValues(alpha: 0.08),
       splashColor: _DashColors.goldPrimary.withValues(alpha: 0.14),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
         child: Row(
           children: [
             ItemImageBox(
@@ -1571,8 +1634,8 @@ class _StockItemRow extends StatelessWidget {
               height: imageSize,
               borderRadius: 12,
               placeholderIconSize: 22,
-              backgroundColor: _DashColors.bgSecondary,
-              borderColor: _DashColors.goldPrimary.withValues(alpha: 0.25),
+              backgroundColor: _DashColors.cardInner,
+              borderColor: _DashColors.goldPrimary.withValues(alpha: 0.22),
               placeholderIconColor: _DashColors.goldPrimary,
             ),
             const SizedBox(width: 12),
@@ -1587,6 +1650,7 @@ class _StockItemRow extends StatelessWidget {
                     style: const TextStyle(
                       fontWeight: FontWeight.w700,
                       color: _DashColors.textPrimary,
+                      fontSize: 13.5,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -1596,7 +1660,7 @@ class _StockItemRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: _DashColors.textSecondary,
-                      fontSize: 12.5,
+                      fontSize: 12,
                     ),
                   ),
                 ],
@@ -1604,28 +1668,23 @@ class _StockItemRow extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 5.5,
+              ),
               decoration: BoxDecoration(
-                color: isLow
-                    ? const Color(0xFF2B210B)
-                    : const Color(0xFF0E261A),
+                color: badgeBg,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: isLow
-                      ? _DashColors.goldPrimary.withValues(alpha: 0.55)
-                      : _DashColors.emeraldStock.withValues(alpha: 0.50),
-                ),
+                border: Border.all(color: badgeBorder),
               ),
               child: Text(
                 showMinStock
                     ? '${item.stock}/${item.minStock} ${item.unit}'
                     : '${item.stock} ${item.unit}',
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 11.5,
                   fontWeight: FontWeight.w700,
-                  color: isLow
-                      ? _DashColors.goldHighlight
-                      : const Color(0xFF6EE7B7),
+                  color: badgeText,
                 ),
               ),
             ),
@@ -1659,7 +1718,8 @@ class _LowStockSection extends StatelessWidget {
               const Expanded(
                 child: _SectionHeader(
                   title: 'Perlu Perhatian Stok',
-                  subtitle: 'Barang dengan stok mendekati atau di bawah minimum',
+                  subtitle:
+                      'Barang dengan stok mendekati atau di bawah minimum',
                   leadingIcon: Icons.warning_amber_rounded,
                   accentColor: _DashColors.goldHighlight,
                 ),
@@ -1723,10 +1783,7 @@ class _LowStockSection extends StatelessWidget {
 }
 
 class _RecentItemsSection extends StatelessWidget {
-  const _RecentItemsSection({
-    required this.allItems,
-    required this.isLoading,
-  });
+  const _RecentItemsSection({required this.allItems, required this.isLoading});
 
   final List<ItemModel> allItems;
   final bool isLoading;
@@ -1776,8 +1833,7 @@ class _RecentItemsSection extends StatelessWidget {
             _EmptyLowStockState(
               icon: Icons.inventory_2_outlined,
               title: 'Belum ada barang terbaru',
-              subtitle:
-                  'Tambahkan barang beserta fotonya untuk melihat daftar terbaru di sini.',
+              subtitle: 'Tambahkan barang beserta fotonya untuk melihat daftar terbaru di sini.',
               actionLabel: 'Tambah Barang',
               onAction: () => Get.toNamed(Routes.itemForm),
             )
@@ -1878,246 +1934,6 @@ class _EmptyLowStockState extends StatelessWidget {
   }
 }
 
-class _QuickActionsSection extends StatelessWidget {
-  const _QuickActionsSection({required this.onRefresh});
-
-  final VoidCallback onRefresh;
-
-  @override
-  Widget build(BuildContext context) {
-    return _SectionCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const _SectionHeader(
-            title: 'Manajemen Barang & Stok',
-            subtitle: 'Akses cepat modul inventaris dan transaksi',
-            leadingIcon: Icons.grid_view_rounded,
-            accentColor: _DashColors.goldHighlight,
-          ),
-          const SizedBox(height: 16),
-          _ActionTile(
-            icon: Icons.swap_vert_rounded,
-            color: _DashColors.emeraldStock,
-            title: 'Transaksi Stok (Masuk / Keluar)',
-            subtitle: 'Catat barang masuk dan barang keluar',
-            onTap: () => Get.toNamed(Routes.stockTransaction),
-          ),
-          const SizedBox(height: 10),
-          Obx(() {
-            final itemCtrl = Get.find<ItemController>();
-            final notifCtrl = Get.isRegistered<NotificationController>()
-                ? Get.find<NotificationController>()
-                : null;
-            final lowCount = itemCtrl.lowStockCount;
-            final unreadCount = notifCtrl?.unreadCount ?? 0;
-            final subtitle = unreadCount > 0
-                ? '$lowCount barang menipis • $unreadCount belum dibaca'
-                : (lowCount > 0
-                      ? '$lowCount barang di bawah batas minimum'
-                      : 'Pantau barang yang perlu segera restock');
-            return _ActionTile(
-              icon: Icons.notifications_active_outlined,
-              color: _DashColors.goldHighlight,
-              title: 'Notifikasi Stok Menipis',
-              subtitle: subtitle,
-              badgeCount: unreadCount > 0 ? unreadCount : lowCount,
-              onTap: () => Get.toNamed(Routes.notifications),
-            );
-          }),
-          const SizedBox(height: 10),
-          _ActionTile(
-            icon: Icons.history_rounded,
-            color: _DashColors.goldPrimary,
-            title: 'Riwayat Transaksi',
-            subtitle: 'Filter IN/OUT, tanggal, dan cari SKU',
-            onTap: () => Get.toNamed(Routes.transactionHistory),
-          ),
-          const SizedBox(height: 10),
-          _ActionTile(
-            icon: Icons.assessment_rounded,
-            color: _DashColors.goldHighlight,
-            title: 'Laporan InventoryPro',
-            subtitle: 'Ringkasan periode, grafik stok & ekspor PDF',
-            onTap: () => Get.toNamed(Routes.reports),
-          ),
-          const SizedBox(height: 10),
-          _ActionTile(
-            icon: Icons.list_alt_rounded,
-            color: _DashColors.goldPrimary,
-            title: 'Daftar Barang',
-            subtitle: 'Lihat, cari SKU, dan filter kategori',
-            onTap: () => Get.toNamed(Routes.items),
-          ),
-          const SizedBox(height: 10),
-          _ActionTile(
-            icon: Icons.add_box_outlined,
-            color: _DashColors.goldHighlight,
-            title: 'Tambah Barang',
-            subtitle: 'Input barang baru, stok awal & foto',
-            onTap: () => Get.toNamed(Routes.itemForm),
-          ),
-          const SizedBox(height: 10),
-          Obx(() {
-            final syncCtrl = Get.isRegistered<SyncController>()
-                ? Get.find<SyncController>()
-                : null;
-            final pending = syncCtrl?.pendingCount.value ?? 0;
-            final isOnline = syncCtrl?.isOnline.value ?? true;
-            return _ActionTile(
-              icon: Icons.sync_rounded,
-              color: _DashColors.goldPrimary,
-              title: 'Profil & Sinkronisasi Data',
-              subtitle: isOnline
-                  ? (pending > 0
-                        ? '$pending perubahan menunggu dikirim ke Supabase'
-                        : 'Kelola status sync SQLite & Supabase')
-                  : 'Mode offline • $pending perubahan lokal tersimpan',
-              badgeCount: pending,
-              onTap: () => Get.toNamed(Routes.profile),
-            );
-          }),
-        ],
-      ),
-    );
-  }
-}
-
-class _ActionTile extends StatefulWidget {
-  const _ActionTile({
-    required this.icon,
-    required this.color,
-    required this.title,
-    required this.subtitle,
-    this.badgeCount = 0,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final Color color;
-  final String title;
-  final String subtitle;
-  final int badgeCount;
-  final VoidCallback onTap;
-
-  @override
-  State<_ActionTile> createState() => _ActionTileState();
-}
-
-class _ActionTileState extends State<_ActionTile> {
-  bool _hovered = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOut,
-        decoration: BoxDecoration(
-          color: _hovered ? const Color(0xFF232018) : _DashColors.bgSecondary,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: _hovered
-                ? _DashColors.goldHighlight.withValues(alpha: 0.50)
-                : _DashColors.goldPrimary.withValues(alpha: 0.20),
-          ),
-          boxShadow: _hovered
-              ? [
-                  BoxShadow(
-                    color: _DashColors.goldPrimary.withValues(alpha: 0.10),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                ]
-              : const [],
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: widget.onTap,
-            splashColor: _DashColors.goldPrimary.withValues(alpha: 0.14),
-            highlightColor: _DashColors.goldPrimary.withValues(alpha: 0.06),
-            child: Padding(
-              padding: const EdgeInsets.all(13),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: _DashColors.cardInner,
-                      borderRadius: BorderRadius.circular(11),
-                      border: Border.all(
-                        color: widget.color.withValues(alpha: 0.35),
-                      ),
-                    ),
-                    child: Icon(widget.icon, color: widget.color, size: 20),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          widget.title,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: _DashColors.textPrimary,
-                            fontSize: 13.5,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          widget.subtitle,
-                          style: const TextStyle(
-                            color: _DashColors.textSecondary,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (widget.badgeCount > 0) ...[
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: _DashColors.roseAlert,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        widget.badgeCount > 99 ? '99+' : '${widget.badgeCount}',
-                        style: const TextStyle(
-                          color: _DashColors.textPrimary,
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(width: 4),
-                  Icon(
-                    Icons.chevron_right_rounded,
-                    color: _hovered
-                        ? _DashColors.goldHighlight
-                        : _DashColors.textSecondary,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _NotificationBellButton extends StatelessWidget {
   const _NotificationBellButton({
     required this.lowStockCount,
@@ -2158,10 +1974,7 @@ class _NotificationBellButton extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: badgeColor,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: _DashColors.bgPrimary,
-                    width: 1.5,
-                  ),
+                  border: Border.all(color: _DashColors.bgPrimary, width: 1.5),
                 ),
                 alignment: Alignment.center,
                 child: Text(

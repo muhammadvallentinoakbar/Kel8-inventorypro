@@ -162,9 +162,41 @@ void main() {
         chartBuckets: controller.chartBuckets,
         topOutgoingItems: topOut,
         transactions: controller.filteredTransactions,
+        items: controller.items.toList(),
+        generatedBy: 'manager@inventorypro.id',
       );
       expect(pdfBytes.isNotEmpty, isTrue);
       expect(String.fromCharCodes(pdfBytes.take(4)), '%PDF');
+
+      // Uji multi-halaman otomatis dengan 45 transaksi tanpa overflow atau terpotong.
+      final manyTransactions = List.generate(
+        45,
+        (i) => StockTransactionModel(
+          id: 'tx-bulk-$i',
+          itemId: i.isEven ? 'item-1' : 'item-2',
+          userId: 'user-1',
+          tipe: i % 3 == 0
+              ? StockTransactionType.inType
+              : StockTransactionType.outType,
+          jumlah: (i + 1) * 2,
+          tanggal: now.subtract(Duration(hours: i)),
+          catatan: 'Mutasi batch ke-$i untuk audit gudang',
+          itemName: i.isEven ? 'Kertas A4' : 'Tinta Hitam',
+          itemSku: i.isEven ? 'KRT-001' : 'TNT-002',
+          itemUnit: i.isEven ? 'rim' : 'botol',
+        ),
+      );
+      final multiPageBytes = await ReportPdfService().buildPdfBytes(
+        dateRange: controller.activeDateRange,
+        summary: summary,
+        chartBuckets: controller.chartBuckets,
+        topOutgoingItems: topOut,
+        transactions: manyTransactions,
+        items: controller.items.toList(),
+        generatedBy: 'manager@inventorypro.id',
+      );
+      expect(multiPageBytes.length, greaterThan(pdfBytes.length));
+      expect(String.fromCharCodes(multiPageBytes.take(4)), '%PDF');
     });
 
     testWidgets(

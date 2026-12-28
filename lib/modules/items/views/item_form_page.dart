@@ -5,36 +5,44 @@ import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../app/routes/app_routes.dart';
 import '../../../core/theme/inventory_palette.dart';
 import '../../../data/models/item_model.dart';
 import '../../../data/services/location_service.dart';
+import '../../../widgets/inventory_navigation_sidebar.dart';
 import '../../../widgets/item_image_box.dart';
+import '../../../widgets/photo_drop_zone.dart';
 import '../../../widgets/saas_motion.dart';
+import '../../auth/controllers/auth_controller.dart';
+import '../../notifications/controllers/notification_controller.dart';
+import '../../sync/controllers/sync_controller.dart';
 import '../controllers/item_controller.dart';
 
-/// Palet warna Luxury Dark Gold untuk halaman Tambah & Edit Barang.
+/// Palet warna Premium Dark Luxury Black & Gold untuk halaman Tambah & Edit Barang.
 class _FormColors {
   _FormColors._();
 
-  static const Color bgPrimary = Color(0xFF090909);
-  static const Color bgSecondary = Color(0xFF151515);
-  static const Color cardBg = Color(0xFF1E1E1E);
-  static const Color cardInner = Color(0xFF111111);
+  static const Color bgPrimary = Color(0xFF080809);
+  static const Color sidebarBg = Color(0xFF0C0C0E);
+  static const Color bgSecondary = Color(0xFF121215);
+  static const Color cardBg = Color(0xFF16161A);
+  static const Color cardInner = Color(0xFF101013);
 
   static const Color goldPrimary = Color(0xFFD4AF37);
-  static const Color goldHighlight = Color(0xFFFFD978);
+  static const Color goldHighlight = Color(0xFFF3CE68);
   static const Color goldDeep = Color(0xFF9E7718);
 
   static const Color textPrimary = Color(0xFFFFFFFF);
-  static const Color textSecondary = Color(0xFFA3A3A3);
+  static const Color textSecondary = Color(0xFFA1A1AA);
 
-  static const Color inputBorder = Color(0xFF332D22);
-  static const Color roseAlert = Color(0xFFF43F5E);
+  static const Color inputBorder = Color(0xFF2B271F);
+  static const Color emeraldSafe = Color(0xFF22C55E);
+  static const Color roseAlert = Color(0xFFEF4444);
 
   static const LinearGradient goldGradient = LinearGradient(
     begin: Alignment.centerLeft,
     end: Alignment.centerRight,
-    colors: [Color(0xFFFFD978), Color(0xFFD4AF37), Color(0xFFA67C1E)],
+    colors: [Color(0xFFF3CE68), Color(0xFFD4AF37), Color(0xFFA67C1E)],
   );
 
   static const TextStyle inputTextStyle = TextStyle(
@@ -44,7 +52,8 @@ class _FormColors {
   );
 }
 
-/// Halaman Form Tambah dan Edit Barang bertema Luxury Dark Gold.
+/// Halaman Form Tambah dan Edit Barang bertema **Premium Dark Luxury Black & Gold**
+/// yang konsisten dengan Dashboard & Daftar Barang InventoryPro.
 class ItemFormPage extends StatefulWidget {
   const ItemFormPage({super.key});
 
@@ -85,6 +94,17 @@ class _ItemFormPageState extends State<ItemFormPage> {
   bool _clearLocation = false;
 
   ItemController get _controller => Get.find<ItemController>();
+  AuthController? get _authController => Get.isRegistered<AuthController>()
+      ? Get.find<AuthController>()
+      : null;
+  NotificationController? get _notificationController =>
+      Get.isRegistered<NotificationController>()
+      ? Get.find<NotificationController>()
+      : null;
+  SyncController? get _syncController => Get.isRegistered<SyncController>()
+      ? Get.find<SyncController>()
+      : null;
+
   bool get _isEditMode => _editingItem != null;
   bool get _hasLocationData =>
       (_latitude != null && _longitude != null) ||
@@ -181,6 +201,21 @@ class _ItemFormPageState extends State<ItemFormPage> {
     }
   }
 
+  void _handleDroppedFile(Uint8List bytes, String fileName) {
+    if (_isPickingImage || _controller.isSubmitting.value) return;
+    final validated = _controller.validateDroppedPhoto(
+      bytes: bytes,
+      fileName: fileName,
+    );
+    if (validated == null || !mounted) return;
+    setState(() {
+      _pickedImageBytes = validated.bytes;
+      _pickedImageName = validated.fileName;
+      _pickedImageMimeType = validated.mimeType;
+      _removeExistingImage = false;
+    });
+  }
+
   Future<void> _fetchLocation() async {
     final result = await _controller.fetchCurrentLocation(context: context);
     if (result == null || !mounted) return;
@@ -245,11 +280,11 @@ class _ItemFormPageState extends State<ItemFormPage> {
       builder: (dialogContext) => Theme(
         data: _buildLuxuryDarkTheme(dialogContext),
         child: AlertDialog(
-          backgroundColor: _FormColors.bgSecondary,
+          backgroundColor: _FormColors.cardBg,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(20),
             side: BorderSide(
-              color: _FormColors.goldPrimary.withValues(alpha: 0.38),
+              color: _FormColors.goldPrimary.withValues(alpha: 0.30),
             ),
           ),
           title: const Row(
@@ -282,7 +317,7 @@ class _ItemFormPageState extends State<ItemFormPage> {
                   color: _FormColors.cardInner,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                    color: _FormColors.goldPrimary.withValues(alpha: 0.25),
+                    color: _FormColors.goldPrimary.withValues(alpha: 0.22),
                   ),
                 ),
                 child: Column(
@@ -383,11 +418,11 @@ class _ItemFormPageState extends State<ItemFormPage> {
         builder: (dialogContext) => Theme(
           data: _buildLuxuryDarkTheme(dialogContext),
           child: AlertDialog(
-            backgroundColor: _FormColors.bgSecondary,
+            backgroundColor: _FormColors.cardBg,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(20),
               side: BorderSide(
-                color: _FormColors.goldPrimary.withValues(alpha: 0.35),
+                color: _FormColors.goldPrimary.withValues(alpha: 0.28),
               ),
             ),
             title: const Text(
@@ -458,6 +493,83 @@ class _ItemFormPageState extends State<ItemFormPage> {
     _controller.locationErrorMessage.value = null;
   }
 
+  Future<void> _confirmLogout(BuildContext context) async {
+    final auth = _authController;
+    if (auth == null) return;
+
+    final shouldLogout = await Get.dialog<bool>(
+      Theme(
+        data: _buildLuxuryDarkTheme(context),
+        child: AlertDialog(
+          backgroundColor: _FormColors.cardBg,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: BorderSide(
+              color: _FormColors.goldPrimary.withValues(alpha: 0.28),
+            ),
+          ),
+          title: const Row(
+            children: [
+              Icon(
+                Icons.logout_rounded,
+                color: _FormColors.goldHighlight,
+                size: 22,
+              ),
+              SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Konfirmasi Logout',
+                  style: TextStyle(
+                    color: _FormColors.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          content: const Text(
+            'Apakah Anda yakin ingin keluar dari InventoryPro?',
+            style: TextStyle(color: _FormColors.textSecondary, fontSize: 14),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Get.back(result: false),
+              style: TextButton.styleFrom(
+                foregroundColor: _FormColors.textSecondary,
+              ),
+              child: const Text('Batal'),
+            ),
+            Container(
+              decoration: BoxDecoration(
+                gradient: _FormColors.goldGradient,
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: Colors.transparent,
+                  foregroundColor: _FormColors.bgPrimary,
+                  shadowColor: Colors.transparent,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                ),
+                onPressed: () => Get.back(result: true),
+                child: const Text(
+                  'Logout',
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (shouldLogout == true) {
+      await auth.logout();
+    }
+  }
+
   Future<void> _showPhotoSourceSheet() async {
     await Get.bottomSheet<void>(
       Theme(
@@ -465,13 +577,13 @@ class _ItemFormPageState extends State<ItemFormPage> {
         child: SafeArea(
           child: Container(
             decoration: BoxDecoration(
-              color: _FormColors.bgSecondary,
+              color: _FormColors.cardBg,
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(24),
               ),
               border: Border(
                 top: BorderSide(
-                  color: _FormColors.goldPrimary.withValues(alpha: 0.45),
+                  color: _FormColors.goldPrimary.withValues(alpha: 0.35),
                 ),
               ),
             ),
@@ -484,7 +596,7 @@ class _ItemFormPageState extends State<ItemFormPage> {
                   height: 4,
                   margin: const EdgeInsets.only(bottom: 12),
                   decoration: BoxDecoration(
-                    color: _FormColors.goldPrimary.withValues(alpha: 0.40),
+                    color: _FormColors.goldPrimary.withValues(alpha: 0.38),
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
@@ -513,10 +625,10 @@ class _ItemFormPageState extends State<ItemFormPage> {
                   leading: Container(
                     padding: const EdgeInsets.all(9),
                     decoration: BoxDecoration(
-                      color: _FormColors.cardBg,
+                      color: _FormColors.cardInner,
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(
-                        color: _FormColors.goldPrimary.withValues(alpha: 0.35),
+                        color: _FormColors.goldPrimary.withValues(alpha: 0.28),
                       ),
                     ),
                     child: const Icon(
@@ -544,10 +656,10 @@ class _ItemFormPageState extends State<ItemFormPage> {
                   leading: Container(
                     padding: const EdgeInsets.all(9),
                     decoration: BoxDecoration(
-                      color: _FormColors.cardBg,
+                      color: _FormColors.cardInner,
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(
-                        color: _FormColors.goldPrimary.withValues(alpha: 0.35),
+                        color: _FormColors.goldPrimary.withValues(alpha: 0.28),
                       ),
                     ),
                     child: const Icon(
@@ -583,11 +695,11 @@ class _ItemFormPageState extends State<ItemFormPage> {
       Theme(
         data: _buildLuxuryDarkTheme(context),
         child: AlertDialog(
-          backgroundColor: _FormColors.bgSecondary,
+          backgroundColor: _FormColors.cardBg,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(20),
             side: BorderSide(
-              color: _FormColors.goldPrimary.withValues(alpha: 0.35),
+              color: _FormColors.goldPrimary.withValues(alpha: 0.28),
             ),
           ),
           title: const Text(
@@ -718,11 +830,11 @@ class _ItemFormPageState extends State<ItemFormPage> {
       Theme(
         data: _buildLuxuryDarkTheme(context),
         child: AlertDialog(
-          backgroundColor: _FormColors.bgSecondary,
+          backgroundColor: _FormColors.cardBg,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(20),
             side: BorderSide(
-              color: _FormColors.goldPrimary.withValues(alpha: 0.35),
+              color: _FormColors.goldPrimary.withValues(alpha: 0.30),
             ),
           ),
           contentPadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
@@ -822,7 +934,7 @@ class _ItemFormPageState extends State<ItemFormPage> {
         fontSize: 13,
         fontWeight: FontWeight.w600,
       ),
-      hintStyle: const TextStyle(color: Color(0xFF6B665D), fontSize: 13.5),
+      hintStyle: const TextStyle(color: Color(0xFF71717A), fontSize: 13.5),
       helperStyle: const TextStyle(
         color: _FormColors.textSecondary,
         fontSize: 11.5,
@@ -834,7 +946,7 @@ class _ItemFormPageState extends State<ItemFormPage> {
       ),
       prefixIcon: Icon(prefixIcon, size: 20, color: _FormColors.goldPrimary),
       filled: true,
-      fillColor: _FormColors.bgSecondary,
+      fillColor: _FormColors.cardInner,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(13),
@@ -854,7 +966,7 @@ class _ItemFormPageState extends State<ItemFormPage> {
         borderRadius: BorderRadius.circular(13),
         borderSide: const BorderSide(
           color: _FormColors.goldHighlight,
-          width: 1.7,
+          width: 1.5,
         ),
       ),
       errorBorder: OutlineInputBorder(
@@ -863,19 +975,38 @@ class _ItemFormPageState extends State<ItemFormPage> {
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(13),
-        borderSide: const BorderSide(color: Color(0xFFF87171), width: 1.7),
+        borderSide: const BorderSide(color: Color(0xFFF87171), width: 1.5),
       ),
     );
   }
 
   ButtonStyle _goldOutlineButtonStyle() {
     return OutlinedButton.styleFrom(
-      backgroundColor: _FormColors.bgSecondary,
+      backgroundColor: _FormColors.cardInner,
       foregroundColor: _FormColors.goldHighlight,
       disabledForegroundColor: _FormColors.textSecondary,
-      side: BorderSide(color: _FormColors.goldPrimary.withValues(alpha: 0.45)),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+      side: BorderSide(color: _FormColors.goldPrimary.withValues(alpha: 0.34)),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11.5),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    );
+  }
+
+  Widget _buildSidebar({required bool isDrawer}) {
+    return Obx(
+      () => InventoryNavigationSidebar(
+        activeRoute: _isEditMode ? Routes.items : Routes.itemForm,
+        isDrawer: isDrawer,
+        displayName: _authController?.displayName ?? 'Pengguna',
+        userEmail: _authController?.userEmail ?? '-',
+        lowStockCount: _controller.lowStockCount,
+        unreadCount:
+            _notificationController?.unreadCount ?? _controller.lowStockCount,
+        pendingSyncCount: _syncController?.pendingCount.value ?? 0,
+        isOnline: _syncController?.isOnline.value ?? true,
+        onLogout: _authController != null
+            ? () => _confirmLogout(context)
+            : null,
+      ),
     );
   }
 
@@ -888,218 +1019,311 @@ class _ItemFormPageState extends State<ItemFormPage> {
         ((existingUrl != null && existingUrl.trim().isNotEmpty) ||
             (existingLocalPath != null && existingLocalPath.trim().isNotEmpty));
 
-    return Theme(
-      data: _buildLuxuryDarkTheme(context),
-      child: Scaffold(
-        backgroundColor: _FormColors.bgPrimary,
-        appBar: AppBar(
-          backgroundColor: _FormColors.bgPrimary,
-          foregroundColor: _FormColors.textPrimary,
-          surfaceTintColor: Colors.transparent,
-          elevation: 0,
-          toolbarHeight: 68,
-          flexibleSpace: Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0xFF060606), Color(0xFF101010)],
-              ),
-            ),
-          ),
-          leading: _LuxuryAppBarBackButton(onPressed: () => Get.back()),
-          bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(1),
-            child: Container(
-              height: 1,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    Colors.transparent,
-                    _FormColors.goldPrimary.withValues(alpha: 0.42),
-                    _FormColors.goldHighlight.withValues(alpha: 0.55),
-                    _FormColors.goldPrimary.withValues(alpha: 0.42),
-                    Colors.transparent,
-                  ],
-                ),
-              ),
-            ),
-          ),
-          title: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      _FormColors.goldHighlight,
-                      _FormColors.goldPrimary,
-                      _FormColors.goldDeep,
-                    ],
+    return LayoutBuilder(
+      builder: (context, viewport) {
+        final screenWidth = viewport.maxWidth.isFinite
+            ? viewport.maxWidth
+            : MediaQuery.sizeOf(context).width;
+        final showPermanentSidebar = screenWidth >= 1080;
+        final canPop = Navigator.of(context).canPop();
+
+        return Theme(
+          data: _buildLuxuryDarkTheme(context),
+          child: Scaffold(
+            backgroundColor: _FormColors.bgPrimary,
+            drawer: showPermanentSidebar
+                ? null
+                : Drawer(
+                    width: 276,
+                    backgroundColor: _FormColors.sidebarBg,
+                    surfaceTintColor: Colors.transparent,
+                    child: SafeArea(child: _buildSidebar(isDrawer: true)),
                   ),
-                  borderRadius: BorderRadius.circular(11),
-                  border: Border.all(
-                    color: _FormColors.goldHighlight.withValues(alpha: 0.55),
-                    width: 0.8,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: _FormColors.goldPrimary.withValues(alpha: 0.28),
-                      blurRadius: 10,
-                      offset: const Offset(0, 3),
+            appBar: AppBar(
+              backgroundColor: _FormColors.sidebarBg,
+              foregroundColor: _FormColors.textPrimary,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              toolbarHeight: 64,
+              automaticallyImplyLeading: false,
+              titleSpacing: showPermanentSidebar ? 22 : 8,
+              leadingWidth: showPermanentSidebar
+                  ? (canPop ? 56 : 0)
+                  : (canPop ? 108 : 56),
+              leading: showPermanentSidebar
+                  ? (canPop
+                        ? _LuxuryAppBarIconButton(
+                            tooltip: 'Kembali',
+                            icon: Icons.arrow_back_rounded,
+                            onPressed: () => Get.back(),
+                          )
+                        : null)
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Builder(
+                          builder: (drawerContext) => _LuxuryAppBarIconButton(
+                            key: const ValueKey('item_form_drawer_button'),
+                            tooltip: 'Menu Navigasi',
+                            icon: Icons.menu_rounded,
+                            onPressed: () =>
+                                Scaffold.of(drawerContext).openDrawer(),
+                          ),
+                        ),
+                        if (canPop)
+                          _LuxuryAppBarIconButton(
+                            tooltip: 'Kembali',
+                            icon: Icons.arrow_back_rounded,
+                            onPressed: () => Get.back(),
+                          ),
+                      ],
                     ),
-                  ],
-                ),
-                child: Icon(
-                  _isEditMode
-                      ? Icons.edit_note_rounded
-                      : Icons.inventory_2_rounded,
-                  size: 19,
-                  color: _FormColors.bgPrimary,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Flexible(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      _isEditMode ? 'Edit Barang' : 'Tambah Barang',
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 17,
-                        color: _FormColors.textPrimary,
-                        letterSpacing: -0.2,
-                      ),
-                    ),
-                    const Text(
-                      'InventoryPro',
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: _FormColors.goldHighlight,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.3,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        body: Stack(
-          children: [
-            // Subtle luxury radial gold glow on deep black canvas
-            Positioned(
-              top: -110,
-              right: -90,
-              child: IgnorePointer(
+              bottom: PreferredSize(
+                preferredSize: const Size.fromHeight(1),
                 child: Container(
-                  width: 340,
-                  height: 340,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      colors: [
-                        _FormColors.goldPrimary.withValues(alpha: 0.08),
-                        Colors.transparent,
+                  height: 1,
+                  color: _FormColors.goldPrimary.withValues(alpha: 0.16),
+                ),
+              ),
+              title: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          _FormColors.goldHighlight,
+                          _FormColors.goldPrimary,
+                          _FormColors.goldDeep,
+                        ],
+                      ),
+                      borderRadius: BorderRadius.circular(11),
+                      border: Border.all(
+                        color: _FormColors.goldHighlight.withValues(
+                          alpha: 0.45,
+                        ),
+                        width: 0.8,
+                      ),
+                    ),
+                    child: Icon(
+                      _isEditMode
+                          ? Icons.edit_note_rounded
+                          : Icons.add_box_rounded,
+                      size: 19,
+                      color: _FormColors.bgPrimary,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Flexible(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _isEditMode ? 'Edit Barang' : 'Tambah Barang',
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 16.5,
+                            color: _FormColors.textPrimary,
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                        if (screenWidth >= 520)
+                          const Text(
+                            'Formulir Produk & Lokasi Gudang InventoryPro',
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: _FormColors.textSecondary,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
                       ],
                     ),
                   ),
-                ),
+                ],
               ),
             ),
-            SafeArea(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final w = constraints.maxWidth;
-                  final isWide = w >= 900;
-                  final isTwoColInputs = w >= 1100;
-                  final isNarrowPhone = w < 480;
-                  final hPad = w >= 1280 ? 32.0 : (isWide ? 24.0 : 16.0);
-
-                  return SingleChildScrollView(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: hPad,
-                      vertical: 22,
-                    ),
-                    child: SizedBox(
-                      width: w - hPad * 2,
-                      child: Form(
-                        key: _formKey,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            SaasEntrance(
-                              child: _FormIntroBanner(isEditMode: _isEditMode),
-                            ),
-                            const SizedBox(height: 18),
-                            if (isWide)
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(
-                                    flex: 4,
-                                    child: SaasEntrance(
-                                      delay: const Duration(milliseconds: 80),
-                                      child: _buildImageSection(
-                                        hasExistingImage: hasExistingImage,
-                                        existingUrl: existingUrl,
-                                        previewHeight: 260,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 22),
-                                  Expanded(
-                                    flex: 8,
-                                    child: SaasEntrance(
-                                      delay: const Duration(milliseconds: 140),
-                                      child: _buildDetailsCard(
-                                        isTwoColInputs: isTwoColInputs,
-                                        isNarrowPhone: isNarrowPhone,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              )
-                            else ...[
-                              SaasEntrance(
-                                delay: const Duration(milliseconds: 60),
-                                child: _buildImageSection(
-                                  hasExistingImage: hasExistingImage,
-                                  existingUrl: existingUrl,
-                                  previewHeight: 190,
-                                ),
-                              ),
-                              const SizedBox(height: 18),
-                              SaasEntrance(
-                                delay: const Duration(milliseconds: 120),
-                                child: _buildDetailsCard(
-                                  isTwoColInputs: false,
-                                  isNarrowPhone: isNarrowPhone,
-                                ),
-                              ),
-                            ],
-                          ],
+            body: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (showPermanentSidebar)
+                  Container(
+                    key: const ValueKey('item_form_desktop_sidebar'),
+                    width: 256,
+                    decoration: BoxDecoration(
+                      color: _FormColors.sidebarBg,
+                      border: Border(
+                        right: BorderSide(
+                          color: _FormColors.goldPrimary.withValues(
+                            alpha: 0.14,
+                          ),
                         ),
                       ),
                     ),
-                  );
-                },
-              ),
+                    child: _buildSidebar(isDrawer: false),
+                  ),
+                Expanded(
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        top: -130,
+                        right: -110,
+                        child: IgnorePointer(
+                          child: Container(
+                            width: 300,
+                            height: 300,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: RadialGradient(
+                                colors: [
+                                  _FormColors.goldPrimary.withValues(
+                                    alpha: 0.045,
+                                  ),
+                                  Colors.transparent,
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      SafeArea(
+                        child: LayoutBuilder(
+                          builder: (context, constraints) {
+                            final w = constraints.maxWidth;
+                            final isWide = w >= 860;
+                            final isTwoColInputs = w >= 1000;
+                            final isNarrowPhone = w < 480;
+                            final hPad = w >= 1140
+                                ? 28.0
+                                : (w >= 640 ? 22.0 : 16.0);
+
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(
+                                  child: SingleChildScrollView(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: hPad,
+                                      vertical: 20,
+                                    ),
+                                    child: Center(
+                                      child: ConstrainedBox(
+                                        constraints: const BoxConstraints(
+                                          maxWidth: 1520,
+                                        ),
+                                        child: Form(
+                                          key: _formKey,
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.stretch,
+                                            children: [
+                                              SaasEntrance(
+                                                child: _FormIntroBanner(
+                                                  isEditMode: _isEditMode,
+                                                  onNavigateDashboard: () =>
+                                                      Get.offAllNamed(
+                                                        Routes.dashboard,
+                                                      ),
+                                                  onNavigateItems: () =>
+                                                      Get.toNamed(Routes.items),
+                                                ),
+                                              ),
+                                              const SizedBox(height: 18),
+                                              if (isWide)
+                                                Row(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: [
+                                                    Expanded(
+                                                      flex: 4,
+                                                      child: SaasEntrance(
+                                                        delay: const Duration(
+                                                          milliseconds: 60,
+                                                        ),
+                                                        child:
+                                                            _buildImageSection(
+                                                          hasExistingImage:
+                                                              hasExistingImage,
+                                                          existingUrl:
+                                                              existingUrl,
+                                                          previewHeight: 230,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    const SizedBox(width: 20),
+                                                    Expanded(
+                                                      flex: 8,
+                                                      child: SaasEntrance(
+                                                        delay: const Duration(
+                                                          milliseconds: 110,
+                                                        ),
+                                                        child:
+                                                            _buildDetailsColumn(
+                                                          isTwoColInputs:
+                                                              isTwoColInputs,
+                                                          isNarrowPhone:
+                                                              isNarrowPhone,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                )
+                                              else ...[
+                                                SaasEntrance(
+                                                  delay: const Duration(
+                                                    milliseconds: 60,
+                                                  ),
+                                                  child: _buildImageSection(
+                                                    hasExistingImage:
+                                                        hasExistingImage,
+                                                    existingUrl: existingUrl,
+                                                    previewHeight: 190,
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 16),
+                                                SaasEntrance(
+                                                  delay: const Duration(
+                                                    milliseconds: 110,
+                                                  ),
+                                                  child: _buildDetailsColumn(
+                                                    isTwoColInputs: false,
+                                                    isNarrowPhone:
+                                                        isNarrowPhone,
+                                                  ),
+                                                ),
+                                              ],
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                _buildPinnedActionBar(
+                                  hPad: hPad,
+                                  isNarrowPhone: isNarrowPhone,
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 
-  Widget _buildDetailsCard({
+  Widget _buildDetailsColumn({
     required bool isTwoColInputs,
     required bool isNarrowPhone,
   }) {
@@ -1214,12 +1438,12 @@ class _ItemFormPageState extends State<ItemFormPage> {
                           ),
                           decoration: BoxDecoration(
                             color: _FormColors.goldPrimary.withValues(
-                              alpha: 0.14,
+                              alpha: 0.12,
                             ),
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(
                               color: _FormColors.goldPrimary.withValues(
-                                alpha: 0.40,
+                                alpha: 0.32,
                               ),
                             ),
                           ),
@@ -1326,152 +1550,172 @@ class _ItemFormPageState extends State<ItemFormPage> {
       ),
     );
 
-    return SaasHoverCard(
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [
-          _FormColors.cardBg.withValues(alpha: 0.96),
-          _FormColors.bgSecondary.withValues(alpha: 0.98),
-        ],
-      ),
-      borderColor: _FormColors.goldPrimary.withValues(alpha: 0.25),
-      hoverBorderColor: _FormColors.goldHighlight,
-      shadowColor: Colors.black,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const _CardSectionTitle(
-            icon: Icons.inventory_2_outlined,
-            color: _FormColors.goldHighlight,
-            title: 'Identitas & Kategori Barang',
-            subtitle: 'Lengkapi nama, SKU, kategori, dan satuan barang',
-          ),
-          const SizedBox(height: 18),
-          if (isTwoColInputs) ...[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(flex: 3, child: nameField),
-                const SizedBox(width: 14),
-                Expanded(flex: 2, child: skuField),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(flex: 3, child: categorySelector),
-                const SizedBox(width: 14),
-                Expanded(flex: 2, child: unitField),
-              ],
-            ),
-          ] else ...[
-            nameField,
-            const SizedBox(height: 14),
-            skuField,
-            const SizedBox(height: 14),
-            categorySelector,
-            const SizedBox(height: 14),
-            unitField,
-          ],
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 20),
-            child: Container(
-              height: 1,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    Colors.transparent,
-                    _FormColors.goldPrimary.withValues(alpha: 0.35),
-                    Colors.transparent,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Card 1: Identitas & Kategori Barang
+        _LuxuryFormCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const _CardSectionTitle(
+                icon: Icons.inventory_2_outlined,
+                color: _FormColors.goldHighlight,
+                title: 'Identitas & Kategori Barang',
+                subtitle: 'Lengkapi nama, SKU, kategori, dan satuan barang',
+              ),
+              const SizedBox(height: 18),
+              if (isTwoColInputs) ...[
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(flex: 3, child: nameField),
+                    const SizedBox(width: 14),
+                    Expanded(flex: 2, child: skuField),
                   ],
                 ),
+                const SizedBox(height: 14),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(flex: 3, child: categorySelector),
+                    const SizedBox(width: 14),
+                    Expanded(flex: 2, child: unitField),
+                  ],
+                ),
+              ] else ...[
+                nameField,
+                const SizedBox(height: 14),
+                skuField,
+                const SizedBox(height: 14),
+                categorySelector,
+                const SizedBox(height: 14),
+                unitField,
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+
+        // Card 2: Stok, Lokasi Rak, & Panel GPS
+        _LuxuryFormCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const _CardSectionTitle(
+                icon: Icons.warehouse_outlined,
+                color: _FormColors.goldPrimary,
+                title: 'Stok & Lokasi Penyimpanan',
+                subtitle:
+                    'Atur jumlah stok, batas minimum peringatan, lokasi rak, dan GPS',
               ),
-            ),
-          ),
-          const _CardSectionTitle(
-            icon: Icons.warehouse_outlined,
-            color: _FormColors.goldPrimary,
-            title: 'Stok & Lokasi Penyimpanan',
-            subtitle: 'Atur jumlah stok, batas minimum peringatan, dan rak',
-          ),
-          const SizedBox(height: 16),
-          if (isTwoColInputs)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: stockField),
-                const SizedBox(width: 14),
-                Expanded(child: minStockField),
-                const SizedBox(width: 14),
-                Expanded(child: rackField),
+              const SizedBox(height: 16),
+              if (isTwoColInputs)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: stockField),
+                    const SizedBox(width: 14),
+                    Expanded(child: minStockField),
+                    const SizedBox(width: 14),
+                    Expanded(child: rackField),
+                  ],
+                )
+              else if (isNarrowPhone) ...[
+                stockField,
+                const SizedBox(height: 14),
+                minStockField,
+                const SizedBox(height: 14),
+                rackField,
+              ] else ...[
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: stockField),
+                    const SizedBox(width: 12),
+                    Expanded(child: minStockField),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                rackField,
               ],
-            )
-          else if (isNarrowPhone) ...[
-            stockField,
-            const SizedBox(height: 14),
-            minStockField,
-            const SizedBox(height: 14),
-            rackField,
-          ] else ...[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: stockField),
-                const SizedBox(width: 12),
-                Expanded(child: minStockField),
-              ],
-            ),
-            const SizedBox(height: 14),
-            rackField,
-          ],
-          const SizedBox(height: 16),
-          _buildGpsLocationPanel(),
-          AnimatedSize(
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeOutCubic,
-            child: _hasValidationFeedback
-                ? Padding(
-                    padding: const EdgeInsets.only(top: 16),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF281316),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: _FormColors.roseAlert.withValues(alpha: 0.45),
-                        ),
-                      ),
-                      child: const Row(
-                        children: [
-                          Icon(
-                            Icons.info_outline_rounded,
-                            size: 18,
-                            color: Color(0xFFFCA5A5),
-                          ),
-                          SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'Periksa kembali kolom wajib yang ditandai merah sebelum menyimpan.',
-                              style: TextStyle(
-                                color: Color(0xFFFEE2E2),
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
+              const SizedBox(height: 16),
+              _buildGpsLocationPanel(),
+            ],
+          ),
+        ),
+
+        AnimatedSize(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          child: _hasValidationFeedback
+              ? Padding(
+                  padding: const EdgeInsets.only(top: 14),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 11,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF281316),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: _FormColors.roseAlert.withValues(alpha: 0.45),
                       ),
                     ),
-                  )
-                : const SizedBox.shrink(),
+                    child: const Row(
+                      children: [
+                        Icon(
+                          Icons.info_outline_rounded,
+                          size: 18,
+                          color: Color(0xFFFCA5A5),
+                        ),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Periksa kembali kolom wajib yang ditandai merah sebelum menyimpan.',
+                            style: TextStyle(
+                              color: Color(0xFFFEE2E2),
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : const SizedBox.shrink(),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPinnedActionBar({
+    required double hPad,
+    required bool isNarrowPhone,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: _FormColors.sidebarBg,
+        border: Border(
+          top: BorderSide(
+            color: _FormColors.goldPrimary.withValues(alpha: 0.18),
           ),
-          const SizedBox(height: 24),
-          Obx(() {
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.40),
+            blurRadius: 16,
+            offset: const Offset(0, -4),
+          ),
+        ],
+      ),
+      padding: EdgeInsets.symmetric(horizontal: hPad, vertical: 14),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1520),
+          child: Obx(() {
             final isBusy = _controller.isSubmitting.value;
             final isUploading = _controller.isUploadingPhoto.value;
             final label = isUploading
@@ -1482,18 +1726,78 @@ class _ItemFormPageState extends State<ItemFormPage> {
                 ? 'Simpan Perubahan'
                 : 'Simpan Barang';
 
-            return SaasActionButton(
+            final cancelBtn = OutlinedButton.icon(
+              onPressed: isBusy ? null : () => Get.back(),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: _FormColors.textSecondary,
+                backgroundColor: _FormColors.cardInner,
+                side: BorderSide(
+                  color: _FormColors.goldPrimary.withValues(alpha: 0.22),
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 14,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(13),
+                ),
+              ),
+              icon: const Icon(Icons.close_rounded, size: 17),
+              label: const Text(
+                'Batal',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+            );
+
+            final saveBtn = SaasActionButton(
               onPressed: _submit,
               isLoading: isBusy,
               backgroundColor: _FormColors.goldPrimary,
               foregroundColor: _FormColors.bgPrimary,
               gradient: _FormColors.goldGradient,
-              borderRadius: 14,
+              borderRadius: 13,
+              verticalPadding: 14.5,
               icon: Icons.save_outlined,
               label: label,
             );
+
+            if (isNarrowPhone) {
+              return Row(
+                children: [
+                  cancelBtn,
+                  const SizedBox(width: 10),
+                  Expanded(child: saveBtn),
+                ],
+              );
+            }
+
+            return Row(
+              children: [
+                const Icon(
+                  Icons.verified_user_outlined,
+                  size: 16,
+                  color: _FormColors.goldHighlight,
+                ),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text(
+                    'Pastikan SKU unik & batas stok minimum sesuai kebutuhan gudang.',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: _FormColors.textSecondary,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                cancelBtn,
+                const SizedBox(width: 10),
+                saveBtn,
+              ],
+            );
           }),
-        ],
+        ),
       ),
     );
   }
@@ -1502,10 +1806,10 @@ class _ItemFormPageState extends State<ItemFormPage> {
     return Container(
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: _FormColors.bgSecondary,
+        color: _FormColors.cardInner,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: _FormColors.goldPrimary.withValues(alpha: 0.24),
+          color: _FormColors.goldPrimary.withValues(alpha: 0.20),
         ),
       ),
       child: Column(
@@ -1514,12 +1818,12 @@ class _ItemFormPageState extends State<ItemFormPage> {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(8),
+                padding: const EdgeInsets.all(8.5),
                 decoration: BoxDecoration(
-                  color: _FormColors.cardBg,
-                  borderRadius: BorderRadius.circular(10),
+                  color: _FormColors.goldPrimary.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(11),
                   border: Border.all(
-                    color: _FormColors.goldPrimary.withValues(alpha: 0.35),
+                    color: _FormColors.goldPrimary.withValues(alpha: 0.28),
                   ),
                 ),
                 child: const Icon(
@@ -1571,10 +1875,10 @@ class _ItemFormPageState extends State<ItemFormPage> {
                       vertical: 10,
                     ),
                     decoration: BoxDecoration(
-                      color: _FormColors.cardInner,
-                      borderRadius: BorderRadius.circular(10),
+                      color: _FormColors.bgSecondary,
+                      borderRadius: BorderRadius.circular(11),
                       border: Border.all(
-                        color: _FormColors.goldPrimary.withValues(alpha: 0.30),
+                        color: _FormColors.goldPrimary.withValues(alpha: 0.26),
                       ),
                     ),
                     child: const Row(
@@ -1609,15 +1913,13 @@ class _ItemFormPageState extends State<ItemFormPage> {
                     margin: const EdgeInsets.only(bottom: 10),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
-                      vertical: 8,
+                      vertical: 8.5,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0E291C),
-                      borderRadius: BorderRadius.circular(10),
+                      color: const Color(0xFF0E261A),
+                      borderRadius: BorderRadius.circular(11),
                       border: Border.all(
-                        color: InventoryPalette.accentEmerald.withValues(
-                          alpha: 0.48,
-                        ),
+                        color: _FormColors.emeraldSafe.withValues(alpha: 0.42),
                       ),
                     ),
                     child: const Row(
@@ -1652,13 +1954,13 @@ class _ItemFormPageState extends State<ItemFormPage> {
                     ),
                     decoration: BoxDecoration(
                       color: _hasLocationData
-                          ? const Color(0xFF28200D)
+                          ? const Color(0xFF251E0D)
                           : const Color(0xFF281316),
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(11),
                       border: Border.all(
                         color: _hasLocationData
-                            ? _FormColors.goldPrimary.withValues(alpha: 0.45)
-                            : _FormColors.roseAlert.withValues(alpha: 0.45),
+                            ? _FormColors.goldPrimary.withValues(alpha: 0.40)
+                            : _FormColors.roseAlert.withValues(alpha: 0.42),
                       ),
                     ),
                     child: Row(
@@ -1723,10 +2025,10 @@ class _ItemFormPageState extends State<ItemFormPage> {
                       vertical: 9,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF28200D),
-                      borderRadius: BorderRadius.circular(10),
+                      color: const Color(0xFF251E0D),
+                      borderRadius: BorderRadius.circular(11),
                       border: Border.all(
-                        color: _FormColors.goldPrimary.withValues(alpha: 0.45),
+                        color: _FormColors.goldPrimary.withValues(alpha: 0.40),
                       ),
                     ),
                     child: Row(
@@ -1775,10 +2077,10 @@ class _ItemFormPageState extends State<ItemFormPage> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: _FormColors.cardInner,
+                      color: _FormColors.bgSecondary,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: _FormColors.goldPrimary.withValues(alpha: 0.25),
+                        color: _FormColors.goldPrimary.withValues(alpha: 0.22),
                       ),
                     ),
                     child: Column(
@@ -1944,19 +2246,7 @@ class _ItemFormPageState extends State<ItemFormPage> {
               ? 'existing_${existingUrl ?? _editingItem?.localImagePath ?? ''}'
               : 'empty');
 
-    return SaasHoverCard(
-      padding: const EdgeInsets.all(20),
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [
-          _FormColors.cardBg.withValues(alpha: 0.96),
-          _FormColors.bgSecondary.withValues(alpha: 0.98),
-        ],
-      ),
-      borderColor: _FormColors.goldPrimary.withValues(alpha: 0.28),
-      hoverBorderColor: _FormColors.goldHighlight,
-      shadowColor: Colors.black,
+    return _LuxuryFormCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1991,7 +2281,7 @@ class _ItemFormPageState extends State<ItemFormPage> {
                   color: _FormColors.cardInner,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                    color: _FormColors.goldPrimary.withValues(alpha: 0.28),
+                    color: _FormColors.goldPrimary.withValues(alpha: 0.24),
                   ),
                 ),
                 child: const Text(
@@ -2006,26 +2296,65 @@ class _ItemFormPageState extends State<ItemFormPage> {
             ],
           ),
           const SizedBox(height: 14),
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 240),
-            switchInCurve: Curves.easeOutCubic,
-            child: ItemImageBox(
-              key: ValueKey(previewKey),
-              memoryBytes: _pickedImageBytes,
-              localImagePath: hasExistingImage
-                  ? _editingItem?.localImagePath
-                  : null,
-              imageUrl: hasExistingImage ? existingUrl : null,
-              height: previewHeight,
-              width: double.infinity,
-              borderRadius: 14,
-              placeholderIconSize: 44,
-              emptyLabel: 'Belum ada foto',
-              backgroundColor: _FormColors.bgSecondary,
-              borderColor: _FormColors.goldPrimary.withValues(alpha: 0.28),
-              placeholderIconColor: _FormColors.goldPrimary,
-            ),
-          ),
+          Obx(() {
+            final isBusy = _controller.isSubmitting.value;
+            return PhotoDropZone(
+              key: const ValueKey('item_photo_drop_zone'),
+              enabled: !isBusy,
+              onTapPick: _showPhotoSourceSheet,
+              onFileDropped: _handleDroppedFile,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 220),
+                    switchInCurve: Curves.easeOutCubic,
+                    child: ItemImageBox(
+                      key: ValueKey(previewKey),
+                      memoryBytes: _pickedImageBytes,
+                      localImagePath: hasExistingImage
+                          ? _editingItem?.localImagePath
+                          : null,
+                      imageUrl: hasExistingImage ? existingUrl : null,
+                      height: previewHeight,
+                      width: double.infinity,
+                      borderRadius: 12,
+                      placeholderIconSize: 42,
+                      emptyLabel: 'Belum ada foto',
+                      backgroundColor: _FormColors.bgSecondary,
+                      borderColor: _FormColors.goldPrimary.withValues(
+                        alpha: 0.20,
+                      ),
+                      placeholderIconColor: _FormColors.goldPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.cloud_upload_outlined,
+                        size: 15,
+                        color: _FormColors.goldHighlight,
+                      ),
+                      SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          'Seret & lepas foto ke area ini atau klik untuk pilih',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: _FormColors.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          }),
           const SizedBox(height: 14),
           Obx(() {
             final isBusy = _controller.isSubmitting.value;
@@ -2113,18 +2442,18 @@ class _ItemFormPageState extends State<ItemFormPage> {
           Container(
             padding: const EdgeInsets.all(11),
             decoration: BoxDecoration(
-              color: _FormColors.bgSecondary,
+              color: _FormColors.cardInner,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: _FormColors.goldPrimary.withValues(alpha: 0.20),
+                color: _FormColors.goldPrimary.withValues(alpha: 0.16),
               ),
             ),
             child: const Row(
               children: [
                 Icon(
-                  Icons.cloud_upload_outlined,
+                  Icons.verified_outlined,
                   size: 16,
-                  color: _FormColors.goldHighlight,
+                  color: _FormColors.emeraldSafe,
                 ),
                 SizedBox(width: 8),
                 Expanded(
@@ -2145,17 +2474,56 @@ class _ItemFormPageState extends State<ItemFormPage> {
   }
 }
 
-class _LuxuryAppBarBackButton extends StatefulWidget {
-  const _LuxuryAppBarBackButton({required this.onPressed});
+class _LuxuryFormCard extends StatelessWidget {
+  const _LuxuryFormCard({required this.child});
 
-  final VoidCallback onPressed;
+  final Widget child;
 
   @override
-  State<_LuxuryAppBarBackButton> createState() =>
-      _LuxuryAppBarBackButtonState();
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [_FormColors.cardBg, _FormColors.bgSecondary],
+        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: _FormColors.goldPrimary.withValues(alpha: 0.18),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.34),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: child,
+    );
+  }
 }
 
-class _LuxuryAppBarBackButtonState extends State<_LuxuryAppBarBackButton> {
+class _LuxuryAppBarIconButton extends StatefulWidget {
+  const _LuxuryAppBarIconButton({
+    super.key,
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback? onPressed;
+
+  @override
+  State<_LuxuryAppBarIconButton> createState() =>
+      _LuxuryAppBarIconButtonState();
+}
+
+class _LuxuryAppBarIconButtonState extends State<_LuxuryAppBarIconButton> {
   bool _hovered = false;
 
   @override
@@ -2164,24 +2532,24 @@ class _LuxuryAppBarBackButtonState extends State<_LuxuryAppBarBackButton> {
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
       child: IconButton(
-        tooltip: 'Kembali',
+        tooltip: widget.tooltip,
         onPressed: widget.onPressed,
         icon: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
           padding: const EdgeInsets.all(7),
           decoration: BoxDecoration(
             color: _hovered
-                ? _FormColors.goldPrimary.withValues(alpha: 0.16)
+                ? _FormColors.goldPrimary.withValues(alpha: 0.14)
                 : _FormColors.bgSecondary,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: _FormColors.goldPrimary.withValues(
-                alpha: _hovered ? 0.55 : 0.22,
+                alpha: _hovered ? 0.45 : 0.18,
               ),
             ),
           ),
-          child: const Icon(
-            Icons.arrow_back_rounded,
+          child: Icon(
+            widget.icon,
             size: 18,
             color: _FormColors.goldHighlight,
           ),
@@ -2209,29 +2577,21 @@ class _AddCategoryButtonState extends State<_AddCategoryButton> {
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
       child: AnimatedScale(
-        scale: _hovered ? 1.05 : 1.0,
+        scale: _hovered ? 1.04 : 1.0,
         duration: const Duration(milliseconds: 140),
         child: Container(
           height: 50,
           width: 50,
           decoration: BoxDecoration(
             color: _hovered
-                ? _FormColors.goldPrimary.withValues(alpha: 0.22)
-                : _FormColors.bgSecondary,
+                ? _FormColors.goldPrimary.withValues(alpha: 0.18)
+                : _FormColors.cardInner,
             borderRadius: BorderRadius.circular(13),
             border: Border.all(
               color: _FormColors.goldPrimary.withValues(
-                alpha: _hovered ? 0.72 : 0.38,
+                alpha: _hovered ? 0.58 : 0.30,
               ),
             ),
-            boxShadow: _hovered
-                ? [
-                    BoxShadow(
-                      color: _FormColors.goldPrimary.withValues(alpha: 0.20),
-                      blurRadius: 10,
-                    ),
-                  ]
-                : const [],
           ),
           child: IconButton(
             tooltip: 'Tambah Kategori Baru',
@@ -2246,9 +2606,15 @@ class _AddCategoryButtonState extends State<_AddCategoryButton> {
 }
 
 class _FormIntroBanner extends StatelessWidget {
-  const _FormIntroBanner({required this.isEditMode});
+  const _FormIntroBanner({
+    required this.isEditMode,
+    required this.onNavigateDashboard,
+    required this.onNavigateItems,
+  });
 
   final bool isEditMode;
+  final VoidCallback onNavigateDashboard;
+  final VoidCallback onNavigateItems;
 
   @override
   Widget build(BuildContext context) {
@@ -2257,60 +2623,38 @@ class _FormIntroBanner extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          stops: [0.0, 0.55, 1.0],
+          stops: [0.0, 0.60, 1.0],
           colors: [
-            Color(0xFF0C0C0E),
+            Color(0xFF0E0E11),
             _FormColors.bgSecondary,
-            Color(0xFF231C0F),
+            Color(0xFF1A160D),
           ],
         ),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: _FormColors.goldPrimary.withValues(alpha: 0.36),
-          width: 1.15,
+          color: _FormColors.goldPrimary.withValues(alpha: 0.22),
+          width: 1.0,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.48),
-            blurRadius: 22,
-            offset: const Offset(0, 10),
-          ),
-          BoxShadow(
-            color: _FormColors.goldPrimary.withValues(alpha: 0.08),
+            color: Colors.black.withValues(alpha: 0.34),
             blurRadius: 18,
-            spreadRadius: -2,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
-          // Ilustrasi latar gudang modern bertonasi gelap elegan
           Positioned.fill(
             child: Opacity(
-              opacity: 0.24,
+              opacity: 0.14,
               child: ColorFiltered(
                 colorFilter: const ColorFilter.matrix(<double>[
-                  0.36,
-                  0.48,
-                  0.16,
-                  0,
-                  0,
-                  0.30,
-                  0.44,
-                  0.14,
-                  0,
-                  0,
-                  0.20,
-                  0.30,
-                  0.12,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  1,
-                  0,
+                  0.36, 0.48, 0.16, 0, 0,
+                  0.30, 0.44, 0.14, 0, 0,
+                  0.20, 0.30, 0.12, 0, 0,
+                  0, 0, 0, 1, 0,
                 ]),
                 child: Image.asset(
                   'assets/images/warehouse_bg.jpg',
@@ -2330,34 +2674,15 @@ class _FormIntroBanner extends StatelessWidget {
                   end: Alignment.centerRight,
                   colors: [
                     _FormColors.bgPrimary.withValues(alpha: 0.90),
-                    _FormColors.bgSecondary.withValues(alpha: 0.68),
-                    const Color(0xFF211A0E).withValues(alpha: 0.74),
+                    _FormColors.bgSecondary.withValues(alpha: 0.72),
+                    const Color(0xFF1B160C).withValues(alpha: 0.78),
                   ],
                 ),
               ),
             ),
           ),
-          Positioned(
-            right: -45,
-            top: -45,
-            child: IgnorePointer(
-              child: Container(
-                width: 170,
-                height: 170,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      _FormColors.goldPrimary.withValues(alpha: 0.18),
-                      Colors.transparent,
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
             child: Row(
               children: [
                 Container(
@@ -2373,13 +2698,10 @@ class _FormIntroBanner extends StatelessWidget {
                       ],
                     ),
                     borderRadius: BorderRadius.circular(13),
-                    boxShadow: [
-                      BoxShadow(
-                        color: _FormColors.goldPrimary.withValues(alpha: 0.30),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
+                    border: Border.all(
+                      color: _FormColors.goldHighlight.withValues(alpha: 0.45),
+                      width: 0.8,
+                    ),
                   ),
                   child: Icon(
                     isEditMode
@@ -2394,6 +2716,65 @@ class _FormIntroBanner extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      Wrap(
+                        spacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          InkWell(
+                            borderRadius: BorderRadius.circular(6),
+                            onTap: onNavigateDashboard,
+                            child: const Text(
+                              'Dashboard',
+                              style: TextStyle(
+                                color: _FormColors.textSecondary,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          const Text(
+                            '/',
+                            style: TextStyle(
+                              color: _FormColors.textSecondary,
+                              fontSize: 11.5,
+                            ),
+                          ),
+                          InkWell(
+                            borderRadius: BorderRadius.circular(6),
+                            onTap: onNavigateItems,
+                            child: const Text(
+                              'Katalog',
+                              style: TextStyle(
+                                color: _FormColors.textSecondary,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          Text.rich(
+                            TextSpan(
+                              text: '/  ',
+                              style: const TextStyle(
+                                color: _FormColors.textSecondary,
+                                fontSize: 11.5,
+                              ),
+                              children: [
+                                TextSpan(
+                                  text: isEditMode
+                                      ? 'Edit Barang'
+                                      : 'Tambah Barang',
+                                  style: const TextStyle(
+                                    color: _FormColors.goldHighlight,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
                       Text(
                         isEditMode
                             ? 'Perbarui Informasi Produk'
@@ -2401,14 +2782,15 @@ class _FormIntroBanner extends StatelessWidget {
                         style: const TextStyle(
                           color: _FormColors.textPrimary,
                           fontWeight: FontWeight.w800,
-                          fontSize: 15.5,
+                          fontSize: 17.5,
+                          letterSpacing: -0.2,
                         ),
                       ),
                       const SizedBox(height: 3),
                       Text(
                         isEditMode
                             ? 'Ubah detail barang atau perbarui foto; stok diatur melalui transaksi.'
-                            : 'Isi detail produk, tentukan batas stok minimum, dan unggah foto barang.',
+                            : 'Isi detail produk, tentukan batas stok minimum, catat lokasi GPS, dan unggah foto barang.',
                         style: const TextStyle(
                           color: _FormColors.textSecondary,
                           fontSize: 12.5,
@@ -2447,12 +2829,9 @@ class _CardSectionTitle extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(8.5),
           decoration: BoxDecoration(
-            color: _FormColors.cardInner,
+            color: color.withValues(alpha: 0.10),
             borderRadius: BorderRadius.circular(11),
-            border: Border.all(color: color.withValues(alpha: 0.36)),
-            boxShadow: [
-              BoxShadow(color: color.withValues(alpha: 0.14), blurRadius: 8),
-            ],
+            border: Border.all(color: color.withValues(alpha: 0.28)),
           ),
           child: Icon(icon, size: 18, color: color),
         ),

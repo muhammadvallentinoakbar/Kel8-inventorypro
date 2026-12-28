@@ -379,7 +379,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Notifikasi Stok Menipis'), findsOneWidget);
+    expect(find.byTooltip('Notifikasi Stok Menipis'), findsOneWidget);
     expect(find.text('1 notifikasi belum dibaca'), findsOneWidget);
 
     // Simulate clicking device notification -> navigates to Detail Barang & marks read

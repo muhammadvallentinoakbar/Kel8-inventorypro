@@ -6,37 +6,42 @@ import 'package:intl/intl.dart';
 
 import '../../../app/routes/app_routes.dart';
 import '../../../data/models/item_model.dart';
+import '../../../widgets/inventory_navigation_sidebar.dart';
 import '../../../widgets/item_image_box.dart';
 import '../../../widgets/saas_motion.dart';
+import '../../auth/controllers/auth_controller.dart';
+import '../../notifications/controllers/notification_controller.dart';
+import '../../sync/controllers/sync_controller.dart';
 import '../controllers/item_controller.dart';
 
-/// Palet warna Luxury Dark Gold untuk halaman Daftar Barang InventoryPro.
+/// Palet warna Premium Dark Luxury Black & Gold untuk halaman Daftar Barang.
 class _ListColors {
   _ListColors._();
 
-  static const Color bgPrimary = Color(0xFF090909);
-  static const Color bgSecondary = Color(0xFF151515);
-  static const Color cardBg = Color(0xFF1C1C1C);
-  static const Color cardInner = Color(0xFF111111);
+  static const Color bgPrimary = Color(0xFF080809);
+  static const Color sidebarBg = Color(0xFF0C0C0E);
+  static const Color bgSecondary = Color(0xFF121215);
+  static const Color cardBg = Color(0xFF16161A);
+  static const Color cardInner = Color(0xFF101013);
 
   static const Color goldPrimary = Color(0xFFD4AF37);
-  static const Color goldHighlight = Color(0xFFFFD978);
+  static const Color goldHighlight = Color(0xFFF3CE68);
   static const Color goldDeep = Color(0xFF9E7718);
 
   static const Color textPrimary = Color(0xFFFFFFFF);
-  static const Color textSecondary = Color(0xFFA3A3A3);
+  static const Color textSecondary = Color(0xFFA1A1AA);
 
   static const Color emeraldSafe = Color(0xFF22C55E);
   static const Color emeraldText = Color(0xFF4ADE80);
   static const Color amberLow = Color(0xFFF59E0B);
   static const Color amberText = Color(0xFFFBBF24);
-  static const Color roseCritical = Color(0xFFF43F5E);
+  static const Color roseCritical = Color(0xFFEF4444);
   static const Color roseText = Color(0xFFFCA5A5);
 
   static const LinearGradient goldGradient = LinearGradient(
     begin: Alignment.centerLeft,
     end: Alignment.centerRight,
-    colors: [Color(0xFFFFD978), Color(0xFFD4AF37), Color(0xFFA67C1E)],
+    colors: [Color(0xFFF3CE68), Color(0xFFD4AF37), Color(0xFFA67C1E)],
   );
 }
 
@@ -51,9 +56,10 @@ enum _ItemSortOption {
   final String label;
 }
 
-/// Halaman Daftar Barang bertema **Luxury Dark Gold** dengan header ringkasan,
-/// 4 kartu statistik interaktif, search & multi-filter, tabel modern desktop,
-/// kartu responsif mobile/tablet, aksi CRUD langsung, dan pagination.
+/// Halaman Daftar Barang bertema **Premium Dark Luxury Black & Gold** yang
+/// konsisten dengan Dashboard, dilengkapi sidebar navigasi responsif, 4 kartu
+/// statistik interaktif, search bar luas, multi-filter & sorting, tabel modern
+/// desktop, kartu responsif mobile/tablet, aksi CRUD, dan pagination elegan.
 class ItemListPage extends StatefulWidget {
   const ItemListPage({super.key});
 
@@ -71,6 +77,16 @@ class _ItemListPageState extends State<ItemListPage> {
   int _rowsPerPage = 10;
 
   ItemController get _controller => Get.find<ItemController>();
+  AuthController? get _authController => Get.isRegistered<AuthController>()
+      ? Get.find<AuthController>()
+      : null;
+  NotificationController? get _notificationController =>
+      Get.isRegistered<NotificationController>()
+      ? Get.find<NotificationController>()
+      : null;
+  SyncController? get _syncController => Get.isRegistered<SyncController>()
+      ? Get.find<SyncController>()
+      : null;
 
   @override
   void initState() {
@@ -119,12 +135,13 @@ class _ItemListPageState extends State<ItemListPage> {
         racks.add(rack);
       }
     }
-    final list = racks.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    final list = racks.toList()
+      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
     return list;
   }
 
   List<ItemModel> _applyViewFiltersAndSort(List<ItemModel> baseFiltered) {
-    var list = baseFiltered.where((item) {
+    final list = baseFiltered.where((item) {
       if (_onlyOutOfStock && item.stock > 0) {
         return false;
       }
@@ -167,6 +184,83 @@ class _ItemListPageState extends State<ItemListPage> {
       _sortOption = _ItemSortOption.defaultOrder;
       _currentPage = 1;
     });
+  }
+
+  Future<void> _confirmLogout(BuildContext context) async {
+    final auth = _authController;
+    if (auth == null) return;
+
+    final shouldLogout = await Get.dialog<bool>(
+      Theme(
+        data: _buildLuxuryDarkTheme(context),
+        child: AlertDialog(
+          backgroundColor: _ListColors.cardBg,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: BorderSide(
+              color: _ListColors.goldPrimary.withValues(alpha: 0.28),
+            ),
+          ),
+          title: const Row(
+            children: [
+              Icon(
+                Icons.logout_rounded,
+                color: _ListColors.goldHighlight,
+                size: 22,
+              ),
+              SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Konfirmasi Logout',
+                  style: TextStyle(
+                    color: _ListColors.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          content: const Text(
+            'Apakah Anda yakin ingin keluar dari InventoryPro?',
+            style: TextStyle(color: _ListColors.textSecondary, fontSize: 14),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Get.back(result: false),
+              style: TextButton.styleFrom(
+                foregroundColor: _ListColors.textSecondary,
+              ),
+              child: const Text('Batal'),
+            ),
+            Container(
+              decoration: BoxDecoration(
+                gradient: _ListColors.goldGradient,
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: Colors.transparent,
+                  foregroundColor: _ListColors.bgPrimary,
+                  shadowColor: Colors.transparent,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                ),
+                onPressed: () => Get.back(result: true),
+                child: const Text(
+                  'Logout',
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (shouldLogout == true) {
+      await auth.logout();
+    }
   }
 
   Future<void> _confirmDelete(BuildContext context, ItemModel item) async {
@@ -246,416 +340,536 @@ class _ItemListPageState extends State<ItemListPage> {
     }
   }
 
+  Widget _buildSidebar({required bool isDrawer}) {
+    return Obx(
+      () => InventoryNavigationSidebar(
+        activeRoute: Routes.items,
+        isDrawer: isDrawer,
+        displayName: _authController?.displayName ?? 'Pengguna',
+        userEmail: _authController?.userEmail ?? '-',
+        lowStockCount: _controller.lowStockCount,
+        unreadCount:
+            _notificationController?.unreadCount ?? _controller.lowStockCount,
+        pendingSyncCount: _syncController?.pendingCount.value ?? 0,
+        isOnline: _syncController?.isOnline.value ?? true,
+        onLogout: _authController != null
+            ? () => _confirmLogout(context)
+            : null,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Theme(
-      data: _buildLuxuryDarkTheme(context),
-      child: Scaffold(
-        backgroundColor: _ListColors.bgPrimary,
-        appBar: AppBar(
-          backgroundColor: _ListColors.bgPrimary,
-          foregroundColor: _ListColors.textPrimary,
-          surfaceTintColor: Colors.transparent,
-          elevation: 0,
-          toolbarHeight: 68,
-          flexibleSpace: Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0xFF060606), Color(0xFF101010)],
-              ),
-            ),
-          ),
-          leading: _LuxuryAppBarIconButton(
-            tooltip: 'Kembali',
-            icon: Icons.arrow_back_rounded,
-            onPressed: () => Get.back(),
-          ),
-          bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(1),
-            child: Container(
-              height: 1,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    Colors.transparent,
-                    _ListColors.goldPrimary.withValues(alpha: 0.42),
-                    _ListColors.goldHighlight.withValues(alpha: 0.55),
-                    _ListColors.goldPrimary.withValues(alpha: 0.42),
-                    Colors.transparent,
-                  ],
-                ),
-              ),
-            ),
-          ),
-          title: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      _ListColors.goldHighlight,
-                      _ListColors.goldPrimary,
-                      _ListColors.goldDeep,
-                    ],
+    return LayoutBuilder(
+      builder: (context, viewport) {
+        final screenWidth = viewport.maxWidth.isFinite
+            ? viewport.maxWidth
+            : MediaQuery.sizeOf(context).width;
+        final showPermanentSidebar = screenWidth >= 1080;
+        final canPop = Navigator.of(context).canPop();
+
+        return Theme(
+          data: _buildLuxuryDarkTheme(context),
+          child: Scaffold(
+            backgroundColor: _ListColors.bgPrimary,
+            drawer: showPermanentSidebar
+                ? null
+                : Drawer(
+                    width: 276,
+                    backgroundColor: _ListColors.sidebarBg,
+                    surfaceTintColor: Colors.transparent,
+                    child: SafeArea(child: _buildSidebar(isDrawer: true)),
                   ),
-                  borderRadius: BorderRadius.circular(11),
-                  border: Border.all(
-                    color: _ListColors.goldHighlight.withValues(alpha: 0.55),
-                    width: 0.8,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: _ListColors.goldPrimary.withValues(alpha: 0.28),
-                      blurRadius: 10,
-                      offset: const Offset(0, 3),
+            appBar: AppBar(
+              backgroundColor: _ListColors.sidebarBg,
+              foregroundColor: _ListColors.textPrimary,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              toolbarHeight: 64,
+              automaticallyImplyLeading: false,
+              titleSpacing: showPermanentSidebar ? 22 : 8,
+              leadingWidth: showPermanentSidebar
+                  ? (canPop ? 56 : 0)
+                  : (canPop ? 108 : 56),
+              leading: showPermanentSidebar
+                  ? (canPop
+                        ? _LuxuryAppBarIconButton(
+                            tooltip: 'Kembali',
+                            icon: Icons.arrow_back_rounded,
+                            onPressed: () => Get.back(),
+                          )
+                        : null)
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Builder(
+                          builder: (drawerContext) => _LuxuryAppBarIconButton(
+                            key: const ValueKey('items_drawer_button'),
+                            tooltip: 'Menu Navigasi',
+                            icon: Icons.menu_rounded,
+                            onPressed: () =>
+                                Scaffold.of(drawerContext).openDrawer(),
+                          ),
+                        ),
+                        if (canPop)
+                          _LuxuryAppBarIconButton(
+                            tooltip: 'Kembali',
+                            icon: Icons.arrow_back_rounded,
+                            onPressed: () => Get.back(),
+                          ),
+                      ],
                     ),
-                  ],
-                ),
-                child: const Icon(
-                  Icons.inventory_2_rounded,
-                  size: 19,
-                  color: _ListColors.bgPrimary,
-                ),
-              ),
-              const SizedBox(width: 12),
-              const Flexible(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Daftar Barang',
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 17,
-                        color: _ListColors.textPrimary,
-                        letterSpacing: -0.2,
-                      ),
-                    ),
-                    Text(
-                      'InventoryPro',
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: _ListColors.goldHighlight,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.3,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            Obx(() {
-              final isBusy = _controller.isLoading.value;
-              return Padding(
-                padding: const EdgeInsets.only(right: 10),
-                child: _LuxuryAppBarIconButton(
-                  tooltip: 'Muat Ulang',
-                  icon: Icons.refresh_rounded,
-                  isLoading: isBusy,
-                  onPressed: isBusy ? null : _controller.loadInitialData,
-                ),
-              );
-            }),
-          ],
-        ),
-        floatingActionButton: _GoldGradientFab(
-          onPressed: () => Get.toNamed(Routes.itemForm),
-          icon: Icons.add_rounded,
-          label: 'Tambah Barang',
-        ),
-        body: Stack(
-          children: [
-            Positioned(
-              top: -120,
-              right: -90,
-              child: IgnorePointer(
+              bottom: PreferredSize(
+                preferredSize: const Size.fromHeight(1),
                 child: Container(
-                  width: 360,
-                  height: 360,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      colors: [
-                        _ListColors.goldPrimary.withValues(alpha: 0.08),
-                        Colors.transparent,
+                  height: 1,
+                  color: _ListColors.goldPrimary.withValues(alpha: 0.16),
+                ),
+              ),
+              title: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          _ListColors.goldHighlight,
+                          _ListColors.goldPrimary,
+                          _ListColors.goldDeep,
+                        ],
+                      ),
+                      borderRadius: BorderRadius.circular(11),
+                      border: Border.all(
+                        color: _ListColors.goldHighlight.withValues(alpha: 0.45),
+                        width: 0.8,
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.inventory_2_rounded,
+                      size: 19,
+                      color: _ListColors.bgPrimary,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Flexible(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Daftar Barang',
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 16.5,
+                            color: _ListColors.textPrimary,
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                        if (screenWidth >= 520)
+                          const Text(
+                            'Manajemen Katalog & Stok InventoryPro',
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: _ListColors.textSecondary,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
                       ],
                     ),
                   ),
-                ),
+                ],
               ),
+              actions: [
+                Obx(() {
+                  final isBusy = _controller.isLoading.value;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 12),
+                    child: _LuxuryAppBarIconButton(
+                      tooltip: 'Muat Ulang',
+                      icon: Icons.refresh_rounded,
+                      isLoading: isBusy,
+                      onPressed: isBusy ? null : _controller.loadInitialData,
+                    ),
+                  );
+                }),
+              ],
             ),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final w = constraints.maxWidth;
-                final isDesktopTable = w >= 960;
-                final hPad = w >= 1280 ? 32.0 : (w >= 720 ? 24.0 : 16.0);
-
-                return RefreshIndicator(
-                  color: _ListColors.goldHighlight,
-                  backgroundColor: _ListColors.cardBg,
-                  onRefresh: _controller.loadInitialData,
-                  child: Obx(() {
-                    final allItems = _controller.items;
-                    final isLoadingInitial =
-                        _controller.isLoading.value && allItems.isEmpty;
-                    final isSubmitting = _controller.isSubmitting.value;
-
-                    final total = _controller.totalProducts;
-                    final low = _controller.lowStockCount;
-                    final safe = (total - low).clamp(0, total);
-                    final critical = allItems.where((i) => i.stock <= 0).length;
-
-                    final racks = _availableRacks(allItems);
-                    if (_selectedRackFilter != null &&
-                        !racks.contains(_selectedRackFilter)) {
-                      _selectedRackFilter = null;
-                    }
-
-                    final filtered = _applyViewFiltersAndSort(
-                      _controller.filteredItems,
-                    );
-
-                    final safeRowsPerPage = _rowsPerPage > 0 ? _rowsPerPage : 10;
-                    final totalPages = math.max(
-                      1,
-                      (filtered.length / safeRowsPerPage).ceil(),
-                    );
-                    final effectivePage = _currentPage > 0
-                        ? _currentPage.clamp(1, totalPages)
-                        : 1;
-                    final startIdx = (effectivePage - 1) * safeRowsPerPage;
-                    final endIdx = math.min(
-                      startIdx + safeRowsPerPage,
-                      filtered.length,
-                    );
-                    final pagedItems = filtered.isEmpty
-                        ? const <ItemModel>[]
-                        : filtered.sublist(startIdx, endIdx);
-
-                    final hasFilter =
-                        _controller.searchQuery.value.trim().isNotEmpty ||
-                        _controller.selectedCategoryId.value != null ||
-                        _controller.stockStatusFilter.value !=
-                            ItemStockStatusFilter.all ||
-                        _selectedRackFilter != null ||
-                        _onlyOutOfStock ||
-                        _sortOption != _ItemSortOption.defaultOrder;
-
-                    return SingleChildScrollView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: EdgeInsets.fromLTRB(hPad, 18, hPad, 96),
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 1600),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              SaasEntrance(
-                                child: _CatalogHeaderBanner(
-                                  totalCount: total,
-                                  onNavigateDashboard: () =>
-                                      Get.offAllNamed(Routes.dashboard),
-                                  onAddItem: () => Get.toNamed(Routes.itemForm),
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-                              SaasEntrance(
-                                delay: const Duration(milliseconds: 45),
-                                child: _InventorySummaryStatGrid(
-                                  maxWidth: w,
-                                  total: total,
-                                  safe: safe,
-                                  low: low,
-                                  critical: critical,
-                                  selectedStatus:
-                                      _controller.stockStatusFilter.value,
-                                  onlyOutOfStock: _onlyOutOfStock,
-                                  onSelectTotal: () {
-                                    _controller.stockStatusFilter.value =
-                                        ItemStockStatusFilter.all;
-                                    setState(() {
-                                      _onlyOutOfStock = false;
-                                      _currentPage = 1;
-                                    });
-                                  },
-                                  onSelectSafe: () {
-                                    _controller.stockStatusFilter.value =
-                                        ItemStockStatusFilter.safe;
-                                    setState(() {
-                                      _onlyOutOfStock = false;
-                                      _currentPage = 1;
-                                    });
-                                  },
-                                  onSelectLow: () {
-                                    _controller.stockStatusFilter.value =
-                                        ItemStockStatusFilter.low;
-                                    setState(() {
-                                      _onlyOutOfStock = false;
-                                      _currentPage = 1;
-                                    });
-                                  },
-                                  onSelectCritical: () {
-                                    _controller.stockStatusFilter.value =
-                                        ItemStockStatusFilter.low;
-                                    setState(() {
-                                      _onlyOutOfStock = true;
-                                      _currentPage = 1;
-                                    });
-                                  },
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-                              SaasEntrance(
-                                delay: const Duration(milliseconds: 80),
-                                child: _FilterControlPanel(
-                                  searchController: _searchController,
-                                  controller: _controller,
-                                  isWide: w >= 900,
-                                  racks: racks,
-                                  selectedRack: _selectedRackFilter,
-                                  onlyOutOfStock: _onlyOutOfStock,
-                                  sortOption: _sortOption,
-                                  hasActiveFilter: hasFilter,
-                                  shownCount: filtered.length,
-                                  totalCount: total,
-                                  onSearchChanged: (value) {
-                                    _controller.searchQuery.value = value;
-                                    setState(() => _currentPage = 1);
-                                  },
-                                  onSelectCategory: (catId) {
-                                    _controller.selectedCategoryId.value =
-                                        catId;
-                                    setState(() => _currentPage = 1);
-                                  },
-                                  onSelectStatus: (status, outOnly) {
-                                    _controller.stockStatusFilter.value =
-                                        status;
-                                    setState(() {
-                                      _onlyOutOfStock = outOnly;
-                                      _currentPage = 1;
-                                    });
-                                  },
-                                  onSelectRack: (rack) {
-                                    setState(() {
-                                      _selectedRackFilter = rack;
-                                      _currentPage = 1;
-                                    });
-                                  },
-                                  onSelectSort: (sort) {
-                                    setState(() {
-                                      _sortOption = sort;
-                                      _currentPage = 1;
-                                    });
-                                  },
-                                  onResetFilters: _resetAllFilters,
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-                              if (isLoadingInitial)
-                                const _CatalogSkeletonLoader()
-                              else if (filtered.isEmpty)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 12),
-                                  child: Center(
-                                    child: ConstrainedBox(
-                                      constraints: const BoxConstraints(
-                                        maxWidth: 480,
-                                      ),
-                                      child: SaasEntrance(
-                                        delay: const Duration(milliseconds: 90),
-                                        child: _EmptyCatalogCard(
-                                          hasFilter: hasFilter,
-                                          onResetFilter: _resetAllFilters,
-                                          onAddItem: () =>
-                                              Get.toNamed(Routes.itemForm),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                )
-                              else ...[
-                                if (isDesktopTable)
-                                  _DesktopItemsTable(
-                                    items: pagedItems,
-                                    isSubmitting: isSubmitting,
-                                    onViewDetail: (item) => Get.toNamed(
-                                      Routes.itemDetail,
-                                      arguments: item,
-                                    ),
-                                    onEdit: (item) => Get.toNamed(
-                                      Routes.itemForm,
-                                      arguments: item,
-                                    ),
-                                    onDelete: (item) =>
-                                        _confirmDelete(context, item),
-                                  )
-                                else
-                                  Column(
-                                    children: [
-                                      for (
-                                        int i = 0;
-                                        i < pagedItems.length;
-                                        i++
-                                      ) ...[
-                                        _ItemCard(
-                                          item: pagedItems[i],
-                                          isSubmitting: isSubmitting,
-                                          onTap: () => Get.toNamed(
-                                            Routes.itemDetail,
-                                            arguments: pagedItems[i],
-                                          ),
-                                          onEdit: () => Get.toNamed(
-                                            Routes.itemForm,
-                                            arguments: pagedItems[i],
-                                          ),
-                                          onDelete: () => _confirmDelete(
-                                            context,
-                                            pagedItems[i],
-                                          ),
-                                        ),
-                                        if (i < pagedItems.length - 1)
-                                          const SizedBox(height: 12),
-                                      ],
-                                    ],
-                                  ),
-                                const SizedBox(height: 14),
-                                _LuxuryPaginationBar(
-                                  currentPage: effectivePage,
-                                  totalPages: totalPages,
-                                  rowsPerPage: _rowsPerPage,
-                                  startIndex: startIdx + 1,
-                                  endIndex: endIdx,
-                                  totalItems: filtered.length,
-                                  onPageChanged: (page) =>
-                                      setState(() => _currentPage = page),
-                                  onRowsPerPageChanged: (size) => setState(() {
-                                    _rowsPerPage = size;
-                                    _currentPage = 1;
-                                  }),
-                                ),
-                              ],
-                            ],
+            floatingActionButton: showPermanentSidebar
+                ? null
+                : _GoldGradientFab(
+                    onPressed: () => Get.toNamed(Routes.itemForm),
+                    icon: Icons.add_rounded,
+                    label: 'Tambah Barang',
+                  ),
+            body: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (showPermanentSidebar)
+                  Container(
+                    key: const ValueKey('items_desktop_sidebar'),
+                    width: 256,
+                    decoration: BoxDecoration(
+                      color: _ListColors.sidebarBg,
+                      border: Border(
+                        right: BorderSide(
+                          color: _ListColors.goldPrimary.withValues(
+                            alpha: 0.14,
                           ),
                         ),
                       ),
-                    );
-                  }),
-                );
-              },
+                    ),
+                    child: _buildSidebar(isDrawer: false),
+                  ),
+                Expanded(
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        top: -140,
+                        right: -120,
+                        child: IgnorePointer(
+                          child: Container(
+                            width: 320,
+                            height: 320,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: RadialGradient(
+                                colors: [
+                                  _ListColors.goldPrimary.withValues(
+                                    alpha: 0.045,
+                                  ),
+                                  Colors.transparent,
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final w = constraints.maxWidth;
+                          final isDesktopTable = w >= 880;
+                          final hPad = w >= 1140
+                              ? 28.0
+                              : (w >= 640 ? 22.0 : 16.0);
+
+                          return RefreshIndicator(
+                            color: _ListColors.goldHighlight,
+                            backgroundColor: _ListColors.cardBg,
+                            onRefresh: _controller.loadInitialData,
+                            child: Obx(() {
+                              final allItems = _controller.items;
+                              final isLoadingInitial =
+                                  _controller.isLoading.value &&
+                                  allItems.isEmpty;
+                              final isSubmitting = _controller.isSubmitting.value;
+
+                              final total = _controller.totalProducts;
+                              final low = _controller.lowStockCount;
+                              final safe = (total - low).clamp(0, total);
+                              final critical = allItems
+                                  .where((i) => i.stock <= 0)
+                                  .length;
+
+                              final racks = _availableRacks(allItems);
+                              if (_selectedRackFilter != null &&
+                                  !racks.contains(_selectedRackFilter)) {
+                                _selectedRackFilter = null;
+                              }
+
+                              final filtered = _applyViewFiltersAndSort(
+                                _controller.filteredItems,
+                              );
+
+                              final safeRowsPerPage =
+                                  _rowsPerPage > 0 ? _rowsPerPage : 10;
+                              final totalPages = math.max(
+                                1,
+                                (filtered.length / safeRowsPerPage).ceil(),
+                              );
+                              final effectivePage = _currentPage > 0
+                                  ? _currentPage.clamp(1, totalPages)
+                                  : 1;
+                              final startIdx =
+                                  (effectivePage - 1) * safeRowsPerPage;
+                              final endIdx = math.min(
+                                startIdx + safeRowsPerPage,
+                                filtered.length,
+                              );
+                              final pagedItems = filtered.isEmpty
+                                  ? const <ItemModel>[]
+                                  : filtered.sublist(startIdx, endIdx);
+
+                              final hasFilter =
+                                  _controller.searchQuery.value
+                                      .trim()
+                                      .isNotEmpty ||
+                                  _controller.selectedCategoryId.value !=
+                                      null ||
+                                  _controller.stockStatusFilter.value !=
+                                      ItemStockStatusFilter.all ||
+                                  _selectedRackFilter != null ||
+                                  _onlyOutOfStock ||
+                                  _sortOption != _ItemSortOption.defaultOrder;
+
+                              return SingleChildScrollView(
+                                physics:
+                                    const AlwaysScrollableScrollPhysics(),
+                                padding: EdgeInsets.fromLTRB(
+                                  hPad,
+                                  20,
+                                  hPad,
+                                  showPermanentSidebar ? 32 : 96,
+                                ),
+                                child: Center(
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 1640,
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        SaasEntrance(
+                                          child: _CatalogHeaderBanner(
+                                            totalCount: total,
+                                            onNavigateDashboard: () =>
+                                                Get.offAllNamed(
+                                                  Routes.dashboard,
+                                                ),
+                                            onAddItem: () =>
+                                                Get.toNamed(Routes.itemForm),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 16),
+                                        SaasEntrance(
+                                          delay: const Duration(
+                                            milliseconds: 45,
+                                          ),
+                                          child: _InventorySummaryStatGrid(
+                                            maxWidth: w,
+                                            total: total,
+                                            safe: safe,
+                                            low: low,
+                                            critical: critical,
+                                            selectedStatus: _controller
+                                                .stockStatusFilter
+                                                .value,
+                                            onlyOutOfStock: _onlyOutOfStock,
+                                            onSelectTotal: () {
+                                              _controller
+                                                      .stockStatusFilter
+                                                      .value =
+                                                  ItemStockStatusFilter.all;
+                                              setState(() {
+                                                _onlyOutOfStock = false;
+                                                _currentPage = 1;
+                                              });
+                                            },
+                                            onSelectSafe: () {
+                                              _controller
+                                                      .stockStatusFilter
+                                                      .value =
+                                                  ItemStockStatusFilter.safe;
+                                              setState(() {
+                                                _onlyOutOfStock = false;
+                                                _currentPage = 1;
+                                              });
+                                            },
+                                            onSelectLow: () {
+                                              _controller
+                                                      .stockStatusFilter
+                                                      .value =
+                                                  ItemStockStatusFilter.low;
+                                              setState(() {
+                                                _onlyOutOfStock = false;
+                                                _currentPage = 1;
+                                              });
+                                            },
+                                            onSelectCritical: () {
+                                              _controller
+                                                      .stockStatusFilter
+                                                      .value =
+                                                  ItemStockStatusFilter.low;
+                                              setState(() {
+                                                _onlyOutOfStock = true;
+                                                _currentPage = 1;
+                                              });
+                                            },
+                                          ),
+                                        ),
+                                        const SizedBox(height: 16),
+                                        SaasEntrance(
+                                          delay: const Duration(
+                                            milliseconds: 80,
+                                          ),
+                                          child: _FilterControlPanel(
+                                            searchController:
+                                                _searchController,
+                                            controller: _controller,
+                                            isWide: w >= 860,
+                                            racks: racks,
+                                            selectedRack: _selectedRackFilter,
+                                            onlyOutOfStock: _onlyOutOfStock,
+                                            sortOption: _sortOption,
+                                            hasActiveFilter: hasFilter,
+                                            shownCount: filtered.length,
+                                            totalCount: total,
+                                            onSearchChanged: (value) {
+                                              _controller.searchQuery.value =
+                                                  value;
+                                              setState(() => _currentPage = 1);
+                                            },
+                                            onSelectCategory: (catId) {
+                                              _controller
+                                                      .selectedCategoryId
+                                                      .value =
+                                                  catId;
+                                              setState(() => _currentPage = 1);
+                                            },
+                                            onSelectStatus: (status, outOnly) {
+                                              _controller
+                                                      .stockStatusFilter
+                                                      .value =
+                                                  status;
+                                              setState(() {
+                                                _onlyOutOfStock = outOnly;
+                                                _currentPage = 1;
+                                              });
+                                            },
+                                            onSelectRack: (rack) {
+                                              setState(() {
+                                                _selectedRackFilter = rack;
+                                                _currentPage = 1;
+                                              });
+                                            },
+                                            onSelectSort: (sort) {
+                                              setState(() {
+                                                _sortOption = sort;
+                                                _currentPage = 1;
+                                              });
+                                            },
+                                            onResetFilters: _resetAllFilters,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 16),
+                                        if (isLoadingInitial)
+                                          const _CatalogSkeletonLoader()
+                                        else if (filtered.isEmpty)
+                                          Padding(
+                                            padding: const EdgeInsets.only(
+                                              top: 10,
+                                            ),
+                                            child: Center(
+                                              child: ConstrainedBox(
+                                                constraints:
+                                                    const BoxConstraints(
+                                                      maxWidth: 480,
+                                                    ),
+                                                child: SaasEntrance(
+                                                  delay: const Duration(
+                                                    milliseconds: 90,
+                                                  ),
+                                                  child: _EmptyCatalogCard(
+                                                    hasFilter: hasFilter,
+                                                    onResetFilter:
+                                                        _resetAllFilters,
+                                                    onAddItem: () =>
+                                                        Get.toNamed(
+                                                          Routes.itemForm,
+                                                        ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          )
+                                        else ...[
+                                          if (isDesktopTable)
+                                            _DesktopItemsTable(
+                                              items: pagedItems,
+                                              isSubmitting: isSubmitting,
+                                              onViewDetail: (item) =>
+                                                  Get.toNamed(
+                                                    Routes.itemDetail,
+                                                    arguments: item,
+                                                  ),
+                                              onEdit: (item) => Get.toNamed(
+                                                Routes.itemForm,
+                                                arguments: item,
+                                              ),
+                                              onDelete: (item) =>
+                                                  _confirmDelete(context, item),
+                                            )
+                                          else
+                                            Column(
+                                              children: [
+                                                for (
+                                                  int i = 0;
+                                                  i < pagedItems.length;
+                                                  i++
+                                                ) ...[
+                                                  _ItemCard(
+                                                    item: pagedItems[i],
+                                                    isSubmitting: isSubmitting,
+                                                    onTap: () => Get.toNamed(
+                                                      Routes.itemDetail,
+                                                      arguments: pagedItems[i],
+                                                    ),
+                                                    onEdit: () => Get.toNamed(
+                                                      Routes.itemForm,
+                                                      arguments: pagedItems[i],
+                                                    ),
+                                                    onDelete: () =>
+                                                        _confirmDelete(
+                                                          context,
+                                                          pagedItems[i],
+                                                        ),
+                                                  ),
+                                                  if (i <
+                                                      pagedItems.length - 1)
+                                                    const SizedBox(height: 12),
+                                                ],
+                                              ],
+                                            ),
+                                          const SizedBox(height: 16),
+                                          _LuxuryPaginationBar(
+                                            currentPage: effectivePage,
+                                            totalPages: totalPages,
+                                            rowsPerPage: _rowsPerPage,
+                                            startIndex: startIdx + 1,
+                                            endIndex: endIdx,
+                                            totalItems: filtered.length,
+                                            onPageChanged: (page) => setState(
+                                              () => _currentPage = page,
+                                            ),
+                                            onRowsPerPageChanged: (size) =>
+                                                setState(() {
+                                                  _rowsPerPage = size;
+                                                  _currentPage = 1;
+                                                }),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }
@@ -678,28 +892,23 @@ class _CatalogHeaderBanner extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          stops: [0.0, 0.55, 1.0],
+          stops: [0.0, 0.60, 1.0],
           colors: [
-            Color(0xFF0C0C0E),
+            Color(0xFF0E0E11),
             _ListColors.bgSecondary,
-            Color(0xFF231C0F),
+            Color(0xFF1A160D),
           ],
         ),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: _ListColors.goldPrimary.withValues(alpha: 0.30),
+          color: _ListColors.goldPrimary.withValues(alpha: 0.22),
           width: 1.0,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.50),
-            blurRadius: 22,
+            color: Colors.black.withValues(alpha: 0.36),
+            blurRadius: 20,
             offset: const Offset(0, 10),
-          ),
-          BoxShadow(
-            color: _ListColors.goldPrimary.withValues(alpha: 0.08),
-            blurRadius: 18,
-            spreadRadius: -2,
           ),
         ],
       ),
@@ -708,7 +917,7 @@ class _CatalogHeaderBanner extends StatelessWidget {
         children: [
           Positioned.fill(
             child: Opacity(
-              opacity: 0.24,
+              opacity: 0.14,
               child: ColorFiltered(
                 colorFilter: const ColorFilter.matrix(<double>[
                   0.36, 0.48, 0.16, 0, 0,
@@ -734,18 +943,18 @@ class _CatalogHeaderBanner extends StatelessWidget {
                   end: Alignment.centerRight,
                   colors: [
                     _ListColors.bgPrimary.withValues(alpha: 0.90),
-                    _ListColors.bgSecondary.withValues(alpha: 0.68),
-                    const Color(0xFF211A0E).withValues(alpha: 0.74),
+                    _ListColors.bgSecondary.withValues(alpha: 0.72),
+                    const Color(0xFF1B160C).withValues(alpha: 0.78),
                   ],
                 ),
               ),
             ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 20),
             child: LayoutBuilder(
               builder: (context, c) {
-                final wide = c.maxWidth >= 680;
+                final wide = c.maxWidth >= 640;
                 final leftContent = Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -762,15 +971,12 @@ class _CatalogHeaderBanner extends StatelessWidget {
                           ],
                         ),
                         borderRadius: BorderRadius.circular(13),
-                        boxShadow: [
-                          BoxShadow(
-                            color: _ListColors.goldPrimary.withValues(
-                              alpha: 0.30,
-                            ),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
+                        border: Border.all(
+                          color: _ListColors.goldHighlight.withValues(
+                            alpha: 0.45,
                           ),
-                        ],
+                          width: 0.8,
+                        ),
                       ),
                       child: const Icon(
                         Icons.warehouse_rounded,
@@ -820,7 +1026,7 @@ class _CatalogHeaderBanner extends StatelessWidget {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 5),
+                          const SizedBox(height: 6),
                           Wrap(
                             crossAxisAlignment: WrapCrossAlignment.center,
                             spacing: 10,
@@ -831,7 +1037,7 @@ class _CatalogHeaderBanner extends StatelessWidget {
                                 style: TextStyle(
                                   color: _ListColors.textPrimary,
                                   fontWeight: FontWeight.w800,
-                                  fontSize: 18,
+                                  fontSize: 19,
                                   letterSpacing: -0.3,
                                 ),
                               ),
@@ -839,13 +1045,13 @@ class _CatalogHeaderBanner extends StatelessWidget {
                                 icon: Icons.inventory_2_rounded,
                                 label: 'Total: $totalCount',
                                 color: _ListColors.goldHighlight,
-                                bgColor: const Color(0xFF251E0D),
+                                bgColor: const Color(0xFF221B0D),
                               ),
                             ],
                           ),
                           const SizedBox(height: 4),
                           const Text(
-                            'Kelola dan pantau seluruh inventaris barang, lokasi rak, serta ketersediaan stok secara real-time.',
+                            'Kelola seluruh SKU, lokasi rak, kategori, dan kondisi stok secara real-time.',
                             style: TextStyle(
                               color: _ListColors.textSecondary,
                               fontSize: 12.5,
@@ -947,7 +1153,7 @@ class _InventorySummaryStatGrid extends StatelessWidget {
         onTap: onSelectLow,
       ),
       _SummaryStatCard(
-        title: 'Stok Habis / Kritis',
+        title: 'Stok Habis',
         value: '$critical',
         subtitle: 'Stok 0 unit tersedia',
         icon: Icons.error_outline_rounded,
@@ -958,12 +1164,12 @@ class _InventorySummaryStatGrid extends StatelessWidget {
       ),
     ];
 
-    if (maxWidth >= 900) {
+    if (maxWidth >= 860) {
       return Row(
         children: [
           for (int i = 0; i < cards.length; i++) ...[
             Expanded(child: cards[i]),
-            if (i < cards.length - 1) const SizedBox(width: 12),
+            if (i < cards.length - 1) const SizedBox(width: 14),
           ],
         ],
       );
@@ -1026,94 +1232,127 @@ class _SummaryStatCardState extends State<_SummaryStatCard> {
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
-      child: GestureDetector(
-        onTap: widget.onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 170),
-          transform: Matrix4.translationValues(0, _hovered ? -2 : 0, 0),
-          padding: const EdgeInsets.all(15),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                _ListColors.cardBg.withValues(alpha: 0.96),
-                _ListColors.bgSecondary.withValues(alpha: 0.96),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: widget.onTap,
+          borderRadius: BorderRadius.circular(18),
+          splashColor: widget.accent.withValues(alpha: 0.12),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 170),
+            curve: Curves.easeOutCubic,
+            transform: Matrix4.translationValues(0, _hovered ? -2 : 0, 0),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: active
+                    ? [
+                        Color.lerp(_ListColors.cardBg, widget.accent, 0.06)!,
+                        _ListColors.bgSecondary,
+                      ]
+                    : [_ListColors.cardBg, _ListColors.bgSecondary],
+              ),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: widget.isSelected
+                    ? widget.accent.withValues(alpha: 0.58)
+                    : (_hovered
+                          ? widget.accent.withValues(alpha: 0.42)
+                          : _ListColors.goldPrimary.withValues(alpha: 0.16)),
+                width: widget.isSelected ? 1.25 : 1.0,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: _hovered ? 0.42 : 0.28),
+                  blurRadius: _hovered ? 18 : 12,
+                  offset: Offset(0, _hovered ? 8 : 5),
+                ),
               ],
             ),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: widget.isSelected
-                  ? widget.accent.withValues(alpha: 0.65)
-                  : (_hovered
-                        ? _ListColors.goldHighlight.withValues(alpha: 0.48)
-                        : _ListColors.goldPrimary.withValues(alpha: 0.18)),
-              width: widget.isSelected ? 1.3 : 1.0,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.44),
-                blurRadius: 18,
-                offset: const Offset(0, 8),
-              ),
-              if (active)
-                BoxShadow(
-                  color: widget.accent.withValues(alpha: 0.12),
-                  blurRadius: 14,
-                ),
-            ],
-          ),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: widget.accent.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: widget.accent.withValues(alpha: 0.32),
+            clipBehavior: Clip.antiAlias,
+            child: Stack(
+              children: [
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  child: Container(
+                    height: 2.5,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          widget.accent,
+                          widget.accent.withValues(alpha: 0.22),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
-                child: Icon(widget.icon, size: 20, color: widget.textAccent),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      widget.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: _ListColors.textSecondary,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 17, 16, 15),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: widget.accent.withValues(alpha: 0.11),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: widget.accent.withValues(alpha: 0.28),
+                          ),
+                        ),
+                        child: Icon(
+                          widget.icon,
+                          size: 20,
+                          color: widget.textAccent,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      widget.value,
-                      style: TextStyle(
-                        color: widget.textAccent,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.3,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              widget.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: _ListColors.textSecondary,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              widget.value,
+                              style: TextStyle(
+                                color: widget.textAccent,
+                                fontSize: 22,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.3,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                            Text(
+                              widget.subtitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: _ListColors.textSecondary,
+                                fontSize: 10.5,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    Text(
-                      widget.subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: _ListColors.textSecondary,
-                        fontSize: 10.5,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -1176,12 +1415,13 @@ class _FilterControlPanel extends StatelessWidget {
           decoration: InputDecoration(
             hintText: 'Cari nama barang, SKU, atau kategori...',
             hintStyle: const TextStyle(
-              color: Color(0xFF6B665D),
+              color: Color(0xFF71717A),
               fontSize: 13.5,
             ),
             prefixIcon: const Icon(
               Icons.search_rounded,
-              color: _ListColors.goldPrimary,
+              color: _ListColors.goldHighlight,
+              size: 20,
             ),
             suffixIcon: controller.searchQuery.value.isNotEmpty
                 ? IconButton(
@@ -1195,28 +1435,28 @@ class _FilterControlPanel extends StatelessWidget {
                   )
                 : null,
             filled: true,
-            fillColor: _ListColors.cardInner.withValues(alpha: 0.92),
+            fillColor: _ListColors.cardInner,
             contentPadding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 12,
+              horizontal: 16,
+              vertical: 14,
             ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
               borderSide: BorderSide(
-                color: _ListColors.goldPrimary.withValues(alpha: 0.24),
+                color: _ListColors.goldPrimary.withValues(alpha: 0.20),
               ),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
               borderSide: BorderSide(
-                color: _ListColors.goldPrimary.withValues(alpha: 0.24),
+                color: _ListColors.goldPrimary.withValues(alpha: 0.20),
               ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
               borderSide: const BorderSide(
                 color: _ListColors.goldHighlight,
-                width: 1.7,
+                width: 1.5,
               ),
             ),
             isDense: true,
@@ -1261,22 +1501,19 @@ class _FilterControlPanel extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        gradient: LinearGradient(
+        gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            _ListColors.cardBg.withValues(alpha: 0.95),
-            _ListColors.bgSecondary.withValues(alpha: 0.98),
-          ],
+          colors: [_ListColors.cardBg, _ListColors.bgSecondary],
         ),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: _ListColors.goldPrimary.withValues(alpha: 0.22),
+          color: _ListColors.goldPrimary.withValues(alpha: 0.18),
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.45),
-            blurRadius: 20,
+            color: Colors.black.withValues(alpha: 0.34),
+            blurRadius: 18,
             offset: const Offset(0, 8),
           ),
         ],
@@ -1288,11 +1525,11 @@ class _FilterControlPanel extends StatelessWidget {
           if (isWide)
             Row(
               children: [
-                Expanded(flex: 5, child: searchField),
+                Expanded(flex: 6, child: searchField),
                 const SizedBox(width: 12),
-                SizedBox(width: 210, child: rackDropdown),
+                SizedBox(width: 195, child: rackDropdown),
                 const SizedBox(width: 12),
-                SizedBox(width: 210, child: sortDropdown),
+                SizedBox(width: 195, child: sortDropdown),
                 if (hasActiveFilter) ...[
                   const SizedBox(width: 10),
                   _ResetFilterButton(onPressed: onResetFilters),
@@ -1317,9 +1554,18 @@ class _FilterControlPanel extends StatelessWidget {
               ),
             ],
           ],
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           Row(
             children: [
+              const Text(
+                'Kategori',
+                style: TextStyle(
+                  color: _ListColors.textSecondary,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(width: 10),
               Expanded(
                 child: Obx(() {
                   final categories = controller.categories;
@@ -1344,8 +1590,9 @@ class _FilterControlPanel extends StatelessWidget {
                             child: _LuxuryFilterPill(
                               label: category.name,
                               isSelected: isSelected,
-                              onTap: () =>
-                                  onSelectCategory(isSelected ? null : category.id),
+                              onTap: () => onSelectCategory(
+                                isSelected ? null : category.id,
+                              ),
                             ),
                           );
                         }),
@@ -1367,67 +1614,82 @@ class _FilterControlPanel extends StatelessWidget {
               ],
             ],
           ),
-          const SizedBox(height: 8),
-          Obx(() {
-            final currentStatus = controller.stockStatusFilter.value;
-            return SizedBox(
-              height: 34,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                children: [
-                  ...ItemStockStatusFilter.values.map((status) {
-                    final isSelected =
-                        currentStatus == status && !onlyOutOfStock;
-                    final Color activeColor;
-                    final Color activeTextColor;
-                    final Color activeBgColor;
-                    switch (status) {
-                      case ItemStockStatusFilter.all:
-                        activeColor = _ListColors.goldPrimary;
-                        activeTextColor = _ListColors.goldHighlight;
-                        activeBgColor = const Color(0xFF28200D);
-                      case ItemStockStatusFilter.safe:
-                        activeColor = _ListColors.emeraldSafe;
-                        activeTextColor = _ListColors.emeraldText;
-                        activeBgColor = const Color(0xFF0E261A);
-                      case ItemStockStatusFilter.low:
-                        activeColor = _ListColors.amberLow;
-                        activeTextColor = _ListColors.amberText;
-                        activeBgColor = const Color(0xFF2B1E08);
-                    }
-
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: _LuxuryFilterPill(
-                        label: status.label,
-                        isSelected: isSelected,
-                        useGoldGradientWhenSelected: false,
-                        activeBorderColor: activeColor,
-                        activeTextColor: activeTextColor,
-                        activeBackgroundColor: activeBgColor,
-                        onTap: () => onSelectStatus(status, false),
-                      ),
-                    );
-                  }),
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: _LuxuryFilterPill(
-                      label: 'Stok Habis',
-                      isSelected: onlyOutOfStock,
-                      useGoldGradientWhenSelected: false,
-                      activeBorderColor: _ListColors.roseCritical,
-                      activeTextColor: _ListColors.roseText,
-                      activeBackgroundColor: const Color(0xFF2A1216),
-                      onTap: () =>
-                          onSelectStatus(ItemStockStatusFilter.low, true),
-                    ),
-                  ),
-                ],
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              const Text(
+                'Status',
+                style: TextStyle(
+                  color: _ListColors.textSecondary,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-            );
-          }),
+              const SizedBox(width: 20),
+              Expanded(
+                child: Obx(() {
+                  final currentStatus = controller.stockStatusFilter.value;
+                  return SizedBox(
+                    height: 34,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      children: [
+                        ...ItemStockStatusFilter.values.map((status) {
+                          final isSelected =
+                              currentStatus == status && !onlyOutOfStock;
+                          final Color activeColor;
+                          final Color activeTextColor;
+                          final Color activeBgColor;
+                          switch (status) {
+                            case ItemStockStatusFilter.all:
+                              activeColor = _ListColors.goldPrimary;
+                              activeTextColor = _ListColors.goldHighlight;
+                              activeBgColor = const Color(0xFF251E0D);
+                            case ItemStockStatusFilter.safe:
+                              activeColor = _ListColors.emeraldSafe;
+                              activeTextColor = _ListColors.emeraldText;
+                              activeBgColor = const Color(0xFF0E261A);
+                            case ItemStockStatusFilter.low:
+                              activeColor = _ListColors.amberLow;
+                              activeTextColor = _ListColors.amberText;
+                              activeBgColor = const Color(0xFF2B1E08);
+                          }
+
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: _LuxuryFilterPill(
+                              label: status.label,
+                              isSelected: isSelected,
+                              useGoldGradientWhenSelected: false,
+                              activeBorderColor: activeColor,
+                              activeTextColor: activeTextColor,
+                              activeBackgroundColor: activeBgColor,
+                              onTap: () => onSelectStatus(status, false),
+                            ),
+                          );
+                        }),
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: _LuxuryFilterPill(
+                            label: 'Stok Habis',
+                            isSelected: onlyOutOfStock,
+                            useGoldGradientWhenSelected: false,
+                            activeBorderColor: _ListColors.roseCritical,
+                            activeTextColor: _ListColors.roseText,
+                            activeBackgroundColor: const Color(0xFF2A1216),
+                            onTap: () =>
+                                onSelectStatus(ItemStockStatusFilter.low, true),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+              ),
+            ],
+          ),
           if (!isWide) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Text(
               'Menampilkan $shownCount dari $totalCount barang',
               style: const TextStyle(
@@ -1461,13 +1723,13 @@ class _LuxuryDropdownBox<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 44,
-      padding: const EdgeInsets.symmetric(horizontal: 11),
+      height: 46,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
-        color: _ListColors.cardInner.withValues(alpha: 0.92),
-        borderRadius: BorderRadius.circular(13),
+        color: _ListColors.cardInner,
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: _ListColors.goldPrimary.withValues(alpha: 0.24),
+          color: _ListColors.goldPrimary.withValues(alpha: 0.20),
         ),
       ),
       child: Row(
@@ -1514,9 +1776,9 @@ class _ResetFilterButton extends StatelessWidget {
         foregroundColor: _ListColors.goldHighlight,
         backgroundColor: _ListColors.cardInner,
         side: BorderSide(
-          color: _ListColors.goldPrimary.withValues(alpha: 0.36),
+          color: _ListColors.goldPrimary.withValues(alpha: 0.30),
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       icon: const Icon(Icons.filter_alt_off_outlined, size: 16),
@@ -1547,23 +1809,20 @@ class _DesktopItemsTable extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        gradient: LinearGradient(
+        gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            _ListColors.cardBg.withValues(alpha: 0.96),
-            _ListColors.bgSecondary.withValues(alpha: 0.96),
-          ],
+          colors: [_ListColors.cardBg, _ListColors.bgSecondary],
         ),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: _ListColors.goldPrimary.withValues(alpha: 0.22),
+          color: _ListColors.goldPrimary.withValues(alpha: 0.18),
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.44),
-            blurRadius: 24,
-            offset: const Offset(0, 12),
+            color: Colors.black.withValues(alpha: 0.34),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
@@ -1576,7 +1835,7 @@ class _DesktopItemsTable extends StatelessWidget {
               color: _ListColors.bgSecondary,
               border: Border(
                 bottom: BorderSide(
-                  color: _ListColors.goldPrimary.withValues(alpha: 0.22),
+                  color: _ListColors.goldPrimary.withValues(alpha: 0.18),
                 ),
               ),
             ),
@@ -1594,10 +1853,10 @@ class _DesktopItemsTable extends StatelessWidget {
                 SizedBox(width: 12),
                 SizedBox(width: 110, child: _TableHeaderText('Stok Min')),
                 SizedBox(width: 12),
-                SizedBox(width: 150, child: _TableHeaderText('Status')),
+                SizedBox(width: 145, child: _TableHeaderText('Status')),
                 SizedBox(width: 12),
                 SizedBox(
-                  width: 122,
+                  width: 120,
                   child: Align(
                     alignment: Alignment.centerRight,
                     child: _TableHeaderText('Aksi'),
@@ -1617,7 +1876,7 @@ class _DesktopItemsTable extends StatelessWidget {
             if (i < items.length - 1)
               Divider(
                 height: 1,
-                color: _ListColors.goldPrimary.withValues(alpha: 0.10),
+                color: _ListColors.goldPrimary.withValues(alpha: 0.09),
               ),
           ],
         ],
@@ -1686,7 +1945,7 @@ class _DesktopTableRowState extends State<_DesktopTableRow> {
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 140),
             color: _hovered
-                ? _ListColors.goldPrimary.withValues(alpha: 0.08)
+                ? _ListColors.goldPrimary.withValues(alpha: 0.06)
                 : Colors.transparent,
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
             child: Row(
@@ -1698,13 +1957,13 @@ class _DesktopTableRowState extends State<_DesktopTableRow> {
                     child: ItemImageBox(
                       imageUrl: item.imageUrl,
                       localImagePath: item.localImagePath,
-                      width: 50,
-                      height: 50,
-                      borderRadius: 11,
+                      width: 52,
+                      height: 52,
+                      borderRadius: 12,
                       placeholderIconSize: 22,
                       backgroundColor: _ListColors.cardInner,
                       borderColor: _ListColors.goldPrimary.withValues(
-                        alpha: _hovered ? 0.55 : 0.25,
+                        alpha: _hovered ? 0.45 : 0.20,
                       ),
                       placeholderIconColor: _ListColors.goldPrimary,
                     ),
@@ -1722,7 +1981,7 @@ class _DesktopTableRowState extends State<_DesktopTableRow> {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           color: _ListColors.textPrimary,
-                          fontSize: 14.5,
+                          fontSize: 14,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -1751,7 +2010,7 @@ class _DesktopTableRowState extends State<_DesktopTableRow> {
                                 borderRadius: BorderRadius.circular(6),
                                 border: Border.all(
                                   color: _ListColors.amberLow.withValues(
-                                    alpha: 0.48,
+                                    alpha: 0.45,
                                   ),
                                 ),
                               ),
@@ -1826,8 +2085,9 @@ class _DesktopTableRowState extends State<_DesktopTableRow> {
                           : (item.isLowStock
                                 ? _ListColors.amberText
                                 : _ListColors.textPrimary),
-                      fontSize: 14,
+                      fontSize: 13.5,
                       fontWeight: FontWeight.w800,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ),
@@ -1840,14 +2100,15 @@ class _DesktopTableRowState extends State<_DesktopTableRow> {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: _ListColors.textSecondary,
-                      fontSize: 13,
+                      fontSize: 12.5,
                       fontWeight: FontWeight.w600,
+                      fontFeatures: [FontFeature.tabularFigures()],
                     ),
                   ),
                 ),
                 const SizedBox(width: 12),
                 SizedBox(
-                  width: 150,
+                  width: 145,
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: _StockStatusBadge(
@@ -1858,7 +2119,7 @@ class _DesktopTableRowState extends State<_DesktopTableRow> {
                 ),
                 const SizedBox(width: 12),
                 SizedBox(
-                  width: 122,
+                  width: 120,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
@@ -1894,7 +2155,7 @@ class _DesktopTableRowState extends State<_DesktopTableRow> {
   }
 }
 
-class _RowActionIconButton extends StatelessWidget {
+class _RowActionIconButton extends StatefulWidget {
   const _RowActionIconButton({
     required this.tooltip,
     required this.icon,
@@ -1908,27 +2169,48 @@ class _RowActionIconButton extends StatelessWidget {
   final VoidCallback? onPressed;
 
   @override
+  State<_RowActionIconButton> createState() => _RowActionIconButtonState();
+}
+
+class _RowActionIconButtonState extends State<_RowActionIconButton> {
+  bool _hovered = false;
+
+  @override
   Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(9),
-        onTap: onPressed,
-        child: Container(
-          padding: const EdgeInsets.all(7),
-          decoration: BoxDecoration(
-            color: _ListColors.cardInner,
+    final enabled = widget.onPressed != null;
+    return MouseRegion(
+      cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: Tooltip(
+        message: widget.tooltip,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
             borderRadius: BorderRadius.circular(9),
-            border: Border.all(
-              color: _ListColors.goldPrimary.withValues(alpha: 0.2),
+            onTap: widget.onPressed,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 140),
+              padding: const EdgeInsets.all(7),
+              decoration: BoxDecoration(
+                color: (_hovered && enabled)
+                    ? widget.color.withValues(alpha: 0.14)
+                    : _ListColors.cardInner,
+                borderRadius: BorderRadius.circular(9),
+                border: Border.all(
+                  color: (_hovered && enabled)
+                      ? widget.color.withValues(alpha: 0.45)
+                      : _ListColors.goldPrimary.withValues(alpha: 0.18),
+                ),
+              ),
+              child: Icon(
+                widget.icon,
+                size: 16,
+                color: enabled
+                    ? widget.color
+                    : _ListColors.textSecondary.withValues(alpha: 0.4),
+              ),
             ),
-          ),
-          child: Icon(
-            icon,
-            size: 16,
-            color: onPressed != null
-                ? color
-                : _ListColors.textSecondary.withValues(alpha: 0.4),
           ),
         ),
       ),
@@ -1995,7 +2277,7 @@ class _LuxuryPaginationBar extends StatelessWidget {
                 color: _ListColors.cardInner,
                 borderRadius: BorderRadius.circular(9),
                 border: Border.all(
-                  color: _ListColors.goldPrimary.withValues(alpha: 0.22),
+                  color: _ListColors.goldPrimary.withValues(alpha: 0.20),
                 ),
               ),
               child: DropdownButtonHideUnderline(
@@ -2057,7 +2339,7 @@ class _LuxuryPaginationBar extends StatelessWidget {
         color: _ListColors.cardBg,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: _ListColors.goldPrimary.withValues(alpha: 0.20),
+          color: _ListColors.goldPrimary.withValues(alpha: 0.18),
         ),
       ),
       child: LayoutBuilder(
@@ -2110,7 +2392,7 @@ class _PageButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(9),
           border: Border.all(
             color: _ListColors.goldPrimary.withValues(
-              alpha: enabled ? 0.30 : 0.12,
+              alpha: enabled ? 0.28 : 0.12,
             ),
           ),
         ),
@@ -2153,7 +2435,7 @@ class _PageNumberPill extends StatelessWidget {
           border: Border.all(
             color: isActive
                 ? _ListColors.goldHighlight
-                : _ListColors.goldPrimary.withValues(alpha: 0.22),
+                : _ListColors.goldPrimary.withValues(alpha: 0.20),
           ),
         ),
         child: Center(
@@ -2185,7 +2467,7 @@ class _CatalogSkeletonLoader extends StatelessWidget {
         color: _ListColors.cardBg,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: _ListColors.goldPrimary.withValues(alpha: 0.18),
+          color: _ListColors.goldPrimary.withValues(alpha: 0.16),
         ),
       ),
       child: Column(
@@ -2269,7 +2551,7 @@ class _GoldGradientButtonState extends State<_GoldGradientButton> {
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
       child: AnimatedScale(
-        scale: _hovered ? 1.02 : 1.0,
+        scale: _hovered ? 1.015 : 1.0,
         duration: const Duration(milliseconds: 150),
         child: Container(
           decoration: BoxDecoration(
@@ -2277,10 +2559,8 @@ class _GoldGradientButtonState extends State<_GoldGradientButton> {
             borderRadius: BorderRadius.circular(13),
             boxShadow: [
               BoxShadow(
-                color: _ListColors.goldPrimary.withValues(
-                  alpha: _hovered ? 0.36 : 0.22,
-                ),
-                blurRadius: _hovered ? 16 : 10,
+                color: Colors.black.withValues(alpha: 0.32),
+                blurRadius: _hovered ? 14 : 8,
                 offset: const Offset(0, 4),
               ),
             ],
@@ -2293,7 +2573,7 @@ class _GoldGradientButtonState extends State<_GoldGradientButton> {
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
-                  vertical: 11,
+                  vertical: 11.5,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -2321,6 +2601,7 @@ class _GoldGradientButtonState extends State<_GoldGradientButton> {
 
 class _LuxuryAppBarIconButton extends StatefulWidget {
   const _LuxuryAppBarIconButton({
+    super.key,
     required this.tooltip,
     required this.icon,
     this.onPressed,
@@ -2353,12 +2634,12 @@ class _LuxuryAppBarIconButtonState extends State<_LuxuryAppBarIconButton> {
           padding: const EdgeInsets.all(7),
           decoration: BoxDecoration(
             color: _hovered
-                ? _ListColors.goldPrimary.withValues(alpha: 0.16)
+                ? _ListColors.goldPrimary.withValues(alpha: 0.14)
                 : _ListColors.bgSecondary,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: _ListColors.goldPrimary.withValues(
-                alpha: _hovered ? 0.55 : 0.22,
+                alpha: _hovered ? 0.45 : 0.18,
               ),
             ),
           ),
@@ -2403,27 +2684,21 @@ class _GoldGradientFabState extends State<_GoldGradientFab> {
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
       child: AnimatedScale(
-        scale: _hovered ? 1.03 : 1.0,
+        scale: _hovered ? 1.02 : 1.0,
         duration: const Duration(milliseconds: 150),
         child: Container(
           decoration: BoxDecoration(
             gradient: _ListColors.goldGradient,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: _ListColors.goldHighlight.withValues(alpha: 0.65),
+              color: _ListColors.goldHighlight.withValues(alpha: 0.55),
               width: 0.8,
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.55),
-                blurRadius: 18,
-                offset: const Offset(0, 8),
-              ),
-              BoxShadow(
-                color: _ListColors.goldPrimary.withValues(
-                  alpha: _hovered ? 0.42 : 0.26,
-                ),
-                blurRadius: _hovered ? 22 : 14,
+                color: Colors.black.withValues(alpha: 0.46),
+                blurRadius: 16,
+                offset: const Offset(0, 6),
               ),
             ],
           ),
@@ -2435,8 +2710,8 @@ class _GoldGradientFabState extends State<_GoldGradientFab> {
               splashColor: _ListColors.bgPrimary.withValues(alpha: 0.14),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 14,
+                  horizontal: 18,
+                  vertical: 13,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -2448,7 +2723,7 @@ class _GoldGradientFabState extends State<_GoldGradientFab> {
                       style: const TextStyle(
                         color: _ListColors.bgPrimary,
                         fontWeight: FontWeight.w800,
-                        fontSize: 14,
+                        fontSize: 13.5,
                       ),
                     ),
                   ],
@@ -2478,23 +2753,20 @@ class _EmptyCatalogCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(28),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
+        gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            _ListColors.cardBg.withValues(alpha: 0.96),
-            _ListColors.bgSecondary.withValues(alpha: 0.98),
-          ],
+          colors: [_ListColors.cardBg, _ListColors.bgSecondary],
         ),
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: _ListColors.goldPrimary.withValues(alpha: 0.28),
+          color: _ListColors.goldPrimary.withValues(alpha: 0.22),
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.50),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
+            color: Colors.black.withValues(alpha: 0.36),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
@@ -2506,18 +2778,12 @@ class _EmptyCatalogCard extends StatelessWidget {
               color: _ListColors.cardInner,
               shape: BoxShape.circle,
               border: Border.all(
-                color: _ListColors.goldPrimary.withValues(alpha: 0.35),
+                color: _ListColors.goldPrimary.withValues(alpha: 0.28),
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: _ListColors.goldPrimary.withValues(alpha: 0.14),
-                  blurRadius: 16,
-                ),
-              ],
             ),
             child: Icon(
               hasFilter ? Icons.search_off_rounded : Icons.inventory_2_outlined,
-              size: 44,
+              size: 42,
               color: _ListColors.goldHighlight,
             ),
           ),
@@ -2610,24 +2876,16 @@ class _LuxuryFilterPillState extends State<_LuxuryFilterPill> {
                 : (widget.isSelected
                       ? widget.activeBackgroundColor
                       : (_hovered
-                            ? const Color(0xFF222019)
+                            ? const Color(0xFF1F1E1A)
                             : _ListColors.cardInner)),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: widget.isSelected
                   ? widget.activeBorderColor
                   : (_hovered
-                        ? _ListColors.goldPrimary.withValues(alpha: 0.45)
-                        : _ListColors.goldPrimary.withValues(alpha: 0.20)),
+                        ? _ListColors.goldPrimary.withValues(alpha: 0.38)
+                        : _ListColors.goldPrimary.withValues(alpha: 0.18)),
             ),
-            boxShadow: (widget.isSelected && useGoldGradient)
-                ? [
-                    BoxShadow(
-                      color: _ListColors.goldPrimary.withValues(alpha: 0.24),
-                      blurRadius: 10,
-                    ),
-                  ]
-                : const [],
           ),
           child: Text(
             widget.label,
@@ -2667,7 +2925,7 @@ class _MiniCountPill extends StatelessWidget {
       decoration: BoxDecoration(
         color: bgColor,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withValues(alpha: 0.40)),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -2722,7 +2980,7 @@ class _ItemCardState extends State<_ItemCard> {
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 190),
+        duration: const Duration(milliseconds: 180),
         curve: Curves.easeOutCubic,
         transform: Matrix4.translationValues(0, _hovered ? -2 : 0, 0),
         decoration: BoxDecoration(
@@ -2730,28 +2988,21 @@ class _ItemCardState extends State<_ItemCard> {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: _hovered
-                ? [const Color(0xFF232018), _ListColors.bgSecondary]
+                ? [const Color(0xFF1F1D17), _ListColors.bgSecondary]
                 : [_ListColors.cardBg, _ListColors.bgSecondary],
           ),
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(
             color: _hovered
-                ? _ListColors.goldHighlight.withValues(alpha: 0.62)
-                : _ListColors.goldPrimary.withValues(alpha: 0.22),
-            width: _hovered ? 1.2 : 1.0,
+                ? _ListColors.goldHighlight.withValues(alpha: 0.45)
+                : _ListColors.goldPrimary.withValues(alpha: 0.18),
+            width: _hovered ? 1.15 : 1.0,
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: _hovered ? 0.58 : 0.44),
-              blurRadius: _hovered ? 24 : 14,
-              offset: Offset(0, _hovered ? 10 : 5),
-            ),
-            BoxShadow(
-              color: _ListColors.goldPrimary.withValues(
-                alpha: _hovered ? 0.14 : 0.04,
-              ),
-              blurRadius: _hovered ? 18 : 10,
-              spreadRadius: -2,
+              color: Colors.black.withValues(alpha: _hovered ? 0.42 : 0.28),
+              blurRadius: _hovered ? 18 : 12,
+              offset: Offset(0, _hovered ? 8 : 5),
             ),
           ],
         ),
@@ -2760,7 +3011,7 @@ class _ItemCardState extends State<_ItemCard> {
           color: Colors.transparent,
           child: InkWell(
             onTap: widget.onTap,
-            splashColor: _ListColors.goldPrimary.withValues(alpha: 0.14),
+            splashColor: _ListColors.goldPrimary.withValues(alpha: 0.12),
             highlightColor: _ListColors.goldPrimary.withValues(alpha: 0.06),
             child: Padding(
               padding: const EdgeInsets.all(15),
@@ -2772,13 +3023,13 @@ class _ItemCardState extends State<_ItemCard> {
                       ItemImageBox(
                         imageUrl: item.imageUrl,
                         localImagePath: item.localImagePath,
-                        width: 70,
-                        height: 70,
+                        width: 68,
+                        height: 68,
                         borderRadius: 14,
                         placeholderIconSize: 28,
                         backgroundColor: _ListColors.cardInner,
                         borderColor: _ListColors.goldPrimary.withValues(
-                          alpha: _hovered ? 0.52 : 0.30,
+                          alpha: _hovered ? 0.42 : 0.22,
                         ),
                         placeholderIconColor: _ListColors.goldPrimary,
                       ),
@@ -2797,7 +3048,7 @@ class _ItemCardState extends State<_ItemCard> {
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w800,
-                                      fontSize: 15.5,
+                                      fontSize: 15,
                                       color: _ListColors.textPrimary,
                                       letterSpacing: -0.2,
                                     ),
@@ -2831,7 +3082,7 @@ class _ItemCardState extends State<_ItemCard> {
                                   borderRadius: BorderRadius.circular(8),
                                   border: Border.all(
                                     color: _ListColors.goldPrimary.withValues(
-                                      alpha: 0.25,
+                                      alpha: 0.20,
                                     ),
                                   ),
                                 ),
@@ -2871,7 +3122,7 @@ class _ItemCardState extends State<_ItemCard> {
                       color: _ListColors.cardInner,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: _ListColors.goldPrimary.withValues(alpha: 0.18),
+                        color: _ListColors.goldPrimary.withValues(alpha: 0.16),
                       ),
                     ),
                     child: Row(
@@ -2888,6 +3139,7 @@ class _ItemCardState extends State<_ItemCard> {
                                   fontWeight: FontWeight.w800,
                                   fontSize: 12.5,
                                   color: _ListColors.textPrimary,
+                                  fontFeatures: [FontFeature.tabularFigures()],
                                 ),
                               ),
                               Text(
@@ -2895,6 +3147,7 @@ class _ItemCardState extends State<_ItemCard> {
                                 style: const TextStyle(
                                   fontSize: 12,
                                   color: _ListColors.textSecondary,
+                                  fontFeatures: [FontFeature.tabularFigures()],
                                 ),
                               ),
                               if (!item.synced)
@@ -2908,7 +3161,7 @@ class _ItemCardState extends State<_ItemCard> {
                                     borderRadius: BorderRadius.circular(8),
                                     border: Border.all(
                                       color: _ListColors.amberLow.withValues(
-                                        alpha: 0.50,
+                                        alpha: 0.45,
                                       ),
                                     ),
                                   ),
@@ -2970,10 +3223,10 @@ class _StockStatusBadge extends StatelessWidget {
         ? const Color(0xFF2A1216)
         : (isLowStock ? const Color(0xFF2B1F08) : const Color(0xFF0E291C));
     final borderColor = isOut
-        ? _ListColors.roseCritical.withValues(alpha: 0.55)
+        ? _ListColors.roseCritical.withValues(alpha: 0.50)
         : (isLowStock
-              ? _ListColors.amberLow.withValues(alpha: 0.55)
-              : _ListColors.emeraldSafe.withValues(alpha: 0.50));
+              ? _ListColors.amberLow.withValues(alpha: 0.50)
+              : _ListColors.emeraldSafe.withValues(alpha: 0.46));
     final textColor = isOut
         ? _ListColors.roseText
         : (isLowStock ? _ListColors.amberText : _ListColors.emeraldText);

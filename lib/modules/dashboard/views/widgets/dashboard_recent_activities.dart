@@ -10,13 +10,13 @@ enum DashboardActivityType {
     label: 'Barang Ditambahkan',
     icon: Icons.add_box_rounded,
     accentColor: Color(0xFFD4AF37),
-    textColor: Color(0xFFFFD76A),
+    textColor: Color(0xFFF3CE68),
   ),
   itemUpdated(
     label: 'Barang Diperbarui',
     icon: Icons.edit_note_rounded,
-    accentColor: Color(0xFFF59E0B),
-    textColor: Color(0xFFFBBF24),
+    accentColor: Color(0xFF3B82F6),
+    textColor: Color(0xFF93C5FD),
   ),
   stockIn(
     label: 'Stok Masuk',
@@ -27,7 +27,7 @@ enum DashboardActivityType {
   stockOut(
     label: 'Stok Keluar',
     icon: Icons.upload_rounded,
-    accentColor: Color(0xFFF43F5E),
+    accentColor: Color(0xFFEF4444),
     textColor: Color(0xFFFCA5A5),
   ),
   itemDeleted(
@@ -280,14 +280,14 @@ class DashboardRecentActivitiesSection extends StatelessWidget {
   final VoidCallback onRetry;
   final ValueChanged<DashboardActivityEntry>? onTapActivity;
 
-  static const Color _bgSecondary = Color(0xFF151515);
-  static const Color _cardBg = Color(0xFF1C1C1C);
-  static const Color _cardInner = Color(0xFF121212);
+  static const Color _bgSecondary = Color(0xFF121215);
+  static const Color _cardBg = Color(0xFF16161A);
+  static const Color _cardInner = Color(0xFF101013);
   static const Color _goldPrimary = Color(0xFFD4AF37);
-  static const Color _goldHighlight = Color(0xFFFFD76A);
+  static const Color _goldHighlight = Color(0xFFF3CE68);
   static const Color _textPrimary = Color(0xFFFFFFFF);
-  static const Color _textSecondary = Color(0xFFA3A3A3);
-  static const Color _roseAlert = Color(0xFFF43F5E);
+  static const Color _textSecondary = Color(0xFFA1A1AA);
+  static const Color _roseAlert = Color(0xFFEF4444);
 
   String _formatDateTime(DateTime dt) {
     try {
@@ -307,32 +307,24 @@ class DashboardRecentActivitiesSection extends StatelessWidget {
     return Container(
       key: const ValueKey('dashboard_recent_activities_section'),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
+        gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            _cardBg.withValues(alpha: 0.96),
-            _bgSecondary.withValues(alpha: 0.98),
-          ],
+          colors: [_cardBg, _bgSecondary],
         ),
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: _goldPrimary.withValues(alpha: 0.24),
+          color: _goldPrimary.withValues(alpha: 0.18),
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.48),
-            blurRadius: 22,
-            offset: const Offset(0, 10),
-          ),
-          BoxShadow(
-            color: _goldPrimary.withValues(alpha: 0.04),
-            blurRadius: 16,
-            spreadRadius: -2,
+            color: Colors.black.withValues(alpha: 0.34),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
-      padding: const EdgeInsets.all(22),
+      padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

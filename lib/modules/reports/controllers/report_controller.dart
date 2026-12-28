@@ -409,6 +409,7 @@ class ReportController extends GetxController {
         chartBuckets: chartBuckets,
         topOutgoingItems: topOutgoingItems,
         transactions: filteredTransactions,
+        items: items.toList(),
         activeTypeFilter: selectedTypeFilter.value,
         searchQuery: searchQuery.value,
         generatedBy: userEmail,
