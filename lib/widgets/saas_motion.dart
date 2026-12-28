@@ -465,16 +465,19 @@ class PasswordStrengthIndicator extends StatelessWidget {
   const PasswordStrengthIndicator({
     super.key,
     required this.password,
-    this.trackColor = const Color(0xFFE2E8F0),
-    this.mutedColor = InventoryPalette.textMuted,
+    this.trackColor,
+    this.mutedColor,
   });
 
   final String password;
-  final Color trackColor;
-  final Color mutedColor;
+  final Color? trackColor;
+  final Color? mutedColor;
 
   @override
   Widget build(BuildContext context) {
+    final tokens = AppThemeTokens.of(context);
+    final effectiveTrackColor = trackColor ?? tokens.borderSubtle;
+    final effectiveMutedColor = mutedColor ?? tokens.textSecondary;
     final visible = password.isNotEmpty;
     final hasMinLen = password.length >= 6;
     final hasLongLen = password.length >= 10;
@@ -498,20 +501,20 @@ class PasswordStrengthIndicator extends StatelessWidget {
       case 1:
         label = hasMinLen ? 'Cukup' : 'Terlalu pendek (min. 6 karakter)';
         color = hasMinLen
-            ? InventoryPalette.accentAmber
-            : InventoryPalette.accentRose;
+            ? tokens.amberLow
+            : tokens.roseCritical;
         factor = hasMinLen ? 0.45 : 0.22;
       case 2:
         label = 'Cukup';
-        color = InventoryPalette.accentAmber;
+        color = tokens.amberLow;
         factor = 0.58;
       case 3:
         label = 'Kuat';
-        color = const Color(0xFF0D9488);
+        color = tokens.accentPrimary;
         factor = 0.80;
       default:
         label = 'Sangat Kuat';
-        color = InventoryPalette.accentEmerald;
+        color = tokens.emeraldSafe;
         factor = 1.0;
     }
 
@@ -536,7 +539,7 @@ class PasswordStrengthIndicator extends StatelessWidget {
                           'Kekuatan Password',
                           style: TextStyle(
                             fontSize: 11.5,
-                            color: mutedColor,
+                            color: effectiveMutedColor,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -556,7 +559,7 @@ class PasswordStrengthIndicator extends StatelessWidget {
                     borderRadius: BorderRadius.circular(4),
                     child: Container(
                       height: 5,
-                      color: trackColor,
+                      color: effectiveTrackColor,
                       alignment: Alignment.centerLeft,
                       child: AnimatedFractionallySizedBox(
                         duration: const Duration(milliseconds: 240),

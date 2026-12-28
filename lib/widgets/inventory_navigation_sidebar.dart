@@ -2,30 +2,30 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../app/routes/app_routes.dart';
+import '../core/theme/inventory_palette.dart';
 
-/// Palet warna Dark Luxury Black & Gold untuk sidebar navigasi bersama.
+/// Palet warna dinamis untuk sidebar navigasi bersama.
 class _SidebarColors {
   _SidebarColors._();
 
-  static const Color bgPrimary = Color(0xFF080809);
-  static const Color sidebarBg = Color(0xFF0C0C0E);
-  static const Color cardBg = Color(0xFF16161A);
+  static AppThemeTokens get _t => AppThemeTokens.current;
 
-  static const Color goldPrimary = Color(0xFFD4AF37);
-  static const Color goldHighlight = Color(0xFFF3CE68);
+  static Color get sidebarBg => _t.sidebarBg;
+  static Color get cardBg => _t.cardBg;
 
-  static const Color textPrimary = Color(0xFFFFFFFF);
-  static const Color textSecondary = Color(0xFFA1A1AA);
+  static Color get goldPrimary => _t.accentPrimary;
+  static Color get goldHighlight => _t.accentHighlight;
 
-  static const Color emeraldStock = Color(0xFF22C55E);
-  static const Color roseAlert = Color(0xFFEF4444);
-  static const Color blueInfo = Color(0xFF3B82F6);
+  static Color get textPrimary => _t.textPrimary;
+  static Color get textSecondary => _t.textSecondary;
+  static Color get textOnAccent => _t.textOnAccent;
 
-  static const LinearGradient goldGradient = LinearGradient(
-    begin: Alignment.centerLeft,
-    end: Alignment.centerRight,
-    colors: [Color(0xFFF3CE68), Color(0xFFD4AF37), Color(0xFFA67C1E)],
-  );
+  static Color get emeraldStock => _t.emeraldSafe;
+  static Color get roseAlert => _t.roseCritical;
+  static Color get roseText => _t.roseText;
+  static Color get blueInfo => _t.blueInfo;
+
+  static LinearGradient get goldGradient => _t.accentGradient;
 }
 
 /// Sidebar navigasi yang konsisten & responsif untuk desktop (permanen) dan
@@ -99,14 +99,14 @@ class InventoryNavigationSidebar extends StatelessWidget {
                       gradient: _SidebarColors.goldGradient,
                       borderRadius: BorderRadius.circular(11),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.inventory_2_rounded,
                       size: 19,
-                      color: _SidebarColors.bgPrimary,
+                      color: _SidebarColors.textOnAccent,
                     ),
                   ),
                   const SizedBox(width: 11),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -132,7 +132,7 @@ class InventoryNavigationSidebar extends StatelessWidget {
                   IconButton(
                     tooltip: 'Tutup Menu',
                     onPressed: () => _closeDrawerIfOpen(context),
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.close_rounded,
                       color: _SidebarColors.textSecondary,
                       size: 20,
@@ -254,8 +254,8 @@ class InventoryNavigationSidebar extends StatelessWidget {
                         ),
                         child: Text(
                           initial,
-                          style: const TextStyle(
-                            color: _SidebarColors.bgPrimary,
+                          style: TextStyle(
+                            color: _SidebarColors.textOnAccent,
                             fontWeight: FontWeight.w900,
                             fontSize: 15,
                           ),
@@ -270,7 +270,7 @@ class InventoryNavigationSidebar extends StatelessWidget {
                               cleanName,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: _SidebarColors.textPrimary,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 12.5,
@@ -280,7 +280,7 @@ class InventoryNavigationSidebar extends StatelessWidget {
                               cleanEmail,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: _SidebarColors.textSecondary,
                                 fontSize: 11,
                               ),
@@ -298,7 +298,7 @@ class InventoryNavigationSidebar extends StatelessWidget {
                         onLogout!();
                       },
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFFFCA5A5),
+                        foregroundColor: _SidebarColors.roseText,
                         backgroundColor: _SidebarColors.roseAlert.withValues(
                           alpha: 0.08,
                         ),
@@ -362,7 +362,7 @@ class _SidebarNavItem extends StatefulWidget {
     required this.onTap,
     this.isActive = false,
     this.badgeCount = 0,
-    this.badgeColor = _SidebarColors.roseAlert,
+    this.badgeColor,
   });
 
   final IconData icon;
@@ -371,7 +371,7 @@ class _SidebarNavItem extends StatefulWidget {
   final VoidCallback onTap;
   final bool isActive;
   final int badgeCount;
-  final Color badgeColor;
+  final Color? badgeColor;
 
   @override
   State<_SidebarNavItem> createState() => _SidebarNavItemState();
@@ -448,30 +448,41 @@ class _SidebarNavItemState extends State<_SidebarNavItem> {
                     ),
                   ),
                 ),
-                if (widget.badgeCount > 0)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 7,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: widget.badgeColor.withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: widget.badgeColor.withValues(alpha: 0.42),
-                      ),
-                    ),
-                    child: Text(
-                      widget.badgeCount > 99 ? '99+' : '${widget.badgeCount}',
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w800,
-                        color: widget.badgeColor == _SidebarColors.goldPrimary
-                            ? _SidebarColors.goldHighlight
-                            : _SidebarColors.textPrimary,
-                      ),
-                    ),
+                if (widget.badgeCount > 0) ...[
+                  Builder(
+                    builder: (_) {
+                      final effectiveBadgeColor =
+                          widget.badgeColor ?? _SidebarColors.roseAlert;
+                      return Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: effectiveBadgeColor.withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: effectiveBadgeColor.withValues(alpha: 0.42),
+                          ),
+                        ),
+                        child: Text(
+                          widget.badgeCount > 99
+                              ? '99+'
+                              : '${widget.badgeCount}',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            color:
+                                effectiveBadgeColor ==
+                                        _SidebarColors.goldPrimary
+                                    ? _SidebarColors.goldHighlight
+                                    : _SidebarColors.textPrimary,
+                          ),
+                        ),
+                      );
+                    },
                   ),
+                ],
               ],
             ),
           ),

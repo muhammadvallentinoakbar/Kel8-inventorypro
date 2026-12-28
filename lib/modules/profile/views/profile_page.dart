@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../app/routes/app_routes.dart';
+import '../../../core/theme/inventory_palette.dart';
 import '../../../data/models/sync_models.dart';
 import '../../../data/services/notification_service.dart';
 import '../../../widgets/luxury_toast.dart';
@@ -12,34 +13,34 @@ import '../../auth/controllers/auth_controller.dart';
 import '../../notifications/controllers/notification_controller.dart';
 import '../../sync/controllers/sync_controller.dart';
 
-/// Palet warna Luxury Dark Gold untuk halaman Profil & Pengaturan InventoryPro.
+/// Palet warna dinamis untuk halaman Profil & Pengaturan InventoryPro.
 class _ProfileColors {
   _ProfileColors._();
 
-  static const Color bgPrimary = Color(0xFF090909);
-  static const Color bgSecondary = Color(0xFF151515);
-  static const Color cardBg = Color(0xFF1C1C1C);
-  static const Color cardInner = Color(0xFF111111);
+  static AppThemeTokens get _t => AppThemeTokens.current;
 
-  static const Color goldPrimary = Color(0xFFD4AF37);
-  static const Color goldHighlight = Color(0xFFFFD978);
-  static const Color goldDeep = Color(0xFF9E7718);
+  static Color get bgPrimary => _t.bgPrimary;
+  static Color get sidebarBg => _t.sidebarBg;
+  static Color get bgSecondary => _t.bgSecondary;
+  static Color get cardBg => _t.cardBg;
+  static Color get cardInner => _t.cardInner;
 
-  static const Color textPrimary = Color(0xFFFFFFFF);
-  static const Color textSecondary = Color(0xFFA3A3A3);
+  static Color get goldPrimary => _t.accentPrimary;
+  static Color get goldHighlight => _t.accentHighlight;
+  static Color get goldDeep => _t.accentDeep;
 
-  static const Color emeraldSafe = Color(0xFF22C55E);
-  static const Color emeraldText = Color(0xFF4ADE80);
-  static const Color amberLow = Color(0xFFF59E0B);
-  static const Color amberText = Color(0xFFFBBF24);
-  static const Color roseCritical = Color(0xFFF43F5E);
-  static const Color roseText = Color(0xFFFCA5A5);
+  static Color get textPrimary => _t.textPrimary;
+  static Color get textSecondary => _t.textSecondary;
+  static Color get textOnAccent => _t.textOnAccent;
 
-  static const LinearGradient goldGradient = LinearGradient(
-    begin: Alignment.centerLeft,
-    end: Alignment.centerRight,
-    colors: [Color(0xFFFFD978), Color(0xFFD4AF37), Color(0xFFA67C1E)],
-  );
+  static Color get emeraldSafe => _t.emeraldSafe;
+  static Color get emeraldText => _t.emeraldText;
+  static Color get amberLow => _t.amberLow;
+  static Color get amberText => _t.amberText;
+  static Color get roseCritical => _t.roseCritical;
+  static Color get roseText => _t.roseText;
+
+  static LinearGradient get goldGradient => _t.accentGradient;
 }
 
 enum _ProfileSection {
@@ -93,24 +94,6 @@ class _ProfilePageState extends State<ProfilePage> {
     });
   }
 
-  ThemeData _buildLuxuryDarkTheme(BuildContext context) {
-    final base = Theme.of(context);
-    return base.copyWith(
-      brightness: Brightness.dark,
-      scaffoldBackgroundColor: _ProfileColors.bgPrimary,
-      canvasColor: _ProfileColors.cardBg,
-      colorScheme: base.colorScheme.copyWith(
-        brightness: Brightness.dark,
-        primary: _ProfileColors.goldPrimary,
-        onPrimary: _ProfileColors.bgPrimary,
-        secondary: _ProfileColors.goldHighlight,
-        surface: _ProfileColors.cardBg,
-        onSurface: _ProfileColors.textPrimary,
-      ),
-      dividerColor: _ProfileColors.goldPrimary.withValues(alpha: 0.14),
-    );
-  }
-
   Future<void> _requestDeviceNotifications() async {
     if (_isRequestingNotifPerm || !Get.isRegistered<NotificationService>()) {
       return;
@@ -145,14 +128,14 @@ class _ProfilePageState extends State<ProfilePage> {
             color: _ProfileColors.goldPrimary.withValues(alpha: 0.3),
           ),
         ),
-        title: const Row(
+        title: Row(
           children: [
             Icon(
               Icons.logout_rounded,
               color: _ProfileColors.roseText,
               size: 23,
             ),
-            SizedBox(width: 10),
+            const SizedBox(width: 10),
             Expanded(
               child: Text(
                 'Konfirmasi Logout',
@@ -165,7 +148,7 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
           ],
         ),
-        content: const Text(
+        content: Text(
           'Apakah Anda yakin ingin keluar dari InventoryPro? '
           'Data lokal yang belum disinkronkan tetap tersimpan di perangkat untuk akun ini.',
           style: TextStyle(
@@ -191,7 +174,7 @@ class _ProfilePageState extends State<ProfilePage> {
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: _ProfileColors.roseCritical,
-              foregroundColor: _ProfileColors.textPrimary,
+              foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
               ),
@@ -216,22 +199,21 @@ class _ProfilePageState extends State<ProfilePage> {
 
   @override
   Widget build(BuildContext context) {
-    return Theme(
-      data: _buildLuxuryDarkTheme(context),
-      child: Scaffold(
-        backgroundColor: _ProfileColors.bgPrimary,
+    return AppThemeBuilder(
+      builder: (context, tokens) => Scaffold(
+        backgroundColor: tokens.bgPrimary,
         appBar: AppBar(
-          backgroundColor: _ProfileColors.bgPrimary,
-          foregroundColor: _ProfileColors.textPrimary,
+          backgroundColor: tokens.sidebarBg,
+          foregroundColor: tokens.textPrimary,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
           toolbarHeight: 68,
           flexibleSpace: Container(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Color(0xFF060606), Color(0xFF101010)],
+                colors: [tokens.sidebarBg, tokens.bgSecondary],
               ),
             ),
           ),
@@ -262,15 +244,7 @@ class _ProfilePageState extends State<ProfilePage> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      _ProfileColors.goldHighlight,
-                      _ProfileColors.goldPrimary,
-                      _ProfileColors.goldDeep,
-                    ],
-                  ),
+                  gradient: _ProfileColors.goldGradient,
                   borderRadius: BorderRadius.circular(11),
                   border: Border.all(
                     color: _ProfileColors.goldHighlight.withValues(alpha: 0.55),
@@ -284,14 +258,14 @@ class _ProfilePageState extends State<ProfilePage> {
                     ),
                   ],
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.manage_accounts_rounded,
                   size: 19,
-                  color: _ProfileColors.bgPrimary,
+                  color: _ProfileColors.textOnAccent,
                 ),
               ),
               const SizedBox(width: 12),
-              const Flexible(
+              Flexible(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -396,7 +370,7 @@ class _ProfilePageState extends State<ProfilePage> {
                         Container(
                           width: 280,
                           decoration: BoxDecoration(
-                            color: const Color(0xFF0D0D0F),
+                            color: _ProfileColors.sidebarBg,
                             border: Border(
                               right: BorderSide(
                                 color: _ProfileColors.goldPrimary.withValues(
@@ -692,7 +666,7 @@ class _PageHeroHeader extends StatelessWidget {
                 color: _ProfileColors.goldPrimary.withValues(alpha: 0.3),
               ),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.admin_panel_settings_outlined,
               color: _ProfileColors.goldHighlight,
               size: 22,
@@ -710,7 +684,7 @@ class _PageHeroHeader extends StatelessWidget {
                     InkWell(
                       borderRadius: BorderRadius.circular(6),
                       onTap: onNavigateDashboard,
-                      child: const Text(
+                      child: Text(
                         'Dashboard',
                         style: TextStyle(
                           color: _ProfileColors.textSecondary,
@@ -719,7 +693,7 @@ class _PageHeroHeader extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const Text.rich(
+                    Text.rich(
                       TextSpan(
                         text: '/  ',
                         style: TextStyle(
@@ -741,7 +715,7 @@ class _PageHeroHeader extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Pusat Akun, Sinkronisasi & Preferensi',
                   style: TextStyle(
                     color: _ProfileColors.textPrimary,
@@ -751,7 +725,7 @@ class _PageHeroHeader extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 3),
-                const Text(
+                Text(
                   'Kelola identitas akun, pantau sinkronisasi SQLite–Supabase, notifikasi stok menipis, dan keamanan sesi Anda.',
                   style: TextStyle(
                     color: _ProfileColors.textSecondary,
@@ -784,7 +758,7 @@ class _DesktopSidebarNav extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             child: Text(
               'KATEGORI PENGATURAN',
@@ -816,7 +790,7 @@ class _DesktopSidebarNav extends StatelessWidget {
                 color: _ProfileColors.goldPrimary.withValues(alpha: 0.16),
               ),
             ),
-            child: const Row(
+            child: Row(
               children: [
                 Icon(
                   Icons.palette_outlined,
@@ -937,7 +911,7 @@ class _SidebarNavItemState extends State<_SidebarNavItem> {
                   Container(
                     width: 6,
                     height: 6,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       color: _ProfileColors.goldHighlight,
                       shape: BoxShape.circle,
                     ),
@@ -1090,7 +1064,7 @@ class _AccountCard extends StatelessWidget {
                     padding: const EdgeInsets.all(2.5),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      gradient: const LinearGradient(
+                      gradient: LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                         colors: [
@@ -1147,7 +1121,7 @@ class _AccountCard extends StatelessWidget {
                   children: [
                     Text(
                       displayName,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: _ProfileColors.textPrimary,
                         fontSize: 20,
                         fontWeight: FontWeight.w800,
@@ -1158,7 +1132,7 @@ class _AccountCard extends StatelessWidget {
                     Text(
                       email,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: _ProfileColors.textSecondary,
                         fontSize: 13.5,
                       ),
@@ -1177,7 +1151,7 @@ class _AccountCard extends StatelessWidget {
                               ? _ProfileColors.emeraldText
                               : _ProfileColors.roseText,
                         ),
-                        const _PillBadge(
+                        _PillBadge(
                           icon: Icons.check_circle_outline_rounded,
                           label: 'Akun Aktif',
                           color: _ProfileColors.emeraldText,
@@ -1207,7 +1181,7 @@ class _AccountCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'Informasi Pribadi',
             style: TextStyle(
               color: _ProfileColors.textPrimary,
@@ -1290,7 +1264,7 @@ class _InitialAvatarFallback extends StatelessWidget {
       alignment: Alignment.center,
       child: Text(
         initial,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 26,
           fontWeight: FontWeight.w800,
           color: _ProfileColors.goldHighlight,
@@ -1349,7 +1323,7 @@ class _AccountDetailTile extends StatelessWidget {
               children: [
                 Text(
                   data.label,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: _ProfileColors.textSecondary,
                     fontSize: 11,
                   ),
@@ -1359,7 +1333,7 @@ class _AccountDetailTile extends StatelessWidget {
                   data.value,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: _ProfileColors.textPrimary,
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
@@ -1480,14 +1454,14 @@ class _SyncStatusCard extends StatelessWidget {
                     color: _ProfileColors.goldPrimary.withValues(alpha: 0.3),
                   ),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.cloud_sync_outlined,
                   color: _ProfileColors.goldHighlight,
                   size: 19,
                 ),
               ),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1620,7 +1594,7 @@ class _SyncStatusCard extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.error_outline_rounded,
                     size: 18,
                     color: _ProfileColors.roseText,
@@ -1629,7 +1603,7 @@ class _SyncStatusCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       lastErrorMessage!,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12.5,
                         color: _ProfileColors.roseText,
                       ),
@@ -1650,7 +1624,7 @@ class _SyncStatusCard extends StatelessWidget {
           ),
           if (!isOnline) ...[
             const SizedBox(height: 10),
-            const Text(
+            Text(
               'Perangkat sedang offline. Perubahan baru tetap aman di SQLite dan akan dikirim otomatis saat koneksi kembali.',
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -1687,19 +1661,24 @@ class _InfoMetricRow extends StatelessWidget {
         Expanded(
           child: Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               color: _ProfileColors.textSecondary,
               fontSize: 13,
             ),
           ),
         ),
         const SizedBox(width: 8),
-        Text(
-          value,
-          style: TextStyle(
-            fontWeight: FontWeight.w700,
-            color: valueColor ?? _ProfileColors.textPrimary,
-            fontSize: 13,
+        Flexible(
+          child: Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.end,
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              color: valueColor ?? _ProfileColors.textPrimary,
+              fontSize: 13,
+            ),
           ),
         ),
       ],
@@ -1725,7 +1704,7 @@ class _MiniCountChip extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 11.5,
           fontWeight: FontWeight.w600,
           color: _ProfileColors.textSecondary,
@@ -1769,7 +1748,7 @@ class _StatTile extends StatelessWidget {
           Text(
             label,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11.5,
               fontWeight: FontWeight.w600,
               color: _ProfileColors.textSecondary,
@@ -1812,14 +1791,14 @@ class _ConflictsCard extends StatelessWidget {
                     color: _ProfileColors.amberLow.withValues(alpha: 0.35),
                   ),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.warning_amber_rounded,
                   color: _ProfileColors.amberText,
                   size: 18,
                 ),
               ),
               const SizedBox(width: 10),
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Catatan Konflik Data',
                   style: TextStyle(
@@ -1879,7 +1858,7 @@ class _ConflictsCard extends StatelessWidget {
                         children: [
                           Text(
                             c.entityLabel,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.w700,
                               color: _ProfileColors.textPrimary,
                               fontSize: 13.5,
@@ -1888,7 +1867,7 @@ class _ConflictsCard extends StatelessWidget {
                           const SizedBox(height: 3),
                           Text(
                             c.message,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12.5,
                               color: _ProfileColors.textSecondary,
                             ),
@@ -1941,20 +1920,24 @@ class _NotificationSettingsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
               Icon(
                 Icons.notifications_active_outlined,
                 color: _ProfileColors.goldHighlight,
                 size: 19,
               ),
-              SizedBox(width: 8),
-              Text(
-                'Pengaturan Notifikasi & Laporan',
-                style: TextStyle(
-                  color: _ProfileColors.textPrimary,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 15.5,
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Pengaturan Notifikasi & Laporan',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: _ProfileColors.textPrimary,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15.5,
+                  ),
                 ),
               ),
             ],
@@ -2031,7 +2014,7 @@ class _NotificationSettingsCard extends StatelessWidget {
                       ? '${Get.find<NotificationController>().unreadCount} peringatan belum dibaca • Kelola batas stok minimum'
                       : 'Lihat seluruh peringatan stok menipis dan stok habis')
                 : 'Kelola peringatan dan batas stok minimum',
-            trailing: const Icon(
+            trailing: Icon(
               Icons.chevron_right_rounded,
               color: _ProfileColors.goldHighlight,
             ),
@@ -2043,7 +2026,7 @@ class _NotificationSettingsCard extends StatelessWidget {
             iconColor: _ProfileColors.goldHighlight,
             title: 'Laporan & Ekspor PDF',
             subtitle: 'Lihat grafik mutasi barang masuk/keluar dan ekspor PDF',
-            trailing: const Icon(
+            trailing: Icon(
               Icons.chevron_right_rounded,
               color: _ProfileColors.goldHighlight,
             ),
@@ -2058,84 +2041,451 @@ class _NotificationSettingsCard extends StatelessWidget {
 class _AppearanceSettingsCard extends StatelessWidget {
   const _AppearanceSettingsCard();
 
+  ThemeController _resolveThemeController() {
+    if (Get.isRegistered<ThemeController>()) {
+      return Get.find<ThemeController>();
+    }
+    return Get.put<ThemeController>(ThemeController(), permanent: true);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final activeTokens = AppThemeTokens.of(context);
+    final themeCtrl = _resolveThemeController();
+    final isDefault = activeTokens.id == AppThemeId.luxuryDarkGold;
+
     return _LuxuryGlassCard(
       padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 12,
             children: [
-              Icon(
-                Icons.palette_outlined,
-                color: _ProfileColors.goldHighlight,
-                size: 19,
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: activeTokens.accentPrimary.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: activeTokens.accentPrimary.withValues(alpha: 0.34),
+                      ),
+                    ),
+                    child: Icon(
+                      Icons.palette_outlined,
+                      color: activeTokens.accentHighlight,
+                      size: 19,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Pengaturan Tampilan',
+                        style: TextStyle(
+                          color: activeTokens.textPrimary,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 15.5,
+                        ),
+                      ),
+                      Text(
+                        'Tema aktif: ${activeTokens.id.name}',
+                        style: TextStyle(
+                          color: activeTokens.textSecondary,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
-              SizedBox(width: 8),
-              Text(
-                'Pengaturan Tampilan',
-                style: TextStyle(
-                  color: _ProfileColors.textPrimary,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 15.5,
+              OutlinedButton.icon(
+                key: const ValueKey('reset_theme_default_button'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: isDefault
+                      ? activeTokens.textSecondary
+                      : activeTokens.accentHighlight,
+                  side: BorderSide(
+                    color: isDefault
+                        ? activeTokens.borderSubtle
+                        : activeTokens.borderStrong,
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                onPressed: () async {
+                  await themeCtrl.resetToDefault();
+                  LuxuryToast.show(
+                    title: 'Tema Direset',
+                    message:
+                        'Tampilan dikembalikan ke tema default Luxury Dark Gold.',
+                    type: LuxuryToastType.success,
+                  );
+                },
+                icon: const Icon(Icons.restart_alt_rounded, size: 17),
+                label: const Text(
+                  'Reset ke Tema Default',
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          _LuxurySettingTile(
-            icon: Icons.dark_mode_outlined,
-            iconColor: _ProfileColors.goldHighlight,
-            title: 'Tema Utama Aplikasi',
-            subtitle: 'Luxury Dark Gold — Hitam pekat, charcoal, dan aksen emas',
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final c in const [
-                  _ProfileColors.bgPrimary,
-                  _ProfileColors.cardBg,
-                  _ProfileColors.goldPrimary,
-                  _ProfileColors.goldHighlight,
-                ])
-                  Container(
-                    width: 14,
-                    height: 14,
-                    margin: const EdgeInsets.only(right: 4),
-                    decoration: BoxDecoration(
-                      color: c,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: _ProfileColors.goldPrimary.withValues(alpha: 0.5),
+          const SizedBox(height: 8),
+          Text(
+            'Pilih salah satu dari 5 tema global InventoryPro. Perubahan langsung diterapkan di seluruh halaman dan tersimpan permanen.',
+            style: TextStyle(
+              color: activeTokens.textSecondary,
+              fontSize: 12.5,
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: 16),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final maxW = constraints.maxWidth;
+              final columns = maxW >= 820 ? 3 : (maxW >= 500 ? 2 : 1);
+              const spacing = 12.0;
+              final cardWidth =
+                  (maxW - (spacing * (columns - 1))) / columns;
+
+              return Wrap(
+                spacing: spacing,
+                runSpacing: spacing,
+                children: [
+                  for (final option in AppThemes.all)
+                    SizedBox(
+                      width: cardWidth,
+                      child: _ThemeOptionPreviewCard(
+                        option: option,
+                        isSelected: option.id == activeTokens.id,
+                        activeTokens: activeTokens,
+                        onSelect: () async {
+                          if (option.id == activeTokens.id) return;
+                          await themeCtrl.selectTheme(option.id);
+                          LuxuryToast.show(
+                            title: 'Tema Diubah',
+                            message:
+                                'Tema ${option.id.name} diterapkan secara global.',
+                            type: LuxuryToastType.success,
+                          );
+                        },
                       ),
                     ),
-                  ),
-                const SizedBox(width: 6),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ThemeOptionPreviewCard extends StatefulWidget {
+  const _ThemeOptionPreviewCard({
+    required this.option,
+    required this.isSelected,
+    required this.activeTokens,
+    required this.onSelect,
+  });
+
+  final AppThemeTokens option;
+  final bool isSelected;
+  final AppThemeTokens activeTokens;
+  final VoidCallback onSelect;
+
+  @override
+  State<_ThemeOptionPreviewCard> createState() =>
+      _ThemeOptionPreviewCardState();
+}
+
+class _ThemeOptionPreviewCardState extends State<_ThemeOptionPreviewCard> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final opt = widget.option;
+    final active = widget.activeTokens;
+    final selected = widget.isSelected;
+
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          key: ValueKey('theme_option_${opt.id.storageKey}'),
+          borderRadius: BorderRadius.circular(14),
+          onTap: widget.onSelect,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: selected
+                  ? active.accentPrimary.withValues(alpha: active.isLight ? 0.10 : 0.12)
+                  : (_hovered ? active.hoverSurface : active.cardInner),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: selected
+                    ? active.accentPrimary
+                    : (_hovered ? active.borderStrong : active.borderSubtle),
+                width: selected ? 1.8 : 1.0,
+              ),
+              boxShadow: selected
+                  ? [
+                      BoxShadow(
+                        color: active.accentPrimary.withValues(alpha: 0.22),
+                        blurRadius: 14,
+                        offset: const Offset(0, 4),
+                      ),
+                    ]
+                  : const [],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Mini UI Visual Preview
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
+                  height: 78,
                   decoration: BoxDecoration(
-                    color: _ProfileColors.goldPrimary.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(16),
+                    color: opt.bgPrimary,
+                    borderRadius: BorderRadius.circular(10),
                     border: Border.all(
-                      color: _ProfileColors.goldPrimary.withValues(alpha: 0.4),
+                      color: opt.borderSubtle,
                     ),
                   ),
-                  child: const Text(
-                    'Aktif',
-                    style: TextStyle(
-                      color: _ProfileColors.goldHighlight,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                    ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Row(
+                    children: [
+                      // Mini Sidebar
+                      Container(
+                        width: 26,
+                        color: opt.sidebarBg,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 8,
+                        ),
+                        child: Column(
+                          children: [
+                            Container(
+                              width: 12,
+                              height: 12,
+                              decoration: BoxDecoration(
+                                gradient: opt.accentGradient,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            for (int i = 0; i < 3; i++)
+                              Container(
+                                height: 4,
+                                margin: const EdgeInsets.only(bottom: 4),
+                                decoration: BoxDecoration(
+                                  color: i == 0
+                                      ? opt.accentPrimary
+                                      : opt.textSecondary.withValues(alpha: 0.35),
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      // Mini Content Area
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.all(7),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // Topbar mockup
+                              Row(
+                                children: [
+                                  Container(
+                                    width: 42,
+                                    height: 6,
+                                    decoration: BoxDecoration(
+                                      color: opt.textPrimary.withValues(
+                                        alpha: 0.85,
+                                      ),
+                                      borderRadius: BorderRadius.circular(3),
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  Container(
+                                    width: 22,
+                                    height: 9,
+                                    decoration: BoxDecoration(
+                                      gradient: opt.accentGradient,
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              // KPI Cards mockup
+                              Row(
+                                children: [
+                                  for (int i = 0; i < 2; i++)
+                                    Expanded(
+                                      child: Container(
+                                        height: 22,
+                                        margin: EdgeInsets.only(
+                                          right: i == 0 ? 5 : 0,
+                                        ),
+                                        padding: const EdgeInsets.all(4),
+                                        decoration: BoxDecoration(
+                                          color: opt.cardBg,
+                                          borderRadius:
+                                              BorderRadius.circular(5),
+                                          border: Border.all(
+                                            color: opt.borderSubtle,
+                                            width: 0.7,
+                                          ),
+                                        ),
+                                        child: Align(
+                                          alignment: Alignment.centerLeft,
+                                          child: Container(
+                                            width: i == 0 ? 18 : 14,
+                                            height: 5,
+                                            decoration: BoxDecoration(
+                                              color: i == 0
+                                                  ? opt.accentHighlight
+                                                  : opt.emeraldSafe,
+                                              borderRadius:
+                                                  BorderRadius.circular(2),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              const Spacer(),
+                              // Bottom bar mockup
+                              Container(
+                                height: 9,
+                                decoration: BoxDecoration(
+                                  color: opt.cardBg,
+                                  borderRadius: BorderRadius.circular(3),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        opt.id.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: active.textPrimary,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                    ),
+                    if (selected)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          gradient: active.accentGradient,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.check_circle_rounded,
+                              size: 12,
+                              color: active.textOnAccent,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              'Aktif',
+                              style: TextStyle(
+                                color: active.textOnAccent,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  opt.id.description,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: active.textSecondary,
+                    fontSize: 11.5,
+                    height: 1.35,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    for (final swatch in [
+                      opt.bgPrimary,
+                      opt.cardBg,
+                      opt.accentPrimary,
+                      opt.accentHighlight,
+                    ])
+                      Container(
+                        width: 14,
+                        height: 14,
+                        margin: const EdgeInsets.only(right: 5),
+                        decoration: BoxDecoration(
+                          color: swatch,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: active.textSecondary.withValues(alpha: 0.4),
+                          ),
+                        ),
+                      ),
+                    const Spacer(),
+                    Text(
+                      opt.id.tagline,
+                      style: TextStyle(
+                        color: selected
+                            ? active.accentHighlight
+                            : active.textSecondary,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -2171,7 +2521,7 @@ class _SecuritySessionCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
               Icon(
                 Icons.security_rounded,
@@ -2252,7 +2602,7 @@ class _SecuritySessionCard extends StatelessWidget {
             titleColor: _ProfileColors.roseText,
             subtitle: 'Keluar dari sesi Supabase Auth saat ini',
             trailing: isLoggingOut
-                ? const SizedBox(
+                ? SizedBox(
                     width: 18,
                     height: 18,
                     child: CircularProgressIndicator(
@@ -2260,7 +2610,7 @@ class _SecuritySessionCard extends StatelessWidget {
                       color: _ProfileColors.roseText,
                     ),
                   )
-                : const Icon(
+                : Icon(
                     Icons.chevron_right_rounded,
                     color: _ProfileColors.roseText,
                   ),
@@ -2282,7 +2632,7 @@ class _AppInfoCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
               Icon(
                 Icons.info_outline_rounded,
@@ -2312,7 +2662,7 @@ class _AppInfoCard extends StatelessWidget {
             ),
             child: Column(
               children: [
-                const _InfoMetricRow(
+                _InfoMetricRow(
                   icon: Icons.inventory_2_outlined,
                   label: 'Nama Aplikasi',
                   value: 'InventoryPro',
@@ -2353,7 +2703,7 @@ class _LuxurySettingTile extends StatefulWidget {
     required this.subtitle,
     this.trailing,
     this.onTap,
-    this.titleColor = _ProfileColors.textPrimary,
+    this.titleColor,
     this.borderTint,
   });
 
@@ -2363,7 +2713,7 @@ class _LuxurySettingTile extends StatefulWidget {
   final String subtitle;
   final Widget? trailing;
   final VoidCallback? onTap;
-  final Color titleColor;
+  final Color? titleColor;
   final Color? borderTint;
 
   @override
@@ -2420,7 +2770,7 @@ class _LuxurySettingTileState extends State<_LuxurySettingTile> {
                       Text(
                         widget.title,
                         style: TextStyle(
-                          color: widget.titleColor,
+                          color: widget.titleColor ?? _ProfileColors.textPrimary,
                           fontWeight: FontWeight.w700,
                           fontSize: 13.5,
                         ),
@@ -2428,7 +2778,7 @@ class _LuxurySettingTileState extends State<_LuxurySettingTile> {
                       const SizedBox(height: 2),
                       Text(
                         widget.subtitle,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: _ProfileColors.textSecondary,
                           fontSize: 12,
                         ),
@@ -2559,25 +2909,25 @@ class _GoldGradientButtonState extends State<_GoldGradientButton> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     if (widget.isLoading)
-                      const SizedBox(
+                      SizedBox(
                         width: 18,
                         height: 18,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: _ProfileColors.bgPrimary,
+                          color: _ProfileColors.textOnAccent,
                         ),
                       )
                     else
                       Icon(
                         widget.icon,
                         size: 19,
-                        color: _ProfileColors.bgPrimary,
+                        color: _ProfileColors.textOnAccent,
                       ),
                     const SizedBox(width: 9),
                     Text(
                       widget.label,
-                      style: const TextStyle(
-                        color: _ProfileColors.bgPrimary,
+                      style: TextStyle(
+                        color: _ProfileColors.textOnAccent,
                         fontWeight: FontWeight.w800,
                         fontSize: 14.5,
                       ),
@@ -2642,7 +2992,7 @@ class _LuxuryAppBarIconButtonState extends State<_LuxuryAppBarIconButton> {
                 ),
               ),
               child: widget.isLoading
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 19,
                       height: 19,
                       child: CircularProgressIndicator(

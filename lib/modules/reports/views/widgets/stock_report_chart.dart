@@ -4,30 +4,33 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/theme/inventory_palette.dart';
 import '../../../../data/models/item_model.dart';
 import '../../../../data/models/report_model.dart';
 
 class _ChartColors {
   _ChartColors._();
 
-  static const Color bgPrimary = Color(0xFF090909);
-  static const Color bgSecondary = Color(0xFF151515);
-  static const Color cardBg = Color(0xFF1C1C1C);
-  static const Color cardInner = Color(0xFF111111);
+  static AppThemeTokens get _t => AppThemeTokens.current;
 
-  static const Color goldPrimary = Color(0xFFD4AF37);
-  static const Color goldHighlight = Color(0xFFFFD978);
+  static Color get bgPrimary => _t.bgPrimary;
+  static Color get bgSecondary => _t.bgSecondary;
+  static Color get cardBg => _t.cardBg;
+  static Color get cardInner => _t.cardInner;
 
-  static const Color textPrimary = Color(0xFFFFFFFF);
-  static const Color textSecondary = Color(0xFFA3A3A3);
+  static Color get goldPrimary => _t.accentPrimary;
+  static Color get goldHighlight => _t.accentHighlight;
 
-  static const Color coralOut = Color(0xFFF43F5E);
-  static const Color coralText = Color(0xFFFCA5A5);
+  static Color get textPrimary => _t.textPrimary;
+  static Color get textSecondary => _t.textSecondary;
 
-  static const Color emeraldSafe = Color(0xFF22C55E);
-  static const Color emeraldText = Color(0xFF4ADE80);
-  static const Color amberLow = Color(0xFFF59E0B);
-  static const Color amberText = Color(0xFFFBBF24);
+  static Color get coralOut => _t.roseCritical;
+  static Color get coralText => _t.roseText;
+
+  static Color get emeraldSafe => _t.emeraldSafe;
+  static Color get emeraldText => _t.emeraldText;
+  static Color get amberLow => _t.amberLow;
+  static Color get amberText => _t.amberText;
 }
 
 /// Widget grafik batang (`fl_chart`) bertema **Luxury Dark Gold** untuk
@@ -56,7 +59,7 @@ class StockReportChart extends StatelessWidget {
       title: 'Grafik Barang Masuk & Keluar',
       subtitle: 'Pergerakan kuantitas stok • $periodLabel',
       icon: Icons.bar_chart_rounded,
-      headerTrailing: const Wrap(
+      headerTrailing: Wrap(
         spacing: 12,
         runSpacing: 6,
         children: [
@@ -153,7 +156,7 @@ class StockReportChart extends StatelessWidget {
                                     final bucket = buckets[group.x.toInt()];
                                     return BarTooltipItem(
                                       '${bucket.tooltipLabel}\n',
-                                      const TextStyle(
+                                      TextStyle(
                                         color: _ChartColors.textPrimary,
                                         fontWeight: FontWeight.w800,
                                         fontSize: 12,
@@ -162,7 +165,7 @@ class StockReportChart extends StatelessWidget {
                                         TextSpan(
                                           text:
                                               'Masuk: ${numberFormat.format(bucket.stockIn)}\n',
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             color: _ChartColors.goldHighlight,
                                             fontWeight: FontWeight.w700,
                                             fontSize: 11.5,
@@ -171,7 +174,7 @@ class StockReportChart extends StatelessWidget {
                                         TextSpan(
                                           text:
                                               'Keluar: ${numberFormat.format(bucket.stockOut)}',
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             color: _ChartColors.coralText,
                                             fontWeight: FontWeight.w700,
                                             fontSize: 11.5,
@@ -203,7 +206,7 @@ class StockReportChart extends StatelessWidget {
                                     child: Text(
                                       _compactNumber(value.toInt()),
                                       textAlign: TextAlign.right,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 11,
                                         color: _ChartColors.textSecondary,
                                         fontWeight: FontWeight.w600,
@@ -227,7 +230,7 @@ class StockReportChart extends StatelessWidget {
                                     space: 8,
                                     child: Text(
                                       buckets[idx].label,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 11,
                                         color: _ChartColors.textSecondary,
                                         fontWeight: FontWeight.w600,
@@ -247,7 +250,7 @@ class StockReportChart extends StatelessWidget {
                               barRods: [
                                 BarChartRodData(
                                   toY: bucket.stockIn.toDouble(),
-                                  gradient: const LinearGradient(
+                                  gradient: LinearGradient(
                                     begin: Alignment.bottomCenter,
                                     end: Alignment.topCenter,
                                     colors: [
@@ -332,14 +335,14 @@ class CategoryDistributionChart extends StatefulWidget {
 class _CategoryDistributionChartState extends State<CategoryDistributionChart> {
   int _touchedIndex = -1;
 
-  static const List<Color> _palette = [
+  static List<Color> get _palette => [
     _ChartColors.goldHighlight,
     _ChartColors.goldPrimary,
     _ChartColors.emeraldText,
     _ChartColors.amberText,
     _ChartColors.coralText,
-    Color(0xFFC084FC),
-    Color(0xFF94A3B8),
+    const Color(0xFFC084FC),
+    const Color(0xFF94A3B8),
   ];
 
   @override
@@ -408,7 +411,7 @@ class _CategoryDistributionChartState extends State<CategoryDistributionChart> {
                               value: e.value.toDouble(),
                               radius: isTouched ? 36 : 30,
                               title: pct >= 10 ? '$pct%' : '',
-                              titleStyle: const TextStyle(
+                              titleStyle: TextStyle(
                                 color: _ChartColors.bgPrimary,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w800,
@@ -422,13 +425,13 @@ class _CategoryDistributionChartState extends State<CategoryDistributionChart> {
                         children: [
                           Text(
                             '$total',
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: _ChartColors.textPrimary,
                               fontSize: 20,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
-                          const Text(
+                          Text(
                             'Jenis',
                             style: TextStyle(
                               color: _ChartColors.textSecondary,
@@ -467,7 +470,7 @@ class _CategoryDistributionChartState extends State<CategoryDistributionChart> {
                               e.key,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: _ChartColors.textPrimary,
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w600,
@@ -477,7 +480,7 @@ class _CategoryDistributionChartState extends State<CategoryDistributionChart> {
                           const SizedBox(width: 8),
                           Text(
                             '${e.value} (${pct.toStringAsFixed(0)}%)',
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: _ChartColors.textSecondary,
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
@@ -609,7 +612,7 @@ class _ConditionProgressBar extends StatelessWidget {
               Expanded(
                 child: Text(
                   label,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: _ChartColors.textPrimary,
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
@@ -722,7 +725,7 @@ class _LuxuryChartShell extends StatelessWidget {
                       children: [
                         Text(
                           title,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 15.5,
                             fontWeight: FontWeight.w800,
                             color: _ChartColors.textPrimary,
@@ -731,7 +734,7 @@ class _LuxuryChartShell extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(
                           subtitle,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             color: _ChartColors.textSecondary,
                           ),
@@ -802,7 +805,7 @@ class _LegendItem extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11.5,
               fontWeight: FontWeight.w700,
               color: _ChartColors.textPrimary,
@@ -831,7 +834,7 @@ class _ChartSkeletonBox extends StatelessWidget {
           color: _ChartColors.goldPrimary.withValues(alpha: 0.14),
         ),
       ),
-      child: const Center(
+      child: Center(
         child: CircularProgressIndicator(color: _ChartColors.goldHighlight),
       ),
     );
@@ -874,7 +877,7 @@ class _EmptyChartState extends StatelessWidget {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w700,
               color: _ChartColors.textPrimary,
             ),
@@ -883,7 +886,7 @@ class _EmptyChartState extends StatelessWidget {
           Text(
             subtitle,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               color: _ChartColors.textSecondary,
             ),

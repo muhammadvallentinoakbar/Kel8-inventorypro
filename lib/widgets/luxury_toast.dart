@@ -6,6 +6,8 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../core/theme/inventory_palette.dart';
+
 /// Jenis notifikasi snackbar/toast pada aplikasi InventoryPro.
 enum LuxuryToastType {
   success,
@@ -17,24 +19,28 @@ enum LuxuryToastType {
 class _ToastColors {
   _ToastColors._();
 
-  static const Color bgPrimary = Color(0xFF090909);
-  static const Color bgSecondary = Color(0xFF151515);
-  static const Color cardBg = Color(0xFF1C1C1C);
+  static AppThemeTokens get _t => AppThemeTokens.current;
 
-  static const Color goldPrimary = Color(0xFFD4AF37);
-  static const Color goldHighlight = Color(0xFFFFD978);
+  static Color get bgPrimary => _t.bgPrimary;
+  static Color get bgSecondary => _t.bgSecondary;
+  static Color get cardBg => _t.toastBg;
 
-  static const Color textPrimary = Color(0xFFFFFFFF);
-  static const Color textSecondary = Color(0xFFA3A3A3);
+  static Color get goldPrimary => _t.accentPrimary;
+  static Color get goldHighlight => _t.accentHighlight;
 
-  static const Color emeraldAccent = Color(0xFF22C55E);
-  static const Color emeraldText = Color(0xFF4ADE80);
+  static Color get textPrimary => _t.textPrimary;
+  static Color get textSecondary => _t.textSecondary;
+  static Color get messageSecondary =>
+      _t.isLight ? _t.textSecondary : const Color(0xFFD4D4D4);
 
-  static const Color roseAccent = Color(0xFFF43F5E);
-  static const Color roseText = Color(0xFFFCA5A5);
+  static Color get emeraldAccent => _t.emeraldSafe;
+  static Color get emeraldText => _t.emeraldText;
 
-  static const Color amberAccent = Color(0xFFF59E0B);
-  static const Color amberText = Color(0xFFFBBF24);
+  static Color get roseAccent => _t.roseCritical;
+  static Color get roseText => _t.roseText;
+
+  static Color get amberAccent => _t.amberLow;
+  static Color get amberText => _t.amberText;
 }
 
 class _ToastRequest {
@@ -445,25 +451,25 @@ class _LuxuryToastCardState extends State<LuxuryToastCard> {
 
   _ToastVisualStyle _resolveStyle() {
     return switch (widget.type) {
-      LuxuryToastType.success => const _ToastVisualStyle(
+      LuxuryToastType.success => _ToastVisualStyle(
         icon: Icons.check_circle_outline_rounded,
         accentColor: _ToastColors.emeraldAccent,
         accentTextColor: _ToastColors.emeraldText,
         semanticsLabel: 'Notifikasi Berhasil',
       ),
-      LuxuryToastType.error => const _ToastVisualStyle(
+      LuxuryToastType.error => _ToastVisualStyle(
         icon: Icons.error_outline_rounded,
         accentColor: _ToastColors.roseAccent,
         accentTextColor: _ToastColors.roseText,
         semanticsLabel: 'Notifikasi Kesalahan',
       ),
-      LuxuryToastType.warning => const _ToastVisualStyle(
+      LuxuryToastType.warning => _ToastVisualStyle(
         icon: Icons.warning_amber_rounded,
         accentColor: _ToastColors.amberAccent,
         accentTextColor: _ToastColors.amberText,
         semanticsLabel: 'Notifikasi Peringatan',
       ),
-      LuxuryToastType.info => const _ToastVisualStyle(
+      LuxuryToastType.info => _ToastVisualStyle(
         icon: Icons.info_outline_rounded,
         accentColor: _ToastColors.goldPrimary,
         accentTextColor: _ToastColors.goldHighlight,
@@ -474,6 +480,13 @@ class _LuxuryToastCardState extends State<LuxuryToastCard> {
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<AppThemeTokens>(
+      valueListenable: AppThemeTokens.notifier,
+      builder: (context, tokens, _) => _buildCard(context, tokens),
+    );
+  }
+
+  Widget _buildCard(BuildContext context, AppThemeTokens tokens) {
     final style = _resolveStyle();
     final borderColor = Color.lerp(
       _ToastColors.goldPrimary,
@@ -490,7 +503,7 @@ class _LuxuryToastCardState extends State<LuxuryToastCard> {
           borderRadius: BorderRadius.circular(14),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.52),
+              color: tokens.shadowColor,
               blurRadius: 24,
               offset: const Offset(0, 10),
             ),
@@ -555,7 +568,7 @@ class _LuxuryToastCardState extends State<LuxuryToastCard> {
                                       widget.title,
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         color: _ToastColors.textPrimary,
                                         fontSize: 13.5,
                                         fontWeight: FontWeight.w800,
@@ -575,7 +588,7 @@ class _LuxuryToastCardState extends State<LuxuryToastCard> {
                                   style: TextStyle(
                                     color: widget.type == LuxuryToastType.success
                                         ? _ToastColors.textPrimary
-                                        : const Color(0xFFD4D4D4),
+                                        : _ToastColors.messageSecondary,
                                     fontSize: 12.5,
                                     height: 1.38,
                                   ),

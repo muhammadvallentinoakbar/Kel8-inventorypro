@@ -3,83 +3,86 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/inventory_palette.dart';
 import '../../../widgets/saas_motion.dart';
 
-/// Palet warna autentikasi bertema luxury SaaS (Dark Black, Charcoal, & Gold).
+/// Palet warna autentikasi dinamis yang mengikuti tema aktif InventoryPro.
 class InventoryAuthPalette {
   InventoryAuthPalette._();
 
-  // Base Dark Black & Charcoal surfaces
-  static const Color obsidianBlack = Color(0xFF060608);
-  static const Color charcoalDeep = Color(0xFF0E0F14);
-  static const Color charcoalSurface = Color(0xFF15171E);
-  static const Color charcoalElevated = Color(0xFF1C1E26);
-  static const Color inputFill = Color(0xFF1A1C24);
-  static const Color inputBorder = Color(0xFF2E2C27);
-  static const Color cardBorder = Color(0xFF3A3222);
+  static AppThemeTokens get _t => AppThemeTokens.current;
 
-  // Luxury Metallic Gold accents
-  static const Color goldChampagne = Color(0xFFFBE7A2);
-  static const Color goldBright = Color(0xFFF3CA52);
-  static const Color goldPrimary = Color(0xFFD4AF37);
-  static const Color goldDeep = Color(0xFF9C7216);
+  // Base surfaces
+  static Color get obsidianBlack => _t.bgPrimary;
+  static Color get charcoalDeep => _t.sidebarBg;
+  static Color get charcoalSurface => _t.bgSecondary;
+  static Color get charcoalElevated => _t.cardBg;
+  static Color get inputFill => _t.cardInner;
+  static Color get inputBorder => _t.inputBorder;
+  static Color get cardBorder => _t.borderSubtle;
+
+  // Accent highlights
+  static Color get goldChampagne => _t.accentHighlight;
+  static Color get goldBright => _t.accentHighlight;
+  static Color get goldPrimary => _t.accentPrimary;
+  static Color get goldDeep => _t.accentDeep;
 
   // Typography
-  static const Color textPrimary = Color(0xFFF7F4EC);
-  static const Color textSecondary = Color(0xFFD6D0C4);
-  static const Color textMuted = Color(0xFF9E988C);
+  static Color get textPrimary => _t.textPrimary;
+  static Color get textSecondary => _t.textSecondary;
+  static Color get textMuted => _t.textSecondary;
+  static Color get textOnAccent => _t.textOnAccent;
 
   // Backward-compatible aliases
-  static const Color sapphireDark = obsidianBlack;
-  static const Color sapphireMid = charcoalDeep;
-  static const Color cobaltBright = goldPrimary;
-  static const Color primaryBlue = goldPrimary;
-  static const Color skyGlow = goldBright;
-  static const Color oceanDark = obsidianBlack;
-  static const Color oceanMid = charcoalDeep;
-  static const Color oceanTeal = goldDeep;
-  static const Color slateDark = obsidianBlack;
-  static const Color slateMid = charcoalSurface;
-  static const Color pageBackground = obsidianBlack;
-  static const Color accentTeal = goldPrimary;
-  static const Color accentEmerald = InventoryPalette.accentEmerald;
-  static const Color accentAmber = goldBright;
-  static const Color accentIndigo = goldPrimary;
+  static Color get sapphireDark => obsidianBlack;
+  static Color get sapphireMid => charcoalDeep;
+  static Color get cobaltBright => goldPrimary;
+  static Color get primaryBlue => goldPrimary;
+  static Color get skyGlow => goldBright;
+  static Color get oceanDark => obsidianBlack;
+  static Color get oceanMid => charcoalDeep;
+  static Color get oceanTeal => goldDeep;
+  static Color get slateDark => obsidianBlack;
+  static Color get slateMid => charcoalSurface;
+  static Color get pageBackground => obsidianBlack;
+  static Color get accentTeal => goldPrimary;
+  static Color get accentEmerald => _t.emeraldSafe;
+  static Color get accentAmber => goldBright;
+  static Color get accentIndigo => goldPrimary;
 
-  static const TextStyle inputTextStyle = TextStyle(
+  static TextStyle get inputTextStyle => TextStyle(
     color: textPrimary,
     fontSize: 14,
     fontWeight: FontWeight.w500,
   );
 
-  static const LinearGradient ctaGradient = LinearGradient(
-    begin: Alignment.centerLeft,
-    end: Alignment.centerRight,
-    colors: [Color(0xFFF6D97A), Color(0xFFD4AF37), Color(0xFFB5861B)],
-  );
+  static LinearGradient get ctaGradient => _t.accentGradient;
 }
 
-/// Membangun dekorasi input form autentikasi bergaya luxury dark charcoal & gold.
+/// Membangun dekorasi input form autentikasi yang mengikuti tema aktif.
 InputDecoration buildAuthInputDecoration({
   required String label,
   String? hint,
   required IconData prefixIcon,
   Widget? suffixIcon,
 }) {
+  final t = AppThemeTokens.current;
   return InputDecoration(
     labelText: label,
     hintText: hint,
-    labelStyle: const TextStyle(
+    labelStyle: TextStyle(
       color: InventoryAuthPalette.textMuted,
       fontSize: 13.5,
       fontWeight: FontWeight.w500,
     ),
-    floatingLabelStyle: const TextStyle(
+    floatingLabelStyle: TextStyle(
       color: InventoryAuthPalette.goldBright,
       fontSize: 13,
       fontWeight: FontWeight.w600,
     ),
-    hintStyle: const TextStyle(color: Color(0xFF6B665D), fontSize: 13.5),
-    errorStyle: const TextStyle(
-      color: Color(0xFFFCA5A5),
+    hintStyle: TextStyle(
+      color: t.textSecondary.withValues(alpha: 0.65),
+      fontSize: 13.5,
+    ),
+    errorStyle: TextStyle(
+      color: t.roseText,
       fontSize: 11.5,
       fontWeight: FontWeight.w500,
     ),
@@ -94,26 +97,26 @@ InputDecoration buildAuthInputDecoration({
     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
     border: OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
-      borderSide: const BorderSide(color: InventoryAuthPalette.inputBorder),
+      borderSide: BorderSide(color: InventoryAuthPalette.inputBorder),
     ),
     enabledBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
-      borderSide: const BorderSide(color: InventoryAuthPalette.inputBorder),
+      borderSide: BorderSide(color: InventoryAuthPalette.inputBorder),
     ),
     focusedBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
-      borderSide: const BorderSide(
+      borderSide: BorderSide(
         color: InventoryAuthPalette.goldBright,
         width: 1.7,
       ),
     ),
     errorBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
-      borderSide: const BorderSide(color: Color(0xFFEF4444)),
+      borderSide: BorderSide(color: t.roseCritical),
     ),
     focusedErrorBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
-      borderSide: const BorderSide(color: Color(0xFFF87171), width: 1.7),
+      borderSide: BorderSide(color: t.roseText, width: 1.7),
     ),
   );
 }
@@ -139,28 +142,9 @@ class AuthShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final baseTheme = Theme.of(context);
-    final luxuryAuthTheme = baseTheme.copyWith(
-      brightness: Brightness.dark,
-      colorScheme: baseTheme.colorScheme.copyWith(
-        brightness: Brightness.dark,
-        primary: InventoryAuthPalette.goldPrimary,
-        onPrimary: InventoryAuthPalette.obsidianBlack,
-        surface: InventoryAuthPalette.charcoalSurface,
-        onSurface: InventoryAuthPalette.textPrimary,
-        error: const Color(0xFFFCA5A5),
-      ),
-      textSelectionTheme: TextSelectionThemeData(
-        cursorColor: InventoryAuthPalette.goldBright,
-        selectionColor: InventoryAuthPalette.goldPrimary.withValues(alpha: 0.28),
-        selectionHandleColor: InventoryAuthPalette.goldBright,
-      ),
-    );
-
-    return Theme(
-      data: luxuryAuthTheme,
-      child: Scaffold(
-        backgroundColor: InventoryAuthPalette.obsidianBlack,
+    return AppThemeBuilder(
+      builder: (context, tokens) => Scaffold(
+        backgroundColor: tokens.bgPrimary,
         body: LayoutBuilder(
           builder: (context, constraints) {
             final isWide = constraints.maxWidth >= 880;
@@ -252,7 +236,7 @@ class AuthShell extends StatelessWidget {
                                       ),
                                     ],
                                   ),
-                                  child: const Wrap(
+                                  child: Wrap(
                                     crossAxisAlignment:
                                         WrapCrossAlignment.center,
                                     spacing: 8,
@@ -387,7 +371,7 @@ class AuthShell extends StatelessWidget {
                                       if (!showBackButton) ...[
                                         Center(
                                           child: Text.rich(
-                                            const TextSpan(
+                                            TextSpan(
                                               children: [
                                                 TextSpan(
                                                   text: 'Inventory',
@@ -418,7 +402,7 @@ class AuthShell extends StatelessWidget {
                                         Center(
                                           child: Text(
                                             formTitle,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               color: InventoryAuthPalette
                                                   .goldChampagne,
                                               fontSize: 13.5,
@@ -432,7 +416,7 @@ class AuthShell extends StatelessWidget {
                                           child: Text(
                                             formSubtitle,
                                             textAlign: TextAlign.center,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               color: InventoryAuthPalette
                                                   .textMuted,
                                               fontSize: 13,
@@ -460,7 +444,7 @@ class AuthShell extends StatelessWidget {
                                           child: Text(
                                             formSubtitle,
                                             textAlign: TextAlign.center,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               color: InventoryAuthPalette
                                                   .textMuted,
                                               fontSize: 12.5,
@@ -605,7 +589,7 @@ class AuthShell extends StatelessWidget {
                                               .withValues(alpha: 0.35),
                                         ),
                                       ),
-                                      child: const Row(
+                                      child: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
                                           Icon(
@@ -633,7 +617,7 @@ class AuthShell extends StatelessWidget {
                             if (!isCompactHeader && !isShortViewport) ...[
                               const SizedBox(height: 16),
                               Text.rich(
-                                const TextSpan(
+                                TextSpan(
                                   children: [
                                     TextSpan(
                                       text: 'Kendali Penuh atas\n',
@@ -671,7 +655,7 @@ class AuthShell extends StatelessWidget {
                                     ),
                               ),
                               const SizedBox(height: 6),
-                              const Text(
+                              Text(
                                 'Lacak ribuan SKU dan kelola transaksi masuk & keluar secara real-time.',
                                 style: TextStyle(
                                   color: InventoryAuthPalette.textSecondary,
@@ -738,7 +722,7 @@ class AuthShell extends StatelessWidget {
                                       ),
                                     ],
                                   ),
-                                  child: const Row(
+                                  child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Icon(
@@ -891,7 +875,7 @@ class AuthShell extends StatelessWidget {
                           ),
                           const SizedBox(height: 6),
                         ] else ...[
-                          const Padding(
+                          Padding(
                             padding: EdgeInsets.only(top: 10),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
@@ -935,25 +919,26 @@ class _WarehouseHeroBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = AppThemeTokens.of(context);
     return Stack(
       fit: StackFit.expand,
       children: [
-        const DecoratedBox(
+        DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                Color(0xFF050507),
-                Color(0xFF0E0F14),
-                Color(0xFF171613),
+                t.bgPrimary,
+                t.sidebarBg,
+                t.bgSecondary,
               ],
             ),
           ),
         ),
         Positioned.fill(
           child: Opacity(
-            opacity: 0.42,
+            opacity: t.isLight ? 0.08 : 0.42,
             child: ColorFiltered(
               colorFilter: const ColorFilter.matrix(<double>[
                 0.36, 0.48, 0.16, 0, 0,
@@ -971,7 +956,7 @@ class _WarehouseHeroBackground extends StatelessWidget {
             ),
           ),
         ),
-        // Gradient gelap dominan hitam pekat & charcoal dengan sedikit warm gold depth
+        // Gradient menyesuaikan tema agar keterbacaan teks tetap optimal
         Positioned.fill(
           child: DecoratedBox(
             decoration: BoxDecoration(
@@ -980,10 +965,10 @@ class _WarehouseHeroBackground extends StatelessWidget {
                 end: Alignment.centerRight,
                 stops: const [0.0, 0.36, 0.68, 1.0],
                 colors: [
-                  const Color(0xFF060608).withValues(alpha: 0.94),
-                  const Color(0xFF0B0C10).withValues(alpha: 0.78),
-                  const Color(0xFF121319).withValues(alpha: 0.62),
-                  const Color(0xFF0B0C10).withValues(alpha: 0.85),
+                  t.bgPrimary.withValues(alpha: 0.94),
+                  t.sidebarBg.withValues(alpha: 0.78),
+                  t.bgSecondary.withValues(alpha: 0.62),
+                  t.sidebarBg.withValues(alpha: 0.85),
                 ],
               ),
             ),
@@ -1058,7 +1043,7 @@ class _MobileBrandHeader extends StatelessWidget {
         const SizedBox(width: 10),
         if (!compact)
           Text.rich(
-            const TextSpan(
+            TextSpan(
               children: [
                 TextSpan(
                   text: 'Inventory',
@@ -1144,7 +1129,7 @@ class _MobileFeatureChip extends StatelessWidget {
           textAlign: TextAlign.center,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
+          style: TextStyle(
             color: InventoryAuthPalette.textPrimary,
             fontSize: 11,
             fontWeight: FontWeight.w700,
@@ -1230,7 +1215,7 @@ class _BrandShowcasePanel extends StatelessWidget {
                       ),
                     ),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
@@ -1262,7 +1247,7 @@ class _BrandShowcasePanel extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text.rich(
-                      const TextSpan(
+                      TextSpan(
                         children: [
                           TextSpan(
                             text: 'Kendali Penuh atas\n',
@@ -1302,7 +1287,7 @@ class _BrandShowcasePanel extends StatelessWidget {
                               ),
                     ),
                     const SizedBox(height: 16),
-                    const Text(
+                    Text(
                       'Dirancang untuk bisnis modern: lacak ribuan SKU, kelola transaksi masuk dan keluar secara real-time, dan pantau ketersediaan stok secara akurat kapan saja.',
                       style: TextStyle(
                         color: InventoryAuthPalette.textSecondary,
@@ -1391,7 +1376,7 @@ class _FeatureHighlight extends StatelessWidget {
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
+              gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
@@ -1422,7 +1407,7 @@ class _FeatureHighlight extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               color: InventoryAuthPalette.textPrimary,
               fontWeight: FontWeight.w700,
               fontSize: 13,
@@ -1431,7 +1416,7 @@ class _FeatureHighlight extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             subtitle,
-            style: const TextStyle(
+            style: TextStyle(
               color: InventoryAuthPalette.textMuted,
               fontSize: 11.5,
               height: 1.4,
@@ -1457,7 +1442,7 @@ class _SecurityStatusCapsule extends StatelessWidget {
           color: InventoryAuthPalette.goldPrimary.withValues(alpha: 0.24),
         ),
       ),
-      child: const Row(
+      child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(
@@ -1495,18 +1480,18 @@ class _IsometricCubeBadge extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color(0xFFFBE7A2),
-            Color(0xFFD4AF37),
-            Color(0xFF9C7216),
+            InventoryAuthPalette.goldChampagne,
+            InventoryAuthPalette.goldPrimary,
+            InventoryAuthPalette.goldDeep,
           ],
         ),
         borderRadius: BorderRadius.circular(size * 0.28),
         border: Border.all(
-          color: const Color(0xFFFFF3C4).withValues(alpha: 0.55),
+          color: InventoryAuthPalette.goldBright.withValues(alpha: 0.55),
           width: 0.9,
         ),
         boxShadow: [
@@ -1604,7 +1589,8 @@ class _DiagonalWaveBackdropPainter extends CustomPainter {
         ).createShader(Rect.fromLTWH(w * 0.45, 0, w * 0.55, h)),
     );
 
-    // 2. Bidang utama charcoal mewah di sebelah kanan di belakang kartu
+    final t = AppThemeTokens.current;
+    // 2. Bidang utama menyesuaikan tema di sebelah kanan di belakang kartu
     final charcoalPanel = Path()
       ..moveTo(w * 0.568, 0)
       ..cubicTo(w * 0.678, h * 0.254, w * 0.548, h * 0.624, w * 0.458, h)
@@ -1614,13 +1600,13 @@ class _DiagonalWaveBackdropPainter extends CustomPainter {
     canvas.drawPath(
       charcoalPanel,
       Paint()
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color(0xFF13141B),
-            Color(0xFF0E0F14),
-            Color(0xFF09090D),
+            t.bgSecondary,
+            t.sidebarBg,
+            t.bgPrimary,
           ],
         ).createShader(Rect.fromLTWH(w * 0.45, 0, w * 0.55, h)),
     );
@@ -1667,7 +1653,7 @@ class _DiagonalWaveBackdropPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }
 
 /// Gelombang diagonal charcoal & pita emas versi vertikal untuk layar mobile.
@@ -1698,7 +1684,8 @@ class _MobileDiagonalWaveBackdropPainter extends CustomPainter {
         ).createShader(Rect.fromLTWH(0, h * 0.27, w, h * 0.62)),
     );
 
-    // 2. Bidang charcoal melengkung di tengah di belakang kartu form
+    final t = AppThemeTokens.current;
+    // 2. Bidang melengkung di tengah di belakang kartu form
     final charcoalWaveBand = Path()
       ..moveTo(0, h * 0.342)
       ..cubicTo(w * 0.34, h * 0.282, w * 0.68, h * 0.392, w, h * 0.322)
@@ -1708,14 +1695,14 @@ class _MobileDiagonalWaveBackdropPainter extends CustomPainter {
     canvas.drawPath(
       charcoalWaveBand,
       Paint()
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF14161D), Color(0xFF0E1015)],
+          colors: [t.bgSecondary, t.sidebarBg],
         ).createShader(Rect.fromLTWH(0, h * 0.28, w, h * 0.60)),
     );
 
-    // 3. Ombak hitam obsidian di bagian bawah untuk 3 sorotan fitur
+    // 3. Ombak bagian bawah untuk 3 sorotan fitur
     final bottomObsidianWave = Path()
       ..moveTo(0, h * 0.838)
       ..cubicTo(w * 0.34, h * 0.895, w * 0.68, h * 0.795, w, h * 0.855)
@@ -1725,10 +1712,10 @@ class _MobileDiagonalWaveBackdropPainter extends CustomPainter {
     canvas.drawPath(
       bottomObsidianWave,
       Paint()
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF09090D), Color(0xFF050507)],
+          colors: [t.sidebarBg, t.bgPrimary],
         ).createShader(Rect.fromLTWH(0, h * 0.79, w, h * 0.21)),
     );
   }

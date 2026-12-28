@@ -107,7 +107,7 @@ class _LoginPageState extends State<LoginPage> {
                 onPressed: _submit,
                 isLoading: _authController.isLoading.value,
                 backgroundColor: InventoryAuthPalette.goldPrimary,
-                foregroundColor: InventoryAuthPalette.obsidianBlack,
+                foregroundColor: InventoryAuthPalette.textOnAccent,
                 gradient: InventoryAuthPalette.ctaGradient,
                 borderRadius: 16,
                 icon: Icons.login_rounded,
@@ -115,11 +115,11 @@ class _LoginPageState extends State<LoginPage> {
               ),
             ),
             const SizedBox(height: 16),
-            const Row(
+            Row(
               children: [
-                Expanded(child: Divider(color: Color(0xFF2B2D36))),
+                Expanded(child: Divider(color: InventoryAuthPalette.inputBorder)),
                 Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
                   child: Text(
                     'atau',
                     style: TextStyle(
@@ -129,7 +129,7 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                   ),
                 ),
-                Expanded(child: Divider(color: Color(0xFF2B2D36))),
+                Expanded(child: Divider(color: InventoryAuthPalette.inputBorder)),
               ],
             ),
             const SizedBox(height: 10),
@@ -137,7 +137,7 @@ class _LoginPageState extends State<LoginPage> {
               alignment: WrapAlignment.center,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                const Text(
+                Text(
                   'Belum punya akun?',
                   style: TextStyle(
                     color: InventoryAuthPalette.textMuted,

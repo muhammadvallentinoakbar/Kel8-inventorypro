@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/routes/app_routes.dart';
+import '../../../core/theme/inventory_palette.dart';
 import '../../../data/models/item_model.dart';
 import '../../../data/models/stock_transaction_model.dart';
 import '../../../data/services/location_service.dart';
@@ -15,34 +16,33 @@ import '../../../widgets/saas_motion.dart';
 import '../../transactions/controllers/stock_transaction_controller.dart';
 import '../controllers/item_controller.dart';
 
-/// Palet warna Luxury Dark Gold untuk halaman Detail Barang InventoryPro.
+/// Palet warna dinamis untuk halaman Detail Barang InventoryPro.
 class _DetailColors {
   _DetailColors._();
 
-  static const Color bgPrimary = Color(0xFF090909);
-  static const Color bgSecondary = Color(0xFF151515);
-  static const Color cardBg = Color(0xFF1C1C1C);
-  static const Color cardInner = Color(0xFF111111);
+  static AppThemeTokens get _t => AppThemeTokens.current;
 
-  static const Color goldPrimary = Color(0xFFD4AF37);
-  static const Color goldHighlight = Color(0xFFFFD978);
-  static const Color goldDeep = Color(0xFF9E7718);
+  static Color get bgPrimary => _t.bgPrimary;
+  static Color get bgSecondary => _t.bgSecondary;
+  static Color get cardBg => _t.cardBg;
+  static Color get cardInner => _t.cardInner;
 
-  static const Color textPrimary = Color(0xFFFFFFFF);
-  static const Color textSecondary = Color(0xFFA3A3A3);
+  static Color get goldPrimary => _t.accentPrimary;
+  static Color get goldHighlight => _t.accentHighlight;
+  static Color get goldDeep => _t.accentDeep;
 
-  static const Color emeraldSafe = Color(0xFF22C55E);
-  static const Color emeraldText = Color(0xFF4ADE80);
-  static const Color amberLow = Color(0xFFF59E0B);
-  static const Color amberText = Color(0xFFFBBF24);
-  static const Color roseCritical = Color(0xFFF43F5E);
-  static const Color roseText = Color(0xFFFCA5A5);
+  static Color get textPrimary => _t.textPrimary;
+  static Color get textSecondary => _t.textSecondary;
+  static Color get textOnAccent => _t.textOnAccent;
 
-  static const LinearGradient goldGradient = LinearGradient(
-    begin: Alignment.centerLeft,
-    end: Alignment.centerRight,
-    colors: [Color(0xFFFFD978), Color(0xFFD4AF37), Color(0xFFA67C1E)],
-  );
+  static Color get emeraldSafe => _t.emeraldSafe;
+  static Color get emeraldText => _t.emeraldText;
+  static Color get amberLow => _t.amberLow;
+  static Color get amberText => _t.amberText;
+  static Color get roseCritical => _t.roseCritical;
+  static Color get roseText => _t.roseText;
+
+  static LinearGradient get goldGradient => _t.accentGradient;
 }
 
 /// Halaman Detail Barang bertema Premium Luxury Dark Gold dengan breadcrumb,
@@ -52,24 +52,6 @@ class ItemDetailPage extends StatelessWidget {
   const ItemDetailPage({super.key});
 
   ItemController get _controller => Get.find<ItemController>();
-
-  ThemeData _buildLuxuryDarkTheme(BuildContext context) {
-    final base = Theme.of(context);
-    return base.copyWith(
-      brightness: Brightness.dark,
-      scaffoldBackgroundColor: _DetailColors.bgPrimary,
-      canvasColor: _DetailColors.cardBg,
-      colorScheme: base.colorScheme.copyWith(
-        brightness: Brightness.dark,
-        primary: _DetailColors.goldPrimary,
-        onPrimary: _DetailColors.bgPrimary,
-        secondary: _DetailColors.goldHighlight,
-        surface: _DetailColors.cardBg,
-        onSurface: _DetailColors.textPrimary,
-      ),
-      dividerColor: _DetailColors.goldPrimary.withValues(alpha: 0.18),
-    );
-  }
 
   Future<void> _confirmDelete(BuildContext context, ItemModel item) async {
     final confirmed = await Get.dialog<bool>(
@@ -81,7 +63,7 @@ class ItemDetailPage extends StatelessWidget {
             color: _DetailColors.goldPrimary.withValues(alpha: 0.28),
           ),
         ),
-        title: const Row(
+        title: Row(
           children: [
             Icon(
               Icons.warning_amber_rounded,
@@ -105,7 +87,7 @@ class ItemDetailPage extends StatelessWidget {
           item.hasTransactions
               ? 'Barang "${item.name}" memiliki riwayat transaksi sehingga akan dinonaktifkan (soft delete). Lanjutkan?'
               : 'Apakah Anda yakin ingin menghapus "${item.name}"? Jika barang memiliki riwayat transaksi, barang akan dinonaktifkan otomatis.',
-          style: const TextStyle(
+          style: TextStyle(
             color: _DetailColors.textSecondary,
             fontSize: 13.5,
             height: 1.45,
@@ -128,7 +110,7 @@ class ItemDetailPage extends StatelessWidget {
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: _DetailColors.roseCritical,
-              foregroundColor: _DetailColors.textPrimary,
+              foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
               ),
@@ -168,18 +150,19 @@ class ItemDetailPage extends StatelessWidget {
     ItemModel? item,
     bool isSubmitting = false,
   }) {
+    final t = AppThemeTokens.of(context);
     return AppBar(
-      backgroundColor: _DetailColors.bgPrimary,
-      foregroundColor: _DetailColors.textPrimary,
+      backgroundColor: t.sidebarBg,
+      foregroundColor: t.textPrimary,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       toolbarHeight: 68,
       flexibleSpace: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFF060606), Color(0xFF101010)],
+            colors: [t.sidebarBg, t.bgSecondary],
           ),
         ),
       ),
@@ -210,7 +193,7 @@ class ItemDetailPage extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
+              gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
@@ -232,14 +215,14 @@ class ItemDetailPage extends StatelessWidget {
                 ),
               ],
             ),
-            child: const Icon(
+            child: Icon(
               Icons.inventory_2_rounded,
               size: 19,
-              color: _DetailColors.bgPrimary,
+              color: _DetailColors.textOnAccent,
             ),
           ),
           const SizedBox(width: 12),
-          const Flexible(
+          Flexible(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -297,10 +280,9 @@ class ItemDetailPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final arg = Get.arguments;
     if (arg is! ItemModel) {
-      return Theme(
-        data: _buildLuxuryDarkTheme(context),
-        child: Scaffold(
-          backgroundColor: _DetailColors.bgPrimary,
+      return AppThemeBuilder(
+        builder: (context, tokens) => Scaffold(
+          backgroundColor: tokens.bgPrimary,
           appBar: _buildAppBar(context: context),
           body: Center(
             child: Padding(
@@ -323,14 +305,14 @@ class ItemDetailPage extends StatelessWidget {
                           ),
                         ),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.inventory_2_outlined,
                         color: _DetailColors.goldHighlight,
                         size: 32,
                       ),
                     ),
                     const SizedBox(height: 16),
-                    const Text(
+                    Text(
                       'Data barang tidak ditemukan.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
@@ -354,15 +336,14 @@ class ItemDetailPage extends StatelessWidget {
       );
     }
 
-    return Theme(
-      data: _buildLuxuryDarkTheme(context),
-      child: Obx(() {
+    return AppThemeBuilder(
+      builder: (context, tokens) => Obx(() {
         final item = _controller.findById(arg.id) ?? arg;
         final isSubmitting = _controller.isSubmitting.value;
         final isSyncLoading = _controller.isLoading.value;
 
         return Scaffold(
-          backgroundColor: _DetailColors.bgPrimary,
+          backgroundColor: tokens.bgPrimary,
           appBar: _buildAppBar(
             context: context,
             item: item,
@@ -428,7 +409,7 @@ class ItemDetailPage extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             if (isSyncLoading)
-                              const Padding(
+                              Padding(
                                 padding: EdgeInsets.only(bottom: 12),
                                 child: ClipRRect(
                                   borderRadius: BorderRadius.all(
@@ -696,7 +677,7 @@ class _DetailBreadcrumbHeader extends StatelessWidget {
                     label: 'Dashboard',
                     onTap: onNavigateDashboard,
                   ),
-                  const Text(
+                  Text(
                     '/',
                     style: TextStyle(
                       color: _DetailColors.textSecondary,
@@ -707,7 +688,7 @@ class _DetailBreadcrumbHeader extends StatelessWidget {
                     label: 'Daftar Barang',
                     onTap: onNavigateItems,
                   ),
-                  const Text.rich(
+                  Text.rich(
                     TextSpan(
                       text: '/  ',
                       style: TextStyle(
@@ -736,7 +717,7 @@ class _DetailBreadcrumbHeader extends StatelessWidget {
                 children: [
                   Text(
                     item.name,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: _DetailColors.textPrimary,
                       fontSize: 21,
                       fontWeight: FontWeight.w800,
@@ -842,7 +823,7 @@ class _BreadcrumbLink extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
         child: Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             color: _DetailColors.textSecondary,
             fontSize: 12,
             fontWeight: FontWeight.w600,
@@ -858,22 +839,23 @@ class _CompactGoldOutlineButton extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onPressed,
-    this.accentColor = _DetailColors.goldHighlight,
+    this.accentColor,
     this.borderTint,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback? onPressed;
-  final Color accentColor;
+  final Color? accentColor;
   final Color? borderTint;
 
   @override
   Widget build(BuildContext context) {
+    final resolvedAccent = accentColor ?? _DetailColors.goldHighlight;
     return OutlinedButton.icon(
       onPressed: onPressed,
       style: OutlinedButton.styleFrom(
-        foregroundColor: accentColor,
+        foregroundColor: resolvedAccent,
         backgroundColor: _DetailColors.cardInner,
         side: BorderSide(
           color:
@@ -919,13 +901,13 @@ class _HeroPhotoCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.photo_library_outlined,
                 color: _DetailColors.goldHighlight,
                 size: 18,
               ),
               const SizedBox(width: 8),
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Foto Barang',
                   style: TextStyle(
@@ -1008,7 +990,7 @@ class _HeroPhotoCard extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.qr_code_2_rounded,
                         size: 14,
                         color: _DetailColors.goldHighlight,
@@ -1016,7 +998,7 @@ class _HeroPhotoCard extends StatelessWidget {
                       const SizedBox(width: 6),
                       Text(
                         item.sku,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: _DetailColors.goldHighlight,
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
@@ -1097,7 +1079,7 @@ class _MainInfoCard extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.category_outlined,
                       size: 13,
                       color: _DetailColors.goldHighlight,
@@ -1105,7 +1087,7 @@ class _MainInfoCard extends StatelessWidget {
                     const SizedBox(width: 5),
                     Text(
                       categoryValue,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: _DetailColors.goldHighlight,
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
@@ -1149,7 +1131,7 @@ class _MainInfoCard extends StatelessWidget {
                 ),
                 child: Text(
                   item.isActive ? 'Aktif' : 'Nonaktif',
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: _DetailColors.textSecondary,
                     fontSize: 11.5,
                     fontWeight: FontWeight.w600,
@@ -1159,7 +1141,7 @@ class _MainInfoCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-          const Text(
+          Text(
             'Identitas Barang',
             style: TextStyle(
               color: _DetailColors.textPrimary,
@@ -1171,7 +1153,7 @@ class _MainInfoCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             'Informasi lengkap untuk produk ${item.name}',
-            style: const TextStyle(
+            style: TextStyle(
               color: _DetailColors.textSecondary,
               fontSize: 13,
               height: 1.35,
@@ -1329,14 +1311,14 @@ class _StockOverviewCard extends StatelessWidget {
                     color: _DetailColors.goldPrimary.withValues(alpha: 0.3),
                   ),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.analytics_outlined,
                   color: _DetailColors.goldHighlight,
                   size: 19,
                 ),
               ),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1451,7 +1433,7 @@ class _StockOverviewCard extends StatelessWidget {
                     ),
                     Text(
                       '${(ratio * 100).round()}% Kapasitas Ideal',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: _DetailColors.textSecondary,
                         fontSize: 11.5,
                         fontWeight: FontWeight.w600,
@@ -1488,7 +1470,7 @@ class _StockOverviewCard extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(
                   conditionSubtitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: _DetailColors.textSecondary,
                     fontSize: 12,
                     height: 1.4,
@@ -1571,14 +1553,14 @@ class _GpsLocationCard extends StatelessWidget {
                     color: _DetailColors.goldPrimary.withValues(alpha: 0.3),
                   ),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.location_on_outlined,
                   color: _DetailColors.goldHighlight,
                   size: 19,
                 ),
               ),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1615,7 +1597,7 @@ class _GpsLocationCard extends StatelessWidget {
                   color: _DetailColors.goldPrimary.withValues(alpha: 0.18),
                 ),
               ),
-              child: const Row(
+              child: Row(
                 children: [
                   Icon(
                     Icons.location_off_outlined,
@@ -1651,7 +1633,7 @@ class _GpsLocationCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Alamat Lokasi Barang',
                       style: TextStyle(
                         color: _DetailColors.goldHighlight,
@@ -1662,7 +1644,7 @@ class _GpsLocationCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       address,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: _DetailColors.textPrimary,
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -1750,7 +1732,7 @@ class _ActionButtonsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
               Icon(
                 Icons.tune_rounded,
@@ -1952,14 +1934,14 @@ class _ItemMutationHistoryCard extends StatelessWidget {
                       color: _DetailColors.goldPrimary.withValues(alpha: 0.3),
                     ),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.history_rounded,
                     color: _DetailColors.goldHighlight,
                     size: 19,
                   ),
                 ),
                 const SizedBox(width: 12),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -2013,7 +1995,7 @@ class _ItemMutationHistoryCard extends StatelessWidget {
                     color: _DetailColors.goldPrimary.withValues(alpha: 0.18),
                   ),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
                     Icon(
                       Icons.timeline_rounded,
@@ -2218,7 +2200,7 @@ class _TimelineActivityRow extends StatelessWidget {
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.access_time_rounded,
                             size: 13,
                             color: _DetailColors.textSecondary,
@@ -2228,7 +2210,7 @@ class _TimelineActivityRow extends StatelessWidget {
                             DateFormat(
                               'dd MMM yyyy, HH:mm',
                             ).format(activity.timestamp),
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: _DetailColors.textSecondary,
                               fontSize: 12,
                             ),
@@ -2240,7 +2222,7 @@ class _TimelineActivityRow extends StatelessWidget {
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.person_outline_rounded,
                               size: 13,
                               color: _DetailColors.goldHighlight,
@@ -2248,7 +2230,7 @@ class _TimelineActivityRow extends StatelessWidget {
                             const SizedBox(width: 4),
                             Text(
                               activity.userName!.trim(),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: _DetailColors.textSecondary,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
@@ -2273,7 +2255,7 @@ class _TimelineActivityRow extends StatelessWidget {
                               ),
                             ),
                           ),
-                          child: const Text(
+                          child: Text(
                             'Belum Sync',
                             style: TextStyle(
                               fontSize: 10.5,
@@ -2289,7 +2271,7 @@ class _TimelineActivityRow extends StatelessWidget {
                     const SizedBox(height: 8),
                     Text(
                       activity.note!,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: _DetailColors.textPrimary,
                         fontSize: 12.5,
                         height: 1.35,
@@ -2355,7 +2337,7 @@ class _SpecTile extends StatelessWidget {
               children: [
                 Text(
                   data.label,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: _DetailColors.textSecondary,
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
@@ -2366,7 +2348,7 @@ class _SpecTile extends StatelessWidget {
                   data.value,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: _DetailColors.textPrimary,
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
@@ -2422,7 +2404,7 @@ class _StockMetricBox extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: _DetailColors.textSecondary,
                     fontSize: 11.5,
                     fontWeight: FontWeight.w500,
@@ -2471,7 +2453,7 @@ class _CoordBadge extends StatelessWidget {
         children: [
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               color: _DetailColors.textSecondary,
               fontSize: 11,
             ),
@@ -2479,7 +2461,7 @@ class _CoordBadge extends StatelessWidget {
           const SizedBox(height: 3),
           Text(
             value,
-            style: const TextStyle(
+            style: TextStyle(
               color: _DetailColors.goldHighlight,
               fontSize: 13,
               fontWeight: FontWeight.w700,
@@ -2616,13 +2598,13 @@ class _GoldGradientButtonState extends State<_GoldGradientButton> {
                     Icon(
                       widget.icon,
                       size: 19,
-                      color: _DetailColors.bgPrimary,
+                      color: _DetailColors.textOnAccent,
                     ),
                     const SizedBox(width: 8),
                     Text(
                       widget.label,
-                      style: const TextStyle(
-                        color: _DetailColors.bgPrimary,
+                      style: TextStyle(
+                        color: _DetailColors.textOnAccent,
                         fontWeight: FontWeight.w800,
                         fontSize: 14,
                       ),
@@ -2643,14 +2625,14 @@ class _LuxurySecondaryActionButton extends StatefulWidget {
     required this.icon,
     required this.label,
     required this.onPressed,
-    this.accentColor = _DetailColors.textPrimary,
+    this.accentColor,
     this.borderTint,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback? onPressed;
-  final Color accentColor;
+  final Color? accentColor;
   final Color? borderTint;
 
   @override
@@ -2665,6 +2647,7 @@ class _LuxurySecondaryActionButtonState
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onPressed != null;
+    final resolvedAccent = widget.accentColor ?? _DetailColors.textPrimary;
     final borderColor = !enabled
         ? _DetailColors.textSecondary.withValues(alpha: 0.16)
         : (_hovered
@@ -2701,7 +2684,7 @@ class _LuxurySecondaryActionButtonState
                     widget.icon,
                     size: 16,
                     color: enabled
-                        ? widget.accentColor
+                        ? resolvedAccent
                         : _DetailColors.textSecondary.withValues(alpha: 0.45),
                   ),
                   const SizedBox(width: 7),
@@ -2712,7 +2695,7 @@ class _LuxurySecondaryActionButtonState
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: enabled
-                            ? widget.accentColor
+                            ? resolvedAccent
                             : _DetailColors.textSecondary.withValues(
                                 alpha: 0.45,
                               ),
@@ -2736,13 +2719,13 @@ class _LuxuryAppBarIconButton extends StatefulWidget {
     required this.tooltip,
     required this.icon,
     required this.onPressed,
-    this.accentColor = _DetailColors.goldHighlight,
+    this.accentColor,
   });
 
   final String tooltip;
   final IconData icon;
   final VoidCallback? onPressed;
-  final Color accentColor;
+  final Color? accentColor;
 
   @override
   State<_LuxuryAppBarIconButton> createState() =>
@@ -2755,6 +2738,7 @@ class _LuxuryAppBarIconButtonState extends State<_LuxuryAppBarIconButton> {
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onPressed != null;
+    final resolvedAccent = widget.accentColor ?? _DetailColors.goldHighlight;
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
@@ -2771,12 +2755,12 @@ class _LuxuryAppBarIconButtonState extends State<_LuxuryAppBarIconButton> {
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
                 color: _hovered
-                    ? widget.accentColor.withValues(alpha: 0.14)
+                    ? resolvedAccent.withValues(alpha: 0.14)
                     : _DetailColors.cardBg.withValues(alpha: 0.72),
                 borderRadius: BorderRadius.circular(11),
                 border: Border.all(
                   color: _hovered
-                      ? widget.accentColor.withValues(alpha: 0.52)
+                      ? resolvedAccent.withValues(alpha: 0.52)
                       : _DetailColors.goldPrimary.withValues(alpha: 0.24),
                 ),
               ),
@@ -2784,7 +2768,7 @@ class _LuxuryAppBarIconButtonState extends State<_LuxuryAppBarIconButton> {
                 widget.icon,
                 size: 19,
                 color: enabled
-                    ? widget.accentColor
+                    ? resolvedAccent
                     : _DetailColors.textSecondary.withValues(alpha: 0.4),
               ),
             ),

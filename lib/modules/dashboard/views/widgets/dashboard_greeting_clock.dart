@@ -3,16 +3,20 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-/// Palet warna Dark Elegan Luxury Gold khusus komponen sapaan & jam Dashboard.
+import '../../../../core/theme/inventory_palette.dart';
+
+/// Palet warna dinamis khusus komponen sapaan & jam Dashboard.
 class _GreetingClockColors {
   _GreetingClockColors._();
 
-  static const Color cardInner = Color(0xFF101013);
-  static const Color goldPrimary = Color(0xFFD4AF37);
-  static const Color goldHighlight = Color(0xFFF3CE68);
-  static const Color textPrimary = Color(0xFFFFFFFF);
-  static const Color textSecondary = Color(0xFFA1A1AA);
-  static const Color textSupport = Color(0xFFD4D4D8);
+  static AppThemeTokens get _t => AppThemeTokens.current;
+
+  static Color get cardInner => _t.cardInner;
+  static Color get goldPrimary => _t.accentPrimary;
+  static Color get goldHighlight => _t.accentHighlight;
+  static Color get textPrimary => _t.textPrimary;
+  static Color get textSecondary => _t.textSecondary;
+  static Color get textSupport => _t.textSecondary;
 }
 
 /// Informasi sapaan dan ikon berdasarkan jam lokal perangkat.
@@ -141,7 +145,7 @@ class _DashboardPersonalizedGreetingState
               const SizedBox(width: 6),
               Text(
                 _greetingInfo.greeting,
-                style: const TextStyle(
+                style: TextStyle(
                   color: _GreetingClockColors.goldHighlight,
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
@@ -164,7 +168,7 @@ class _DashboardPersonalizedGreetingState
               if (hasValidName)
                 TextSpan(
                   text: '$trimmedName!',
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: _GreetingClockColors.goldHighlight,
                     fontWeight: FontWeight.w900,
                   ),
@@ -175,7 +179,7 @@ class _DashboardPersonalizedGreetingState
           overflow: TextOverflow.ellipsis,
         ),
         const SizedBox(height: 4),
-        const Text(
+        Text(
           'Semoga aktivitas inventaris hari ini berjalan lancar.',
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
@@ -327,7 +331,7 @@ class _DashboardLiveClockState extends State<DashboardLiveClock> {
                       ),
                     ),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.schedule_rounded,
                     size: 18,
                     color: _GreetingClockColors.goldHighlight,
@@ -336,7 +340,7 @@ class _DashboardLiveClockState extends State<DashboardLiveClock> {
                 const SizedBox(width: 11),
                 Text(
                   timeText,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 21,
                     fontWeight: FontWeight.w800,
                     color: _GreetingClockColors.textPrimary,
@@ -354,7 +358,7 @@ class _DashboardLiveClockState extends State<DashboardLiveClock> {
                         dayText,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
                           color: _GreetingClockColors.goldHighlight,
@@ -365,7 +369,7 @@ class _DashboardLiveClockState extends State<DashboardLiveClock> {
                         dateText,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
                           color: _GreetingClockColors.textSecondary,
@@ -393,7 +397,7 @@ class _DashboardLiveClockState extends State<DashboardLiveClock> {
                       ),
                     ),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.schedule_rounded,
                     size: 19,
                     color: _GreetingClockColors.goldHighlight,
@@ -406,7 +410,7 @@ class _DashboardLiveClockState extends State<DashboardLiveClock> {
                   children: [
                     Text(
                       timeText,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.w800,
                         color: _GreetingClockColors.textPrimary,
@@ -418,7 +422,7 @@ class _DashboardLiveClockState extends State<DashboardLiveClock> {
                     const SizedBox(height: 4),
                     Text(
                       dayText,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,
                         color: _GreetingClockColors.goldHighlight,
@@ -428,7 +432,7 @@ class _DashboardLiveClockState extends State<DashboardLiveClock> {
                     const SizedBox(height: 1),
                     Text(
                       dateText,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: _GreetingClockColors.textSecondary,

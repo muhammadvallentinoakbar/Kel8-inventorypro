@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/routes/app_routes.dart';
+import '../../../core/theme/inventory_palette.dart';
 import '../../../data/models/item_model.dart';
 import '../../../widgets/inventory_navigation_sidebar.dart';
 import '../../../widgets/item_image_box.dart';
@@ -15,33 +16,32 @@ import '../../transactions/controllers/stock_transaction_controller.dart';
 import 'widgets/dashboard_greeting_clock.dart';
 import 'widgets/dashboard_recent_activities.dart';
 
-/// Palet warna Luxury Dark Gold untuk Dashboard InventoryPro.
+/// Palet warna dinamis untuk Dashboard InventoryPro.
 class _DashColors {
   _DashColors._();
 
-  static const Color bgPrimary = Color(0xFF080809);
-  static const Color sidebarBg = Color(0xFF0C0C0E);
-  static const Color bgSecondary = Color(0xFF121215);
-  static const Color cardBg = Color(0xFF16161A);
-  static const Color cardInner = Color(0xFF101013);
+  static AppThemeTokens get _t => AppThemeTokens.current;
 
-  static const Color goldPrimary = Color(0xFFD4AF37);
-  static const Color goldHighlight = Color(0xFFF3CE68);
-  static const Color goldDeep = Color(0xFF9E7718);
+  static Color get bgPrimary => _t.bgPrimary;
+  static Color get sidebarBg => _t.sidebarBg;
+  static Color get bgSecondary => _t.bgSecondary;
+  static Color get cardBg => _t.cardBg;
+  static Color get cardInner => _t.cardInner;
 
-  static const Color textPrimary = Color(0xFFFFFFFF);
-  static const Color textSecondary = Color(0xFFA1A1AA);
+  static Color get goldPrimary => _t.accentPrimary;
+  static Color get goldHighlight => _t.accentHighlight;
+  static Color get goldDeep => _t.accentDeep;
 
-  static const Color divider = Color(0xFF232328);
-  static const Color emeraldStock = Color(0xFF22C55E);
-  static const Color roseAlert = Color(0xFFEF4444);
-  static const Color blueInfo = Color(0xFF3B82F6);
+  static Color get textPrimary => _t.textPrimary;
+  static Color get textSecondary => _t.textSecondary;
+  static Color get textOnAccent => _t.textOnAccent;
 
-  static const LinearGradient goldGradient = LinearGradient(
-    begin: Alignment.centerLeft,
-    end: Alignment.centerRight,
-    colors: [Color(0xFFF3CE68), Color(0xFFD4AF37), Color(0xFFA67C1E)],
-  );
+  static Color get divider => _t.borderSubtle;
+  static Color get emeraldStock => _t.emeraldSafe;
+  static Color get roseAlert => _t.roseCritical;
+  static Color get blueInfo => _t.blueInfo;
+
+  static LinearGradient get goldGradient => _t.accentGradient;
 }
 
 /// Halaman utama Dashboard InventoryPro dengan desain Luxury Dark Gold.
@@ -101,7 +101,7 @@ class _DashboardPageState extends State<DashboardPage> {
               color: _DashColors.goldPrimary.withValues(alpha: 0.35),
             ),
           ),
-          title: const Row(
+          title: Row(
             children: [
               Icon(
                 Icons.logout_rounded,
@@ -120,7 +120,7 @@ class _DashboardPageState extends State<DashboardPage> {
               ),
             ],
           ),
-          content: const Text(
+          content: Text(
             'Apakah Anda yakin ingin keluar dari InventoryPro?',
             style: TextStyle(color: _DashColors.textSecondary, fontSize: 14),
           ),
@@ -140,7 +140,7 @@ class _DashboardPageState extends State<DashboardPage> {
               child: FilledButton(
                 style: FilledButton.styleFrom(
                   backgroundColor: Colors.transparent,
-                  foregroundColor: _DashColors.bgPrimary,
+                  foregroundColor: _DashColors.textOnAccent,
                   shadowColor: Colors.transparent,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(11),
@@ -164,34 +164,21 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   ThemeData _buildLuxuryDarkTheme(BuildContext context) {
-    final base = Theme.of(context);
-    return base.copyWith(
-      brightness: Brightness.dark,
-      scaffoldBackgroundColor: _DashColors.bgPrimary,
-      colorScheme: base.colorScheme.copyWith(
-        brightness: Brightness.dark,
-        primary: _DashColors.goldPrimary,
-        onPrimary: _DashColors.bgPrimary,
-        secondary: _DashColors.goldHighlight,
-        surface: _DashColors.cardBg,
-        onSurface: _DashColors.textPrimary,
-      ),
-    );
+    return AppThemes.buildThemeData(AppThemeTokens.of(context));
   }
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
+    return AppThemeBuilder(
+      builder: (context, tokens) => LayoutBuilder(
       builder: (context, viewport) {
         final screenWidth = viewport.maxWidth.isFinite
             ? viewport.maxWidth
             : MediaQuery.sizeOf(context).width;
         final showPermanentSidebar = screenWidth >= 1080;
 
-        return Theme(
-          data: _buildLuxuryDarkTheme(context),
-          child: Scaffold(
-            backgroundColor: _DashColors.bgPrimary,
+        return Scaffold(
+          backgroundColor: tokens.bgPrimary,
             drawer: showPermanentSidebar
                 ? null
                 : Drawer(
@@ -251,7 +238,7 @@ class _DashboardPageState extends State<DashboardPage> {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
+                      gradient: LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                         colors: [
@@ -268,10 +255,10 @@ class _DashboardPageState extends State<DashboardPage> {
                         width: 0.8,
                       ),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.inventory_2_rounded,
                       size: 19,
-                      color: _DashColors.bgPrimary,
+                      color: _DashColors.textOnAccent,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -280,7 +267,7 @@ class _DashboardPageState extends State<DashboardPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Text(
+                        Text(
                           'Dashboard InventoryPro',
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -291,7 +278,7 @@ class _DashboardPageState extends State<DashboardPage> {
                           ),
                         ),
                         if (screenWidth >= 520)
-                          const Text(
+                          Text(
                             'Manajemen Stok & Operasional Gudang',
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -330,7 +317,7 @@ class _DashboardPageState extends State<DashboardPage> {
                       onPressed: isBusy ? null : _refreshAll,
                       color: _DashColors.goldHighlight,
                       icon: isBusy
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 18,
                               height: 18,
                               child: CircularProgressIndicator(
@@ -595,7 +582,7 @@ class _DashboardPageState extends State<DashboardPage> {
                                         ),
                                       );
                                     }),
-                                    const _SectionHeader(
+                                    _SectionHeader(
                                       title: 'Ringkasan Stok Barang',
                                       subtitle:
                                           'Pantau total produk dan status ketersediaan stok',
@@ -648,9 +635,9 @@ class _DashboardPageState extends State<DashboardPage> {
             ),
           ],
         ),
-      ),
-    );
+      );
       },
+    ),
     );
   }
 }
@@ -659,11 +646,11 @@ class _DashboardPageState extends State<DashboardPage> {
 class _LuxuryNavAction extends StatefulWidget {
   const _LuxuryNavAction({
     required this.child,
-    this.hoverColor = _DashColors.goldPrimary,
+    this.hoverColor,
   });
 
   final Widget child;
-  final Color hoverColor;
+  final Color? hoverColor;
 
   @override
   State<_LuxuryNavAction> createState() => _LuxuryNavActionState();
@@ -674,6 +661,7 @@ class _LuxuryNavActionState extends State<_LuxuryNavAction> {
 
   @override
   Widget build(BuildContext context) {
+    final hoverColor = widget.hoverColor ?? _DashColors.goldPrimary;
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
@@ -683,12 +671,12 @@ class _LuxuryNavActionState extends State<_LuxuryNavAction> {
         margin: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
           color: _hovered
-              ? widget.hoverColor.withValues(alpha: 0.14)
+              ? hoverColor.withValues(alpha: 0.14)
               : _DashColors.bgSecondary.withValues(alpha: 0.9),
           borderRadius: BorderRadius.circular(11),
           border: Border.all(
             color: _hovered
-                ? widget.hoverColor.withValues(alpha: 0.45)
+                ? hoverColor.withValues(alpha: 0.45)
                 : _DashColors.goldPrimary.withValues(alpha: 0.16),
           ),
         ),
@@ -730,7 +718,7 @@ class _HeroWelcomeCard extends StatelessWidget {
           width: 60,
           height: 60,
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
+            gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
@@ -755,10 +743,10 @@ class _HeroWelcomeCard extends StatelessWidget {
           alignment: Alignment.center,
           child: Text(
             initial,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 25,
               fontWeight: FontWeight.w900,
-              color: _DashColors.bgPrimary,
+              color: _DashColors.textOnAccent,
             ),
           ),
         ),
@@ -772,7 +760,7 @@ class _HeroWelcomeCard extends StatelessWidget {
               Text(
                 userEmail,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   color: _DashColors.textSecondary,
                   fontSize: 13,
                 ),
@@ -813,7 +801,7 @@ class _HeroWelcomeCard extends StatelessWidget {
     final addButton = SaasActionButton(
       onPressed: onAddItem,
       backgroundColor: _DashColors.goldPrimary,
-      foregroundColor: _DashColors.bgPrimary,
+      foregroundColor: _DashColors.textOnAccent,
       gradient: _DashColors.goldGradient,
       borderRadius: 14,
       verticalPadding: 14,
@@ -823,14 +811,14 @@ class _HeroWelcomeCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          stops: [0.0, 0.60, 1.0],
+          stops: const [0.0, 0.60, 1.0],
           colors: [
-            Color(0xFF0E0E11),
+            _DashColors.cardBg,
             _DashColors.bgSecondary,
-            Color(0xFF1A160D),
+            Color.lerp(_DashColors.bgSecondary, _DashColors.goldPrimary, 0.10)!,
           ],
         ),
         borderRadius: BorderRadius.circular(20),
@@ -840,7 +828,7 @@ class _HeroWelcomeCard extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.36),
+            color: AppThemeTokens.of(context).shadowColor,
             blurRadius: 20,
             offset: const Offset(0, 10),
           ),
@@ -849,10 +837,10 @@ class _HeroWelcomeCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
-          // Latar ilustrasi gudang modern bertonasi gelap hangat & elegan
+          // Latar ilustrasi gudang modern menyesuaikan tema
           Positioned.fill(
             child: Opacity(
-              opacity: 0.16,
+              opacity: AppThemeTokens.of(context).isLight ? 0.06 : 0.16,
               child: ColorFiltered(
                 colorFilter: const ColorFilter.matrix(<double>[
                   0.36,
@@ -893,9 +881,17 @@ class _HeroWelcomeCard extends StatelessWidget {
                   begin: Alignment.centerLeft,
                   end: Alignment.centerRight,
                   colors: [
-                    _DashColors.bgPrimary.withValues(alpha: 0.88),
-                    _DashColors.bgSecondary.withValues(alpha: 0.65),
-                    const Color(0xFF1E190E).withValues(alpha: 0.72),
+                    _DashColors.cardBg.withValues(
+                      alpha: AppThemeTokens.of(context).isLight ? 0.92 : 0.88,
+                    ),
+                    _DashColors.bgSecondary.withValues(
+                      alpha: AppThemeTokens.of(context).isLight ? 0.82 : 0.65,
+                    ),
+                    Color.lerp(
+                      _DashColors.bgSecondary,
+                      _DashColors.goldPrimary,
+                      0.14,
+                    )!.withValues(alpha: 0.72),
                   ],
                 ),
               ),
@@ -1009,7 +1005,7 @@ class _StatusChip extends StatelessWidget {
             child: Text(
               label,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 color: _DashColors.textPrimary,
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
@@ -1030,9 +1026,10 @@ class _ErrorBannerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = AppThemeTokens.of(context);
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF281316),
+        color: t.roseCritical.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: _DashColors.roseAlert.withValues(alpha: 0.45),
@@ -1041,12 +1038,12 @@ class _ErrorBannerCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
         children: [
-          const Icon(Icons.error_outline_rounded, color: Color(0xFFFCA5A5)),
+          Icon(Icons.error_outline_rounded, color: t.roseText),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(color: Color(0xFFFEE2E2)),
+              style: TextStyle(color: _DashColors.textPrimary),
             ),
           ),
           TextButton(
@@ -1070,16 +1067,17 @@ class _SectionHeader extends StatelessWidget {
     required this.title,
     required this.subtitle,
     this.leadingIcon,
-    this.accentColor = _DashColors.goldHighlight,
+    this.accentColor,
   });
 
   final String title;
   final String subtitle;
   final IconData? leadingIcon;
-  final Color accentColor;
+  final Color? accentColor;
 
   @override
   Widget build(BuildContext context) {
+    final resolvedAccent = accentColor ?? _DashColors.goldHighlight;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1090,15 +1088,15 @@ class _SectionHeader extends StatelessWidget {
             decoration: BoxDecoration(
               color: _DashColors.bgSecondary,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: accentColor.withValues(alpha: 0.35)),
+              border: Border.all(color: resolvedAccent.withValues(alpha: 0.35)),
               boxShadow: [
                 BoxShadow(
-                  color: accentColor.withValues(alpha: 0.14),
+                  color: resolvedAccent.withValues(alpha: 0.14),
                   blurRadius: 8,
                 ),
               ],
             ),
-            child: Icon(leadingIcon, size: 17, color: accentColor),
+            child: Icon(leadingIcon, size: 17, color: resolvedAccent),
           ),
           const SizedBox(width: 10),
         ],
@@ -1117,7 +1115,7 @@ class _SectionHeader extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 subtitle,
-                style: const TextStyle(
+                style: TextStyle(
                   color: _DashColors.textSecondary,
                   fontSize: 12.5,
                 ),
@@ -1140,7 +1138,7 @@ class _SectionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [_DashColors.cardBg, _DashColors.bgSecondary],
@@ -1483,7 +1481,7 @@ class _KpiCardState extends State<_KpiCard> {
                         const SizedBox(height: 4),
                         Text(
                           widget.title,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w700,
                             color: _DashColors.textPrimary,
                             fontSize: 13.5,
@@ -1494,7 +1492,7 @@ class _KpiCardState extends State<_KpiCard> {
                           widget.subtitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: _DashColors.textSecondary,
                             fontSize: 12,
                           ),
@@ -1647,7 +1645,7 @@ class _StockItemRow extends StatelessWidget {
                     item.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w700,
                       color: _DashColors.textPrimary,
                       fontSize: 13.5,
@@ -1658,7 +1656,7 @@ class _StockItemRow extends StatelessWidget {
                     'SKU: ${item.sku} • ${item.categoryName ?? 'Tanpa Kategori'}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: _DashColors.textSecondary,
                       fontSize: 12,
                     ),
@@ -1715,7 +1713,7 @@ class _LowStockSection extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Expanded(
+              Expanded(
                 child: _SectionHeader(
                   title: 'Perlu Perhatian Stok',
                   subtitle:
@@ -1738,7 +1736,7 @@ class _LowStockSection extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           if (isLoading && allItems.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(vertical: 28),
               child: Center(
                 child: CircularProgressIndicator(
@@ -1772,7 +1770,7 @@ class _LowStockSection extends StatelessWidget {
                     showMinStock: true,
                   ),
                   if (i < lowStockItems.length - 1)
-                    const Divider(height: 14, color: _DashColors.divider),
+                    Divider(height: 14, color: _DashColors.divider),
                 ],
               ],
             ),
@@ -1799,7 +1797,7 @@ class _RecentItemsSection extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Expanded(
+              Expanded(
                 child: _SectionHeader(
                   title: 'Barang Terbaru',
                   subtitle: 'Daftar barang yang terakhir diperbarui',
@@ -1821,7 +1819,7 @@ class _RecentItemsSection extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           if (isLoading && allItems.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(vertical: 28),
               child: Center(
                 child: CircularProgressIndicator(
@@ -1847,7 +1845,7 @@ class _RecentItemsSection extends StatelessWidget {
                     showMinStock: false,
                   ),
                   if (i < recentItems.length - 1)
-                    const Divider(height: 14, color: _DashColors.divider),
+                    Divider(height: 14, color: _DashColors.divider),
                 ],
               ],
             ),
@@ -1901,7 +1899,7 @@ class _EmptyLowStockState extends StatelessWidget {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w700,
               color: _DashColors.textPrimary,
             ),
@@ -1910,7 +1908,7 @@ class _EmptyLowStockState extends StatelessWidget {
           Text(
             subtitle,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               color: _DashColors.textSecondary,
               fontSize: 12.5,
             ),
@@ -1920,7 +1918,7 @@ class _EmptyLowStockState extends StatelessWidget {
             SaasActionButton(
               onPressed: onAction,
               backgroundColor: _DashColors.goldPrimary,
-              foregroundColor: _DashColors.bgPrimary,
+              foregroundColor: _DashColors.textOnAccent,
               gradient: _DashColors.goldGradient,
               borderRadius: 12,
               verticalPadding: 12,
@@ -1983,8 +1981,8 @@ class _NotificationBellButton extends StatelessWidget {
                     fontSize: 10,
                     fontWeight: FontWeight.w800,
                     color: unreadCount > 0
-                        ? _DashColors.textPrimary
-                        : _DashColors.bgPrimary,
+                        ? Colors.white
+                        : _DashColors.textOnAccent,
                   ),
                 ),
               ),

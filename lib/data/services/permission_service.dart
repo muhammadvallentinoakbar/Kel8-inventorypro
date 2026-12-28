@@ -303,7 +303,7 @@ class PermissionService extends GetxService {
         ),
         content: Text(
           copy.rationaleMessage,
-          style: const TextStyle(
+          style: TextStyle(
             color: InventoryPalette.textMuted,
             height: 1.45,
           ),
@@ -370,7 +370,7 @@ class PermissionService extends GetxService {
         ),
         content: Text(
           copy.permanentlyDeniedMessage,
-          style: const TextStyle(
+          style: TextStyle(
             color: InventoryPalette.textMuted,
             height: 1.45,
           ),

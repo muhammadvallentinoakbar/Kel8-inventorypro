@@ -1,67 +1,48 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/theme/inventory_palette.dart';
 import '../../../../data/models/item_model.dart';
 import '../../../../widgets/item_image_box.dart';
 import '../../../../widgets/saas_motion.dart';
 
-/// Palet warna Luxury Dark Gold untuk form Transaksi Stok InventoryPro.
+/// Palet warna dinamis untuk form Transaksi Stok InventoryPro.
 class StockTxColors {
   StockTxColors._();
 
-  static const Color bgPrimary = Color(0xFF090909);
-  static const Color bgSecondary = Color(0xFF151515);
-  static const Color cardBg = Color(0xFF1C1C1C);
-  static const Color cardInner = Color(0xFF111111);
+  static AppThemeTokens get _t => AppThemeTokens.current;
 
-  static const Color goldPrimary = Color(0xFFD4AF37);
-  static const Color goldHighlight = Color(0xFFFFD978);
-  static const Color goldDeep = Color(0xFF9E7718);
+  static Color get bgPrimary => _t.bgPrimary;
+  static Color get bgSecondary => _t.bgSecondary;
+  static Color get cardBg => _t.cardBg;
+  static Color get cardInner => _t.cardInner;
 
-  static const Color textPrimary = Color(0xFFFFFFFF);
-  static const Color textSecondary = Color(0xFFA3A3A3);
-  static const Color inputBorder = Color(0xFF332D22);
+  static Color get goldPrimary => _t.accentPrimary;
+  static Color get goldHighlight => _t.accentHighlight;
+  static Color get goldDeep => _t.accentDeep;
 
-  static const Color emeraldIn = Color(0xFF22C55E);
-  static const Color emeraldText = Color(0xFF4ADE80);
-  static const Color roseOut = Color(0xFFF43F5E);
-  static const Color roseText = Color(0xFFFCA5A5);
-  static const Color amberLow = Color(0xFFF59E0B);
-  static const Color amberText = Color(0xFFFBBF24);
+  static Color get textPrimary => _t.textPrimary;
+  static Color get textSecondary => _t.textSecondary;
+  static Color get textOnAccent => _t.textOnAccent;
+  static Color get inputBorder => _t.inputBorder;
 
-  static const LinearGradient goldGradient = LinearGradient(
-    begin: Alignment.centerLeft,
-    end: Alignment.centerRight,
-    colors: [Color(0xFFFFD978), Color(0xFFD4AF37), Color(0xFFA67C1E)],
-  );
+  static Color get emeraldIn => _t.emeraldSafe;
+  static Color get emeraldText => _t.emeraldText;
+  static Color get roseOut => _t.roseCritical;
+  static Color get roseText => _t.roseText;
+  static Color get amberLow => _t.amberLow;
+  static Color get amberText => _t.amberText;
 
-  static const TextStyle inputTextStyle = TextStyle(
+  static LinearGradient get goldGradient => _t.accentGradient;
+
+  static TextStyle get inputTextStyle => TextStyle(
     color: textPrimary,
     fontSize: 14,
     fontWeight: FontWeight.w500,
   );
 
   static ThemeData buildLuxuryDarkTheme(BuildContext context) {
-    final base = Theme.of(context);
-    return base.copyWith(
-      brightness: Brightness.dark,
-      scaffoldBackgroundColor: bgPrimary,
-      canvasColor: cardBg,
-      colorScheme: base.colorScheme.copyWith(
-        brightness: Brightness.dark,
-        primary: goldPrimary,
-        onPrimary: bgPrimary,
-        secondary: goldHighlight,
-        surface: cardBg,
-        onSurface: textPrimary,
-        error: const Color(0xFFFCA5A5),
-      ),
-      textSelectionTheme: TextSelectionThemeData(
-        cursorColor: goldHighlight,
-        selectionColor: goldPrimary.withValues(alpha: 0.28),
-        selectionHandleColor: goldHighlight,
-      ),
-    );
+    return AppThemes.buildThemeData(AppThemeTokens.of(context));
   }
 
   static InputDecoration buildInputDecoration({
@@ -75,59 +56,62 @@ class StockTxColors {
       labelText: label,
       hintText: hint,
       suffixText: suffixText,
-      labelStyle: const TextStyle(
+      labelStyle: TextStyle(
         color: textSecondary,
         fontSize: 13.5,
         fontWeight: FontWeight.w500,
       ),
-      floatingLabelStyle: const TextStyle(
+      floatingLabelStyle: TextStyle(
         color: goldHighlight,
         fontSize: 13,
         fontWeight: FontWeight.w600,
       ),
-      hintStyle: const TextStyle(color: Color(0xFF6B665D), fontSize: 13.5),
-      suffixStyle: const TextStyle(
+      hintStyle: TextStyle(
+        color: textSecondary.withValues(alpha: 0.72),
+        fontSize: 13.5,
+      ),
+      suffixStyle: TextStyle(
         color: goldHighlight,
         fontWeight: FontWeight.w700,
         fontSize: 13,
       ),
-      errorStyle: const TextStyle(
-        color: Color(0xFFFCA5A5),
+      errorStyle: TextStyle(
+        color: roseText,
         fontSize: 11.5,
         fontWeight: FontWeight.w500,
       ),
       prefixIcon: IconTheme(
-        data: const IconThemeData(color: goldPrimary, size: 20),
+        data: IconThemeData(color: goldPrimary, size: 20),
         child: prefixIcon,
       ),
       suffixIcon: suffixIcon != null
           ? IconTheme(
-              data: const IconThemeData(color: goldHighlight, size: 20),
+              data: IconThemeData(color: goldHighlight, size: 20),
               child: suffixIcon,
             )
           : null,
       filled: true,
-      fillColor: bgSecondary,
+      fillColor: cardInner,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: inputBorder),
+        borderSide: BorderSide(color: inputBorder),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: inputBorder),
+        borderSide: BorderSide(color: inputBorder),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: goldHighlight, width: 1.7),
+        borderSide: BorderSide(color: goldHighlight, width: 1.7),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFFEF4444)),
+        borderSide: BorderSide(color: roseOut),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFFF87171), width: 1.7),
+        borderSide: BorderSide(color: roseText, width: 1.7),
       ),
     );
   }
@@ -157,9 +141,7 @@ class SelectedItemSummaryCard extends StatelessWidget {
     final statusBorder = isLow
         ? StockTxColors.amberLow
         : StockTxColors.emeraldIn;
-    final statusBg = isLow
-        ? const Color(0xFF2B1F08)
-        : const Color(0xFF0E291C);
+    final statusBg = statusBorder.withValues(alpha: 0.14);
 
     final validQty = transactionQuantity > 0 ? transactionQuantity : 0;
     final estimatedStock = isStockIn
@@ -219,7 +201,7 @@ class SelectedItemSummaryCard extends StatelessWidget {
                       item.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w800,
                         color: StockTxColors.textPrimary,
                         fontSize: 15.5,
@@ -233,30 +215,30 @@ class SelectedItemSummaryCard extends StatelessWidget {
                       children: [
                         Text(
                           'SKU: ${item.sku}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: StockTxColors.goldHighlight,
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        const Text(
+                        Text(
                           '•',
                           style: TextStyle(color: StockTxColors.textSecondary),
                         ),
                         Text(
                           item.categoryName ?? 'Tanpa Kategori',
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: StockTxColors.textSecondary,
                             fontSize: 12,
                           ),
                         ),
-                        const Text(
+                        Text(
                           '•',
                           style: TextStyle(color: StockTxColors.textSecondary),
                         ),
                         Text(
                           'Satuan: ${item.unit}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: StockTxColors.textSecondary,
                             fontSize: 12,
                           ),
@@ -292,7 +274,7 @@ class SelectedItemSummaryCard extends StatelessWidget {
                         ),
                         Text(
                           'Min: ${fmt.format(item.minStock)} ${item.unit}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11.5,
                             color: StockTxColors.textSecondary,
                           ),
@@ -359,7 +341,7 @@ class SelectedItemSummaryCard extends StatelessWidget {
                 return Row(
                   children: [
                     Expanded(child: currentTile),
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.symmetric(horizontal: 8),
                       child: Icon(
                         Icons.arrow_forward_rounded,
@@ -368,7 +350,7 @@ class SelectedItemSummaryCard extends StatelessWidget {
                       ),
                     ),
                     Expanded(child: deltaTile),
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.symmetric(horizontal: 8),
                       child: Icon(
                         Icons.drag_handle_rounded,
@@ -409,7 +391,7 @@ class _StockCalcMetric extends StatelessWidget {
           label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
+          style: TextStyle(
             color: StockTxColors.textSecondary,
             fontSize: 11,
             fontWeight: FontWeight.w500,
@@ -474,7 +456,7 @@ class TransactionItemDropdown extends StatelessWidget {
                 child: Text(
                   '${item.name} (${item.sku}) • Stok: ${item.stock} ${item.unit}',
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: StockTxColors.textPrimary),
+                  style: TextStyle(color: StockTxColors.textPrimary),
                 ),
               ),
             )
@@ -522,10 +504,10 @@ class TransactionDatePickerField extends StatelessWidget {
           }
           return null;
         }),
-        todayForegroundColor: const WidgetStatePropertyAll(
+        todayForegroundColor: WidgetStatePropertyAll(
           StockTxColors.goldHighlight,
         ),
-        todayBorder: const BorderSide(color: StockTxColors.goldPrimary),
+        todayBorder: BorderSide(color: StockTxColors.goldPrimary),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(22),
           side: BorderSide(
@@ -594,7 +576,7 @@ class TransactionDatePickerField extends StatelessWidget {
         ),
         child: Text(
           formatted,
-          style: const TextStyle(
+          style: TextStyle(
             fontWeight: FontWeight.w600,
             color: StockTxColors.textPrimary,
           ),

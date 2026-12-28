@@ -149,7 +149,7 @@ class _StockOutFormState extends State<StockOutForm> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF281316),
+                      color: StockTxColors.roseOut.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
                         color: StockTxColors.roseOut.withValues(alpha: 0.45),
@@ -157,7 +157,7 @@ class _StockOutFormState extends State<StockOutForm> {
                     ),
                     child: Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.warning_amber_rounded,
                           color: StockTxColors.roseText,
                         ),
@@ -165,8 +165,8 @@ class _StockOutFormState extends State<StockOutForm> {
                         Expanded(
                           child: Text(
                             'Stok tidak mencukupi. Tersedia ${selectedItem.stock} ${selectedItem.unit}, diminta $typedQty ${selectedItem.unit}.',
-                            style: const TextStyle(
-                              color: Color(0xFFFEE2E2),
+                            style: TextStyle(
+                              color: StockTxColors.textPrimary,
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
                             ),

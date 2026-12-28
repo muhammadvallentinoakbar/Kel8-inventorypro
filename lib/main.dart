@@ -4,6 +4,7 @@ import 'package:intl/date_symbol_data_local.dart';
 
 import 'app/routes/app_pages.dart';
 import 'app/routes/app_routes.dart';
+import 'core/theme/app_theme.dart';
 import 'data/local/local_inventory_store.dart';
 import 'data/local/local_store_factory.dart';
 import 'data/remote/supabase_service.dart';
@@ -31,6 +32,13 @@ Future<void> main() async {
 
 Future<void> _initializeDependencies() async {
   await initializeDateFormatting('id_ID', null);
+  if (!Get.isRegistered<ThemeController>()) {
+    final themeCtrl = Get.put<ThemeController>(
+      ThemeController(),
+      permanent: true,
+    );
+    await themeCtrl.loadSavedTheme();
+  }
   await SupabaseService.initializeOnce();
   if (!Get.isRegistered<SupabaseService>()) {
     Get.put<SupabaseService>(SupabaseService(), permanent: true);
@@ -137,14 +145,24 @@ class MyApp extends StatelessWidget {
   // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
-    return GetMaterialApp(
-      title: 'InventoryPro',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-      ),
-      initialRoute: _initialRoute,
-      getPages: AppPages.pages,
+    return ValueListenableBuilder<AppThemeTokens>(
+      valueListenable: AppThemeTokens.notifier,
+      builder: (context, tokens, _) {
+        final themeData = AppThemes.buildThemeData(tokens);
+        return GetMaterialApp(
+          title: 'InventoryPro',
+          debugShowCheckedModeBanner: false,
+          theme: themeData,
+          builder: (context, child) => AnimatedTheme(
+            data: themeData,
+            duration: const Duration(milliseconds: 260),
+            curve: Curves.easeOutCubic,
+            child: child ?? const SizedBox.shrink(),
+          ),
+          initialRoute: _initialRoute,
+          getPages: AppPages.pages,
+        );
+      },
     );
   }
 }

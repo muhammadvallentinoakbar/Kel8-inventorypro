@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import '../core/theme/inventory_palette.dart';
 import 'photo_drop_zone_stub.dart'
     if (dart.library.js_interop) 'photo_drop_zone_web.dart';
 
@@ -29,9 +30,9 @@ class PhotoDropZone extends StatefulWidget {
 }
 
 class _PhotoDropZoneState extends State<PhotoDropZone> {
-  static const Color _goldPrimary = Color(0xFFD4AF37);
-  static const Color _goldHighlight = Color(0xFFF3CE68);
-  static const Color _bgInner = Color(0xFF101013);
+  Color get _goldPrimary => AppThemeTokens.of(context).accentPrimary;
+  Color get _goldHighlight => AppThemeTokens.of(context).accentHighlight;
+  Color get _bgInner => AppThemeTokens.of(context).cardInner;
 
   bool _isPointerHovered = false;
   bool _isDragHovered = false;

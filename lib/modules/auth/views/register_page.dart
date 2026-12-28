@@ -127,7 +127,7 @@ class _RegisterPageState extends State<RegisterPage> {
             ),
             PasswordStrengthIndicator(
               password: _passwordController.text,
-              trackColor: const Color(0xFF282B36),
+              trackColor: InventoryAuthPalette.inputBorder,
               mutedColor: InventoryAuthPalette.textMuted,
             ),
             const SizedBox(height: 14),
@@ -175,7 +175,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 onPressed: _submit,
                 isLoading: _authController.isLoading.value,
                 backgroundColor: InventoryAuthPalette.goldPrimary,
-                foregroundColor: InventoryAuthPalette.obsidianBlack,
+                foregroundColor: InventoryAuthPalette.textOnAccent,
                 gradient: InventoryAuthPalette.ctaGradient,
                 borderRadius: 16,
                 icon: Icons.person_add_alt_1_rounded,
@@ -183,11 +183,11 @@ class _RegisterPageState extends State<RegisterPage> {
               ),
             ),
             const SizedBox(height: 12),
-            const Row(
+            Row(
               children: [
-                Expanded(child: Divider(color: Color(0xFF2B2D36))),
+                Expanded(child: Divider(color: InventoryAuthPalette.inputBorder)),
                 Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
                   child: Text(
                     'atau',
                     style: TextStyle(
@@ -197,7 +197,7 @@ class _RegisterPageState extends State<RegisterPage> {
                     ),
                   ),
                 ),
-                Expanded(child: Divider(color: Color(0xFF2B2D36))),
+                Expanded(child: Divider(color: InventoryAuthPalette.inputBorder)),
               ],
             ),
             const SizedBox(height: 6),
@@ -205,7 +205,7 @@ class _RegisterPageState extends State<RegisterPage> {
               alignment: WrapAlignment.center,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                const Text(
+                Text(
                   'Sudah punya akun?',
                   style: TextStyle(color: InventoryAuthPalette.textMuted),
                 ),

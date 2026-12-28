@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/routes/app_routes.dart';
+import '../../../core/theme/inventory_palette.dart';
 import '../../../data/models/item_model.dart';
 import '../../../data/models/stock_transaction_model.dart';
 import '../../../widgets/saas_motion.dart';
@@ -61,47 +62,23 @@ class _StockTransactionPageState extends State<StockTransactionPage> {
     }
   }
 
-  ThemeData _buildLuxuryDarkTheme(BuildContext context) {
-    final base = Theme.of(context);
-    return base.copyWith(
-      brightness: Brightness.dark,
-      scaffoldBackgroundColor: StockTxColors.bgPrimary,
-      canvasColor: StockTxColors.cardBg,
-      colorScheme: base.colorScheme.copyWith(
-        brightness: Brightness.dark,
-        primary: StockTxColors.goldPrimary,
-        onPrimary: StockTxColors.bgPrimary,
-        secondary: StockTxColors.goldHighlight,
-        surface: StockTxColors.cardBg,
-        onSurface: StockTxColors.textPrimary,
-        error: const Color(0xFFFCA5A5),
-      ),
-      textSelectionTheme: TextSelectionThemeData(
-        cursorColor: StockTxColors.goldHighlight,
-        selectionColor: StockTxColors.goldPrimary.withValues(alpha: 0.28),
-        selectionHandleColor: StockTxColors.goldHighlight,
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Theme(
-      data: _buildLuxuryDarkTheme(context),
-      child: Scaffold(
-        backgroundColor: StockTxColors.bgPrimary,
+    return AppThemeBuilder(
+      builder: (context, tokens) => Scaffold(
+        backgroundColor: tokens.bgPrimary,
         appBar: AppBar(
-          backgroundColor: StockTxColors.bgPrimary,
-          foregroundColor: StockTxColors.textPrimary,
+          backgroundColor: tokens.sidebarBg,
+          foregroundColor: tokens.textPrimary,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
           toolbarHeight: 68,
           flexibleSpace: Container(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Color(0xFF060606), Color(0xFF101010)],
+                colors: [tokens.sidebarBg, tokens.bgSecondary],
               ),
             ),
           ),
@@ -132,7 +109,7 @@ class _StockTransactionPageState extends State<StockTransactionPage> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
+                  gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
@@ -154,14 +131,14 @@ class _StockTransactionPageState extends State<StockTransactionPage> {
                     ),
                   ],
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.swap_vert_rounded,
                   size: 19,
-                  color: StockTxColors.bgPrimary,
+                  color: StockTxColors.textOnAccent,
                 ),
               ),
               const SizedBox(width: 12),
-              const Flexible(
+              Flexible(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -233,7 +210,7 @@ class _StockTransactionPageState extends State<StockTransactionPage> {
                   return Obx(() {
                     if (_itemController.isLoading.value &&
                         _itemController.items.isEmpty) {
-                      return const Center(
+                      return Center(
                         child: CircularProgressIndicator(
                           color: StockTxColors.goldHighlight,
                         ),
@@ -428,14 +405,14 @@ class _StockTransactionPageState extends State<StockTransactionPage> {
                   color: StockTxColors.goldPrimary.withValues(alpha: 0.35),
                 ),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.inventory_2_outlined,
                 size: 48,
                 color: StockTxColors.goldHighlight,
               ),
             ),
             const SizedBox(height: 14),
-            const Text(
+            Text(
               'Belum ada data barang',
               style: TextStyle(
                 fontWeight: FontWeight.w800,
@@ -444,7 +421,7 @@ class _StockTransactionPageState extends State<StockTransactionPage> {
               ),
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Tambahkan barang terlebih dahulu sebelum mencatat transaksi stok masuk atau keluar.',
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -525,7 +502,7 @@ class _StockTransactionPageState extends State<StockTransactionPage> {
                       isIn
                           ? 'Catat penambahan stok barang ke gudang'
                           : 'Catat pengeluaran stok barang dengan validasi ketersediaan',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: StockTxColors.textSecondary,
                         fontSize: 13,
                       ),
@@ -634,7 +611,7 @@ class _TransactionOverviewBanner extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           stops: [0.0, 0.55, 1.0],
@@ -729,14 +706,14 @@ class _TransactionOverviewBanner extends StatelessWidget {
                         isIn
                             ? 'Operasional Stok Masuk Gudang'
                             : 'Operasional Stok Keluar Gudang',
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: StockTxColors.textPrimary,
                           fontWeight: FontWeight.w800,
                           fontSize: 16,
                         ),
                       ),
                       const SizedBox(height: 3),
-                      const Text(
+                      Text(
                         'Setiap transaksi tercatat atomik dan langsung memperbarui saldo stok.',
                         style: TextStyle(
                           color: StockTxColors.textSecondary,
@@ -830,7 +807,7 @@ class _HeaderStatChip extends StatelessWidget {
         children: [
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               color: StockTxColors.textSecondary,
               fontSize: 10.5,
               fontWeight: FontWeight.w600,
@@ -890,7 +867,7 @@ class _RecentActivitySidebar extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Row(
+              Row(
                 children: [
                   Icon(
                     Icons.receipt_long_rounded,
@@ -934,7 +911,7 @@ class _RecentActivitySidebar extends StatelessWidget {
                   color: StockTxColors.goldPrimary.withValues(alpha: 0.16),
                 ),
               ),
-              child: const Text(
+              child: Text(
                 'Belum ada transaksi tercatat. Simpan form di kanan untuk melihat aktivitas terbaru.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
@@ -996,7 +973,7 @@ class _MiniActivityRow extends StatelessWidget {
                 tx.itemName ?? 'Barang',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   color: StockTxColors.textPrimary,
                   fontWeight: FontWeight.w700,
                   fontSize: 12.5,
@@ -1006,7 +983,7 @@ class _MiniActivityRow extends StatelessWidget {
                 '${tx.itemSku ?? '-'} • $fmtDate',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   color: StockTxColors.textSecondary,
                   fontSize: 11,
                 ),
@@ -1145,7 +1122,7 @@ class _TransactionModeCardState extends State<_TransactionModeCard> {
                           widget.subtitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             color: StockTxColors.textSecondary,
                           ),

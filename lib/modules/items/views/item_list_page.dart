@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/routes/app_routes.dart';
+import '../../../core/theme/inventory_palette.dart';
 import '../../../data/models/item_model.dart';
 import '../../../widgets/inventory_navigation_sidebar.dart';
 import '../../../widgets/item_image_box.dart';
@@ -14,35 +15,33 @@ import '../../notifications/controllers/notification_controller.dart';
 import '../../sync/controllers/sync_controller.dart';
 import '../controllers/item_controller.dart';
 
-/// Palet warna Premium Dark Luxury Black & Gold untuk halaman Daftar Barang.
+/// Palet warna dinamis untuk halaman Daftar Barang.
 class _ListColors {
   _ListColors._();
 
-  static const Color bgPrimary = Color(0xFF080809);
-  static const Color sidebarBg = Color(0xFF0C0C0E);
-  static const Color bgSecondary = Color(0xFF121215);
-  static const Color cardBg = Color(0xFF16161A);
-  static const Color cardInner = Color(0xFF101013);
+  static AppThemeTokens get _t => AppThemeTokens.current;
 
-  static const Color goldPrimary = Color(0xFFD4AF37);
-  static const Color goldHighlight = Color(0xFFF3CE68);
-  static const Color goldDeep = Color(0xFF9E7718);
+  static Color get sidebarBg => _t.sidebarBg;
+  static Color get bgSecondary => _t.bgSecondary;
+  static Color get cardBg => _t.cardBg;
+  static Color get cardInner => _t.cardInner;
 
-  static const Color textPrimary = Color(0xFFFFFFFF);
-  static const Color textSecondary = Color(0xFFA1A1AA);
+  static Color get goldPrimary => _t.accentPrimary;
+  static Color get goldHighlight => _t.accentHighlight;
+  static Color get goldDeep => _t.accentDeep;
 
-  static const Color emeraldSafe = Color(0xFF22C55E);
-  static const Color emeraldText = Color(0xFF4ADE80);
-  static const Color amberLow = Color(0xFFF59E0B);
-  static const Color amberText = Color(0xFFFBBF24);
-  static const Color roseCritical = Color(0xFFEF4444);
-  static const Color roseText = Color(0xFFFCA5A5);
+  static Color get textPrimary => _t.textPrimary;
+  static Color get textSecondary => _t.textSecondary;
+  static Color get textOnAccent => _t.textOnAccent;
 
-  static const LinearGradient goldGradient = LinearGradient(
-    begin: Alignment.centerLeft,
-    end: Alignment.centerRight,
-    colors: [Color(0xFFF3CE68), Color(0xFFD4AF37), Color(0xFFA67C1E)],
-  );
+  static Color get emeraldSafe => _t.emeraldSafe;
+  static Color get emeraldText => _t.emeraldText;
+  static Color get amberLow => _t.amberLow;
+  static Color get amberText => _t.amberText;
+  static Color get roseCritical => _t.roseCritical;
+  static Color get roseText => _t.roseText;
+
+  static LinearGradient get goldGradient => _t.accentGradient;
 }
 
 enum _ItemSortOption {
@@ -106,25 +105,7 @@ class _ItemListPageState extends State<ItemListPage> {
   }
 
   ThemeData _buildLuxuryDarkTheme(BuildContext context) {
-    final base = Theme.of(context);
-    return base.copyWith(
-      brightness: Brightness.dark,
-      scaffoldBackgroundColor: _ListColors.bgPrimary,
-      canvasColor: _ListColors.cardBg,
-      colorScheme: base.colorScheme.copyWith(
-        brightness: Brightness.dark,
-        primary: _ListColors.goldPrimary,
-        onPrimary: _ListColors.bgPrimary,
-        secondary: _ListColors.goldHighlight,
-        surface: _ListColors.cardBg,
-        onSurface: _ListColors.textPrimary,
-      ),
-      textSelectionTheme: TextSelectionThemeData(
-        cursorColor: _ListColors.goldHighlight,
-        selectionColor: _ListColors.goldPrimary.withValues(alpha: 0.28),
-        selectionHandleColor: _ListColors.goldHighlight,
-      ),
-    );
+    return AppThemes.buildThemeData(AppThemeTokens.of(context));
   }
 
   List<String> _availableRacks(List<ItemModel> allItems) {
@@ -201,7 +182,7 @@ class _ItemListPageState extends State<ItemListPage> {
               color: _ListColors.goldPrimary.withValues(alpha: 0.28),
             ),
           ),
-          title: const Row(
+          title: Row(
             children: [
               Icon(
                 Icons.logout_rounded,
@@ -220,7 +201,7 @@ class _ItemListPageState extends State<ItemListPage> {
               ),
             ],
           ),
-          content: const Text(
+          content: Text(
             'Apakah Anda yakin ingin keluar dari InventoryPro?',
             style: TextStyle(color: _ListColors.textSecondary, fontSize: 14),
           ),
@@ -240,7 +221,7 @@ class _ItemListPageState extends State<ItemListPage> {
               child: FilledButton(
                 style: FilledButton.styleFrom(
                   backgroundColor: Colors.transparent,
-                  foregroundColor: _ListColors.bgPrimary,
+                  foregroundColor: _ListColors.textOnAccent,
                   shadowColor: Colors.transparent,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(11),
@@ -273,7 +254,7 @@ class _ItemListPageState extends State<ItemListPage> {
             color: _ListColors.goldPrimary.withValues(alpha: 0.28),
           ),
         ),
-        title: const Row(
+        title: Row(
           children: [
             Icon(
               Icons.warning_amber_rounded,
@@ -297,7 +278,7 @@ class _ItemListPageState extends State<ItemListPage> {
           item.hasTransactions
               ? 'Barang "${item.name}" memiliki riwayat transaksi sehingga akan dinonaktifkan (soft delete). Lanjutkan?'
               : 'Apakah Anda yakin ingin menghapus "${item.name}"? Jika barang memiliki riwayat transaksi, barang akan dinonaktifkan otomatis.',
-          style: const TextStyle(
+          style: TextStyle(
             color: _ListColors.textSecondary,
             fontSize: 13.5,
             height: 1.45,
@@ -361,7 +342,8 @@ class _ItemListPageState extends State<ItemListPage> {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
+    return AppThemeBuilder(
+      builder: (context, tokens) => LayoutBuilder(
       builder: (context, viewport) {
         final screenWidth = viewport.maxWidth.isFinite
             ? viewport.maxWidth
@@ -369,10 +351,8 @@ class _ItemListPageState extends State<ItemListPage> {
         final showPermanentSidebar = screenWidth >= 1080;
         final canPop = Navigator.of(context).canPop();
 
-        return Theme(
-          data: _buildLuxuryDarkTheme(context),
-          child: Scaffold(
-            backgroundColor: _ListColors.bgPrimary,
+        return Scaffold(
+          backgroundColor: tokens.bgPrimary,
             drawer: showPermanentSidebar
                 ? null
                 : Drawer(
@@ -432,7 +412,7 @@ class _ItemListPageState extends State<ItemListPage> {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
+                      gradient: LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                         colors: [
@@ -447,10 +427,10 @@ class _ItemListPageState extends State<ItemListPage> {
                         width: 0.8,
                       ),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.inventory_2_rounded,
                       size: 19,
-                      color: _ListColors.bgPrimary,
+                      color: _ListColors.textOnAccent,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -459,7 +439,7 @@ class _ItemListPageState extends State<ItemListPage> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Daftar Barang',
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -470,7 +450,7 @@ class _ItemListPageState extends State<ItemListPage> {
                           ),
                         ),
                         if (screenWidth >= 520)
-                          const Text(
+                          Text(
                             'Manajemen Katalog & Stok InventoryPro',
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -867,9 +847,9 @@ class _ItemListPageState extends State<ItemListPage> {
                 ),
               ],
             ),
-          ),
-        );
+          );
       },
+    ),
     );
   }
 }
@@ -887,16 +867,17 @@ class _CatalogHeaderBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = AppThemeTokens.of(context);
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          stops: [0.0, 0.60, 1.0],
+          stops: const [0.0, 0.60, 1.0],
           colors: [
-            Color(0xFF0E0E11),
+            _ListColors.cardBg,
             _ListColors.bgSecondary,
-            Color(0xFF1A160D),
+            Color.lerp(_ListColors.bgSecondary, _ListColors.goldPrimary, 0.10)!,
           ],
         ),
         borderRadius: BorderRadius.circular(20),
@@ -906,7 +887,7 @@ class _CatalogHeaderBanner extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.36),
+            color: t.shadowColor,
             blurRadius: 20,
             offset: const Offset(0, 10),
           ),
@@ -917,7 +898,7 @@ class _CatalogHeaderBanner extends StatelessWidget {
         children: [
           Positioned.fill(
             child: Opacity(
-              opacity: 0.14,
+              opacity: t.isLight ? 0.05 : 0.14,
               child: ColorFiltered(
                 colorFilter: const ColorFilter.matrix(<double>[
                   0.36, 0.48, 0.16, 0, 0,
@@ -942,9 +923,15 @@ class _CatalogHeaderBanner extends StatelessWidget {
                   begin: Alignment.centerLeft,
                   end: Alignment.centerRight,
                   colors: [
-                    _ListColors.bgPrimary.withValues(alpha: 0.90),
-                    _ListColors.bgSecondary.withValues(alpha: 0.72),
-                    const Color(0xFF1B160C).withValues(alpha: 0.78),
+                    _ListColors.cardBg.withValues(alpha: t.isLight ? 0.92 : 0.90),
+                    _ListColors.bgSecondary.withValues(
+                      alpha: t.isLight ? 0.84 : 0.72,
+                    ),
+                    Color.lerp(
+                      _ListColors.bgSecondary,
+                      _ListColors.goldPrimary,
+                      0.14,
+                    )!.withValues(alpha: 0.78),
                   ],
                 ),
               ),
@@ -961,15 +948,7 @@ class _CatalogHeaderBanner extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(11),
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            _ListColors.goldHighlight,
-                            _ListColors.goldPrimary,
-                            _ListColors.goldDeep,
-                          ],
-                        ),
+                        gradient: _ListColors.goldGradient,
                         borderRadius: BorderRadius.circular(13),
                         border: Border.all(
                           color: _ListColors.goldHighlight.withValues(
@@ -978,9 +957,9 @@ class _CatalogHeaderBanner extends StatelessWidget {
                           width: 0.8,
                         ),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.warehouse_rounded,
-                        color: _ListColors.bgPrimary,
+                        color: _ListColors.textOnAccent,
                         size: 22,
                       ),
                     ),
@@ -996,7 +975,7 @@ class _CatalogHeaderBanner extends StatelessWidget {
                               InkWell(
                                 borderRadius: BorderRadius.circular(6),
                                 onTap: onNavigateDashboard,
-                                child: const Text(
+                                child: Text(
                                   'Dashboard',
                                   style: TextStyle(
                                     color: _ListColors.textSecondary,
@@ -1005,7 +984,7 @@ class _CatalogHeaderBanner extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                              const Text.rich(
+                              Text.rich(
                                 TextSpan(
                                   text: '/  ',
                                   style: TextStyle(
@@ -1032,7 +1011,7 @@ class _CatalogHeaderBanner extends StatelessWidget {
                             spacing: 10,
                             runSpacing: 6,
                             children: [
-                              const Text(
+                              Text(
                                 'Katalog Inventaris Barang',
                                 style: TextStyle(
                                   color: _ListColors.textPrimary,
@@ -1050,7 +1029,7 @@ class _CatalogHeaderBanner extends StatelessWidget {
                             ],
                           ),
                           const SizedBox(height: 4),
-                          const Text(
+                          Text(
                             'Kelola seluruh SKU, lokasi rak, kategori, dan kondisi stok secara real-time.',
                             style: TextStyle(
                               color: _ListColors.textSecondary,
@@ -1317,7 +1296,7 @@ class _SummaryStatCardState extends State<_SummaryStatCard> {
                               widget.title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: _ListColors.textSecondary,
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w600,
@@ -1340,7 +1319,7 @@ class _SummaryStatCardState extends State<_SummaryStatCard> {
                               widget.subtitle,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: _ListColors.textSecondary,
                                 fontSize: 10.5,
                               ),
@@ -1406,7 +1385,7 @@ class _FilterControlPanel extends StatelessWidget {
         child: TextField(
           controller: searchController,
           onChanged: onSearchChanged,
-          style: const TextStyle(
+          style: TextStyle(
             color: _ListColors.textPrimary,
             fontSize: 14,
             fontWeight: FontWeight.w500,
@@ -1418,7 +1397,7 @@ class _FilterControlPanel extends StatelessWidget {
               color: Color(0xFF71717A),
               fontSize: 13.5,
             ),
-            prefixIcon: const Icon(
+            prefixIcon: Icon(
               Icons.search_rounded,
               color: _ListColors.goldHighlight,
               size: 20,
@@ -1454,7 +1433,7 @@ class _FilterControlPanel extends StatelessWidget {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(
+              borderSide: BorderSide(
                 color: _ListColors.goldHighlight,
                 width: 1.5,
               ),
@@ -1501,7 +1480,7 @@ class _FilterControlPanel extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [_ListColors.cardBg, _ListColors.bgSecondary],
@@ -1557,7 +1536,7 @@ class _FilterControlPanel extends StatelessWidget {
           const SizedBox(height: 14),
           Row(
             children: [
-              const Text(
+              Text(
                 'Kategori',
                 style: TextStyle(
                   color: _ListColors.textSecondary,
@@ -1605,7 +1584,7 @@ class _FilterControlPanel extends StatelessWidget {
                 const SizedBox(width: 12),
                 Text(
                   'Menampilkan $shownCount dari $totalCount barang',
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: _ListColors.textSecondary,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -1617,7 +1596,7 @@ class _FilterControlPanel extends StatelessWidget {
           const SizedBox(height: 10),
           Row(
             children: [
-              const Text(
+              Text(
                 'Status',
                 style: TextStyle(
                   color: _ListColors.textSecondary,
@@ -1644,15 +1623,21 @@ class _FilterControlPanel extends StatelessWidget {
                             case ItemStockStatusFilter.all:
                               activeColor = _ListColors.goldPrimary;
                               activeTextColor = _ListColors.goldHighlight;
-                              activeBgColor = const Color(0xFF251E0D);
+                              activeBgColor = _ListColors.goldPrimary.withValues(
+                                alpha: 0.14,
+                              );
                             case ItemStockStatusFilter.safe:
                               activeColor = _ListColors.emeraldSafe;
                               activeTextColor = _ListColors.emeraldText;
-                              activeBgColor = const Color(0xFF0E261A);
+                              activeBgColor = _ListColors.emeraldSafe.withValues(
+                                alpha: 0.14,
+                              );
                             case ItemStockStatusFilter.low:
                               activeColor = _ListColors.amberLow;
                               activeTextColor = _ListColors.amberText;
-                              activeBgColor = const Color(0xFF2B1E08);
+                              activeBgColor = _ListColors.amberLow.withValues(
+                                alpha: 0.14,
+                              );
                           }
 
                           return Padding(
@@ -1692,7 +1677,7 @@ class _FilterControlPanel extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               'Menampilkan $shownCount dari $totalCount barang',
-              style: const TextStyle(
+              style: TextStyle(
                 color: _ListColors.textSecondary,
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,
@@ -1742,12 +1727,12 @@ class _LuxuryDropdownBox<T> extends StatelessWidget {
                 value: value,
                 isExpanded: true,
                 dropdownColor: _ListColors.cardBg,
-                icon: const Icon(
+                icon: Icon(
                   Icons.keyboard_arrow_down_rounded,
                   color: _ListColors.goldHighlight,
                   size: 18,
                 ),
-                style: const TextStyle(
+                style: TextStyle(
                   color: _ListColors.textPrimary,
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
@@ -1809,7 +1794,7 @@ class _DesktopItemsTable extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [_ListColors.cardBg, _ListColors.bgSecondary],
@@ -1894,7 +1879,7 @@ class _TableHeaderText extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text.toUpperCase(),
-      style: const TextStyle(
+      style: TextStyle(
         color: _ListColors.goldHighlight,
         fontSize: 11,
         fontWeight: FontWeight.w800,
@@ -1979,7 +1964,7 @@ class _DesktopTableRowState extends State<_DesktopTableRow> {
                         item.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: _ListColors.textPrimary,
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
@@ -1993,7 +1978,7 @@ class _DesktopTableRowState extends State<_DesktopTableRow> {
                         children: [
                           Text(
                             'SKU: ${item.sku}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: _ListColors.textSecondary,
                               fontSize: 12,
                               fontWeight: FontWeight.w500,
@@ -2014,7 +1999,7 @@ class _DesktopTableRowState extends State<_DesktopTableRow> {
                                   ),
                                 ),
                               ),
-                              child: const Text(
+                              child: Text(
                                 'Belum Sync',
                                 style: TextStyle(
                                   fontSize: 10,
@@ -2035,7 +2020,7 @@ class _DesktopTableRowState extends State<_DesktopTableRow> {
                     item.categoryName ?? 'Tanpa Kategori',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: _ListColors.textPrimary,
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -2098,7 +2083,7 @@ class _DesktopTableRowState extends State<_DesktopTableRow> {
                     '${fmt.format(item.minStock)} ${item.unit}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: _ListColors.textSecondary,
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
@@ -2247,7 +2232,7 @@ class _LuxuryPaginationBar extends StatelessWidget {
 
     final infoText = Text(
       'Menampilkan $startIndex–$endIndex dari $totalItems data',
-      style: const TextStyle(
+      style: TextStyle(
         color: _ListColors.textSecondary,
         fontSize: 12.5,
         fontWeight: FontWeight.w600,
@@ -2262,7 +2247,7 @@ class _LuxuryPaginationBar extends StatelessWidget {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
+            Text(
               'Per halaman:',
               style: TextStyle(
                 color: _ListColors.textSecondary,
@@ -2284,12 +2269,12 @@ class _LuxuryPaginationBar extends StatelessWidget {
                 child: DropdownButton<int>(
                   value: safeRowsPerPage,
                   dropdownColor: _ListColors.cardBg,
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.keyboard_arrow_down_rounded,
                     color: _ListColors.goldHighlight,
                     size: 16,
                   ),
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: _ListColors.textPrimary,
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
@@ -2444,7 +2429,7 @@ class _PageNumberPill extends StatelessWidget {
             '$pageNumber',
             style: TextStyle(
               color: isActive
-                  ? _ListColors.bgPrimary
+                  ? _ListColors.textOnAccent
                   : _ListColors.textPrimary,
               fontSize: 12.5,
               fontWeight: FontWeight.w800,
@@ -2578,12 +2563,12 @@ class _GoldGradientButtonState extends State<_GoldGradientButton> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(widget.icon, size: 18, color: _ListColors.bgPrimary),
+                    Icon(widget.icon, size: 18, color: _ListColors.textOnAccent),
                     const SizedBox(width: 7),
                     Text(
                       widget.label,
-                      style: const TextStyle(
-                        color: _ListColors.bgPrimary,
+                      style: TextStyle(
+                        color: _ListColors.textOnAccent,
                         fontWeight: FontWeight.w800,
                         fontSize: 13,
                       ),
@@ -2644,7 +2629,7 @@ class _LuxuryAppBarIconButtonState extends State<_LuxuryAppBarIconButton> {
             ),
           ),
           child: widget.isLoading
-              ? const SizedBox(
+              ? SizedBox(
                   width: 18,
                   height: 18,
                   child: CircularProgressIndicator(
@@ -2707,7 +2692,7 @@ class _GoldGradientFabState extends State<_GoldGradientFab> {
             color: Colors.transparent,
             child: InkWell(
               onTap: widget.onPressed,
-              splashColor: _ListColors.bgPrimary.withValues(alpha: 0.14),
+              splashColor: _ListColors.textOnAccent.withValues(alpha: 0.14),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 18,
@@ -2716,12 +2701,12 @@ class _GoldGradientFabState extends State<_GoldGradientFab> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(widget.icon, color: _ListColors.bgPrimary, size: 20),
+                    Icon(widget.icon, color: _ListColors.textOnAccent, size: 20),
                     const SizedBox(width: 8),
                     Text(
                       widget.label,
-                      style: const TextStyle(
-                        color: _ListColors.bgPrimary,
+                      style: TextStyle(
+                        color: _ListColors.textOnAccent,
                         fontWeight: FontWeight.w800,
                         fontSize: 13.5,
                       ),
@@ -2753,7 +2738,7 @@ class _EmptyCatalogCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(28),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [_ListColors.cardBg, _ListColors.bgSecondary],
@@ -2802,7 +2787,7 @@ class _EmptyCatalogCard extends StatelessWidget {
                 ? 'Coba ubah kata kunci pencarian atau filter kategori.'
                 : 'Tambahkan barang pertama Anda untuk mulai memantau stok.',
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               color: _ListColors.textSecondary,
               fontSize: 13.5,
             ),
@@ -2814,7 +2799,7 @@ class _EmptyCatalogCard extends StatelessWidget {
             SaasActionButton(
               onPressed: onAddItem,
               backgroundColor: _ListColors.goldPrimary,
-              foregroundColor: _ListColors.bgPrimary,
+              foregroundColor: _ListColors.textOnAccent,
               gradient: _ListColors.goldGradient,
               borderRadius: 12,
               verticalPadding: 13,
@@ -2833,18 +2818,18 @@ class _LuxuryFilterPill extends StatefulWidget {
     required this.isSelected,
     required this.onTap,
     this.useGoldGradientWhenSelected = true,
-    this.activeBorderColor = _ListColors.goldHighlight,
-    this.activeTextColor = _ListColors.bgPrimary,
-    this.activeBackgroundColor = _ListColors.cardBg,
+    this.activeBorderColor,
+    this.activeTextColor,
+    this.activeBackgroundColor,
   });
 
   final String label;
   final bool isSelected;
   final VoidCallback onTap;
   final bool useGoldGradientWhenSelected;
-  final Color activeBorderColor;
-  final Color activeTextColor;
-  final Color activeBackgroundColor;
+  final Color? activeBorderColor;
+  final Color? activeTextColor;
+  final Color? activeBackgroundColor;
 
   @override
   State<_LuxuryFilterPill> createState() => _LuxuryFilterPillState();
@@ -2857,6 +2842,9 @@ class _LuxuryFilterPillState extends State<_LuxuryFilterPill> {
   Widget build(BuildContext context) {
     final useGoldGradient =
         widget.isSelected && widget.useGoldGradientWhenSelected;
+    final activeBorder = widget.activeBorderColor ?? _ListColors.goldHighlight;
+    final activeBg = widget.activeBackgroundColor ?? _ListColors.cardBg;
+    final activeText = widget.activeTextColor ?? _ListColors.textOnAccent;
 
     return MouseRegion(
       cursor: SystemMouseCursors.click,
@@ -2874,14 +2862,14 @@ class _LuxuryFilterPillState extends State<_LuxuryFilterPill> {
             color: useGoldGradient
                 ? null
                 : (widget.isSelected
-                      ? widget.activeBackgroundColor
+                      ? activeBg
                       : (_hovered
-                            ? const Color(0xFF1F1E1A)
+                            ? AppThemeTokens.of(context).hoverSurface
                             : _ListColors.cardInner)),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: widget.isSelected
-                  ? widget.activeBorderColor
+                  ? activeBorder
                   : (_hovered
                         ? _ListColors.goldPrimary.withValues(alpha: 0.38)
                         : _ListColors.goldPrimary.withValues(alpha: 0.18)),
@@ -2891,7 +2879,7 @@ class _LuxuryFilterPillState extends State<_LuxuryFilterPill> {
             widget.label,
             style: TextStyle(
               color: widget.isSelected
-                  ? widget.activeTextColor
+                  ? activeText
                   : (_hovered
                         ? _ListColors.textPrimary
                         : _ListColors.textSecondary),
@@ -3046,7 +3034,7 @@ class _ItemCardState extends State<_ItemCard> {
                                     item.name,
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontWeight: FontWeight.w800,
                                       fontSize: 15,
                                       color: _ListColors.textPrimary,
@@ -3064,7 +3052,7 @@ class _ItemCardState extends State<_ItemCard> {
                             const SizedBox(height: 5),
                             Text(
                               'SKU: ${item.sku} • ${item.categoryName ?? 'Tanpa Kategori'}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: _ListColors.textSecondary,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
@@ -3089,7 +3077,7 @@ class _ItemCardState extends State<_ItemCard> {
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const Icon(
+                                    Icon(
                                       Icons.shelves,
                                       size: 11.5,
                                       color: _ListColors.goldPrimary,
@@ -3097,7 +3085,7 @@ class _ItemCardState extends State<_ItemCard> {
                                     const SizedBox(width: 4),
                                     Text(
                                       item.rackLocation!,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w600,
                                         color: _ListColors.textSecondary,
@@ -3135,7 +3123,7 @@ class _ItemCardState extends State<_ItemCard> {
                             children: [
                               Text(
                                 'Stok: ${fmt.format(item.stock)} ${item.unit}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.w800,
                                   fontSize: 12.5,
                                   color: _ListColors.textPrimary,
@@ -3144,7 +3132,7 @@ class _ItemCardState extends State<_ItemCard> {
                               ),
                               Text(
                                 'Min: ${fmt.format(item.minStock)} ${item.unit}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
                                   color: _ListColors.textSecondary,
                                   fontFeatures: [FontFeature.tabularFigures()],
@@ -3165,7 +3153,7 @@ class _ItemCardState extends State<_ItemCard> {
                                       ),
                                     ),
                                   ),
-                                  child: const Text(
+                                  child: Text(
                                     'Belum Sync',
                                     style: TextStyle(
                                       fontSize: 10.5,

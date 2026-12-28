@@ -3,36 +3,36 @@ import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/routes/app_routes.dart';
+import '../../../core/theme/inventory_palette.dart';
 import '../../../data/models/stock_transaction_model.dart';
 import '../../../widgets/saas_motion.dart';
 import '../controllers/stock_transaction_controller.dart';
 
-/// Palet warna Luxury Dark Gold untuk halaman Riwayat Transaksi InventoryPro.
+/// Palet warna dinamis untuk halaman Riwayat Transaksi InventoryPro.
 class _TxHistoryColors {
   _TxHistoryColors._();
 
-  static const Color bgPrimary = Color(0xFF090909);
-  static const Color bgSecondary = Color(0xFF151515);
-  static const Color cardBg = Color(0xFF1C1C1C);
-  static const Color cardInner = Color(0xFF111111);
+  static AppThemeTokens get _t => AppThemeTokens.current;
 
-  static const Color goldPrimary = Color(0xFFD4AF37);
-  static const Color goldHighlight = Color(0xFFFFD978);
-  static const Color goldDeep = Color(0xFF9E7718);
+  static Color get bgPrimary => _t.bgPrimary;
+  static Color get bgSecondary => _t.bgSecondary;
+  static Color get cardBg => _t.cardBg;
+  static Color get cardInner => _t.cardInner;
 
-  static const Color textPrimary = Color(0xFFFFFFFF);
-  static const Color textSecondary = Color(0xFFA3A3A3);
+  static Color get goldPrimary => _t.accentPrimary;
+  static Color get goldHighlight => _t.accentHighlight;
+  static Color get goldDeep => _t.accentDeep;
 
-  static const Color emeraldIn = Color(0xFF22C55E);
-  static const Color emeraldText = Color(0xFF4ADE80);
-  static const Color roseOut = Color(0xFFF43F5E);
-  static const Color roseText = Color(0xFFFCA5A5);
+  static Color get textPrimary => _t.textPrimary;
+  static Color get textSecondary => _t.textSecondary;
+  static Color get textOnAccent => _t.textOnAccent;
 
-  static const LinearGradient goldGradient = LinearGradient(
-    begin: Alignment.centerLeft,
-    end: Alignment.centerRight,
-    colors: [Color(0xFFFFD978), Color(0xFFD4AF37), Color(0xFFA67C1E)],
-  );
+  static Color get emeraldIn => _t.emeraldSafe;
+  static Color get emeraldText => _t.emeraldText;
+  static Color get roseOut => _t.roseCritical;
+  static Color get roseText => _t.roseText;
+
+  static LinearGradient get goldGradient => _t.accentGradient;
 }
 
 /// Halaman **Riwayat Transaksi Stok** (IN/OUT) bertema Luxury Dark Gold dengan
@@ -68,25 +68,7 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
   }
 
   ThemeData _buildLuxuryDarkTheme(BuildContext context) {
-    final base = Theme.of(context);
-    return base.copyWith(
-      brightness: Brightness.dark,
-      scaffoldBackgroundColor: _TxHistoryColors.bgPrimary,
-      canvasColor: _TxHistoryColors.cardBg,
-      colorScheme: base.colorScheme.copyWith(
-        brightness: Brightness.dark,
-        primary: _TxHistoryColors.goldPrimary,
-        onPrimary: _TxHistoryColors.bgPrimary,
-        secondary: _TxHistoryColors.goldHighlight,
-        surface: _TxHistoryColors.cardBg,
-        onSurface: _TxHistoryColors.textPrimary,
-      ),
-      textSelectionTheme: TextSelectionThemeData(
-        cursorColor: _TxHistoryColors.goldHighlight,
-        selectionColor: _TxHistoryColors.goldPrimary.withValues(alpha: 0.28),
-        selectionHandleColor: _TxHistoryColors.goldHighlight,
-      ),
-    );
+    return AppThemes.buildThemeData(AppThemeTokens.of(context));
   }
 
   Future<void> _pickFilterDate() async {
@@ -117,10 +99,10 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
                 }
                 return null;
               }),
-              todayForegroundColor: const WidgetStatePropertyAll(
+              todayForegroundColor: WidgetStatePropertyAll(
                 _TxHistoryColors.goldHighlight,
               ),
-              todayBorder: const BorderSide(
+              todayBorder: BorderSide(
                 color: _TxHistoryColors.goldPrimary,
               ),
               shape: RoundedRectangleBorder(
@@ -142,22 +124,21 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Theme(
-      data: _buildLuxuryDarkTheme(context),
-      child: Scaffold(
-        backgroundColor: _TxHistoryColors.bgPrimary,
+    return AppThemeBuilder(
+      builder: (context, tokens) => Scaffold(
+        backgroundColor: tokens.bgPrimary,
         appBar: AppBar(
-          backgroundColor: _TxHistoryColors.bgPrimary,
-          foregroundColor: _TxHistoryColors.textPrimary,
+          backgroundColor: tokens.sidebarBg,
+          foregroundColor: tokens.textPrimary,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
           toolbarHeight: 68,
           flexibleSpace: Container(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Color(0xFF060606), Color(0xFF101010)],
+                colors: [tokens.sidebarBg, tokens.bgSecondary],
               ),
             ),
           ),
@@ -188,7 +169,7 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
+                  gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
@@ -214,14 +195,14 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
                     ),
                   ],
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.history_rounded,
                   size: 19,
-                  color: _TxHistoryColors.bgPrimary,
+                  color: _TxHistoryColors.textOnAccent,
                 ),
               ),
               const SizedBox(width: 12),
-              const Flexible(
+              Flexible(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -339,7 +320,7 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
                           ),
                         ),
                         if (isLoadingInitial)
-                          const SliverFillRemaining(
+                          SliverFillRemaining(
                             hasScrollBody: false,
                             child: Center(
                               child: CircularProgressIndicator(
@@ -487,7 +468,7 @@ class _LuxuryAppBarIconButtonState extends State<_LuxuryAppBarIconButton> {
             ),
           ),
           child: widget.isLoading
-              ? const SizedBox(
+              ? SizedBox(
                   width: 18,
                   height: 18,
                   child: CircularProgressIndicator(
@@ -577,7 +558,7 @@ class _GoldGradientFabState extends State<_GoldGradientFab> {
                     const SizedBox(width: 8),
                     Text(
                       widget.label,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: _TxHistoryColors.bgPrimary,
                         fontWeight: FontWeight.w800,
                         fontSize: 14,
@@ -616,7 +597,7 @@ class _HistoryFilterPanel extends StatelessWidget {
         child: TextField(
           controller: searchController,
           onChanged: (value) => controller.searchQuery.value = value,
-          style: const TextStyle(
+          style: TextStyle(
             color: _TxHistoryColors.textPrimary,
             fontSize: 14,
             fontWeight: FontWeight.w500,
@@ -625,7 +606,7 @@ class _HistoryFilterPanel extends StatelessWidget {
           decoration: InputDecoration(
             hintText: 'Cari nama barang atau SKU...',
             hintStyle: const TextStyle(color: Color(0xFF6B665D), fontSize: 13.5),
-            prefixIcon: const Icon(
+            prefixIcon: Icon(
               Icons.search_rounded,
               color: _TxHistoryColors.goldPrimary,
             ),
@@ -659,7 +640,7 @@ class _HistoryFilterPanel extends StatelessWidget {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(
+              borderSide: BorderSide(
                 color: _TxHistoryColors.goldHighlight,
                 width: 1.7,
               ),
@@ -846,9 +827,9 @@ class _LuxuryFilterPill extends StatefulWidget {
     required this.onTap,
     this.icon,
     this.useGoldGradientWhenSelected = true,
-    this.activeBorderColor = _TxHistoryColors.goldHighlight,
-    this.activeTextColor = _TxHistoryColors.bgPrimary,
-    this.activeBackgroundColor = _TxHistoryColors.cardBg,
+    this.activeBorderColor,
+    this.activeTextColor,
+    this.activeBackgroundColor,
   });
 
   final String label;
@@ -856,9 +837,9 @@ class _LuxuryFilterPill extends StatefulWidget {
   final bool isSelected;
   final VoidCallback onTap;
   final bool useGoldGradientWhenSelected;
-  final Color activeBorderColor;
-  final Color activeTextColor;
-  final Color activeBackgroundColor;
+  final Color? activeBorderColor;
+  final Color? activeTextColor;
+  final Color? activeBackgroundColor;
 
   @override
   State<_LuxuryFilterPill> createState() => _LuxuryFilterPillState();
@@ -871,8 +852,14 @@ class _LuxuryFilterPillState extends State<_LuxuryFilterPill> {
   Widget build(BuildContext context) {
     final useGoldGradient =
         widget.isSelected && widget.useGoldGradientWhenSelected;
+    final activeBorder =
+        widget.activeBorderColor ?? _TxHistoryColors.goldHighlight;
+    final activeBg =
+        widget.activeBackgroundColor ?? _TxHistoryColors.cardBg;
+    final activeText =
+        widget.activeTextColor ?? _TxHistoryColors.textOnAccent;
     final fgColor = widget.isSelected
-        ? widget.activeTextColor
+        ? activeText
         : (_hovered
               ? _TxHistoryColors.textPrimary
               : _TxHistoryColors.textSecondary);
@@ -893,14 +880,14 @@ class _LuxuryFilterPillState extends State<_LuxuryFilterPill> {
             color: useGoldGradient
                 ? null
                 : (widget.isSelected
-                      ? widget.activeBackgroundColor
+                      ? activeBg
                       : (_hovered
-                            ? const Color(0xFF222019)
+                            ? AppThemeTokens.of(context).hoverSurface
                             : _TxHistoryColors.cardInner)),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: widget.isSelected
-                  ? widget.activeBorderColor
+                  ? activeBorder
                   : (_hovered
                         ? _TxHistoryColors.goldPrimary.withValues(alpha: 0.48)
                         : _TxHistoryColors.goldPrimary.withValues(alpha: 0.22)),
@@ -1066,7 +1053,7 @@ class _EmptyTransactionState extends StatelessWidget {
                 ? 'Coba ubah kata kunci pencarian, tipe, atau tanggal transaksi.'
                 : 'Catat stok masuk atau stok keluar pertama Anda untuk melihat riwayat di sini.',
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               color: _TxHistoryColors.textSecondary,
               fontSize: 13.5,
               height: 1.4,
@@ -1100,7 +1087,7 @@ class _EmptyTransactionState extends StatelessWidget {
             SaasActionButton(
               onPressed: onRecordTransaction,
               backgroundColor: _TxHistoryColors.goldPrimary,
-              foregroundColor: _TxHistoryColors.bgPrimary,
+              foregroundColor: _TxHistoryColors.textOnAccent,
               gradient: _TxHistoryColors.goldGradient,
               borderRadius: 12,
               verticalPadding: 13,
@@ -1218,7 +1205,7 @@ class _TransactionCardState extends State<_TransactionCard> {
                           tx.itemName ?? 'Barang',
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w800,
                             fontSize: 15.5,
                             color: _TxHistoryColors.textPrimary,
@@ -1253,7 +1240,7 @@ class _TransactionCardState extends State<_TransactionCard> {
                   const SizedBox(height: 5),
                   Text(
                     'SKU: ${tx.itemSku ?? '-'} • $formattedDate',
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: _TxHistoryColors.textSecondary,
                       fontSize: 12.5,
                       fontWeight: FontWeight.w500,
@@ -1278,7 +1265,7 @@ class _TransactionCardState extends State<_TransactionCard> {
                       ),
                       child: Text(
                         tx.catatan!,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: _TxHistoryColors.textPrimary,
                           fontSize: 12.5,
                           height: 1.35,
@@ -1289,7 +1276,7 @@ class _TransactionCardState extends State<_TransactionCard> {
                   const SizedBox(height: 10),
                   Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.person_outline_rounded,
                         size: 14.5,
                         color: _TxHistoryColors.goldPrimary,
@@ -1300,7 +1287,7 @@ class _TransactionCardState extends State<_TransactionCard> {
                           'Dicatat oleh: ${tx.userName ?? '-'}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: _TxHistoryColors.textSecondary,
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
@@ -1323,7 +1310,7 @@ class _TransactionCardState extends State<_TransactionCard> {
                               ),
                             ),
                           ),
-                          child: const Text(
+                          child: Text(
                             'Belum Sync',
                             style: TextStyle(
                               fontSize: 11,

@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/routes/app_routes.dart';
+import '../../../core/theme/inventory_palette.dart';
 import '../../../data/models/item_model.dart';
 import '../../../data/models/report_model.dart';
 import '../../../data/models/stock_transaction_model.dart';
@@ -13,34 +14,33 @@ import '../../../widgets/saas_motion.dart';
 import '../controllers/report_controller.dart';
 import 'widgets/stock_report_chart.dart';
 
-/// Palet warna Luxury Dark Gold untuk halaman Laporan InventoryPro.
+/// Palet warna dinamis untuk halaman Laporan InventoryPro.
 class _ReportColors {
   _ReportColors._();
 
-  static const Color bgPrimary = Color(0xFF090909);
-  static const Color bgSecondary = Color(0xFF151515);
-  static const Color cardBg = Color(0xFF1C1C1C);
-  static const Color cardInner = Color(0xFF111111);
+  static AppThemeTokens get _t => AppThemeTokens.current;
 
-  static const Color goldPrimary = Color(0xFFD4AF37);
-  static const Color goldHighlight = Color(0xFFFFD978);
-  static const Color goldDeep = Color(0xFF9E7718);
+  static Color get bgPrimary => _t.bgPrimary;
+  static Color get bgSecondary => _t.bgSecondary;
+  static Color get cardBg => _t.cardBg;
+  static Color get cardInner => _t.cardInner;
 
-  static const Color textPrimary = Color(0xFFFFFFFF);
-  static const Color textSecondary = Color(0xFFA3A3A3);
+  static Color get goldPrimary => _t.accentPrimary;
+  static Color get goldHighlight => _t.accentHighlight;
+  static Color get goldDeep => _t.accentDeep;
 
-  static const Color emeraldSafe = Color(0xFF22C55E);
-  static const Color emeraldText = Color(0xFF4ADE80);
-  static const Color amberLow = Color(0xFFF59E0B);
-  static const Color amberText = Color(0xFFFBBF24);
-  static const Color roseCritical = Color(0xFFF43F5E);
-  static const Color roseText = Color(0xFFFCA5A5);
+  static Color get textPrimary => _t.textPrimary;
+  static Color get textSecondary => _t.textSecondary;
+  static Color get textOnAccent => _t.textOnAccent;
 
-  static const LinearGradient goldGradient = LinearGradient(
-    begin: Alignment.centerLeft,
-    end: Alignment.centerRight,
-    colors: [Color(0xFFFFD978), Color(0xFFD4AF37), Color(0xFFA67C1E)],
-  );
+  static Color get emeraldSafe => _t.emeraldSafe;
+  static Color get emeraldText => _t.emeraldText;
+  static Color get amberLow => _t.amberLow;
+  static Color get amberText => _t.amberText;
+  static Color get roseCritical => _t.roseCritical;
+  static Color get roseText => _t.roseText;
+
+  static LinearGradient get goldGradient => _t.accentGradient;
 }
 
 enum _StockConditionFilter {
@@ -96,28 +96,6 @@ class _ReportPageState extends State<ReportPage> {
     _searchController.dispose();
     _stockSearchController.dispose();
     super.dispose();
-  }
-
-  ThemeData _buildLuxuryDarkTheme(BuildContext context) {
-    final base = Theme.of(context);
-    return base.copyWith(
-      brightness: Brightness.dark,
-      scaffoldBackgroundColor: _ReportColors.bgPrimary,
-      canvasColor: _ReportColors.cardBg,
-      colorScheme: base.colorScheme.copyWith(
-        brightness: Brightness.dark,
-        primary: _ReportColors.goldPrimary,
-        onPrimary: _ReportColors.bgPrimary,
-        secondary: _ReportColors.goldHighlight,
-        surface: _ReportColors.cardBg,
-        onSurface: _ReportColors.textPrimary,
-      ),
-      textSelectionTheme: TextSelectionThemeData(
-        cursorColor: _ReportColors.goldHighlight,
-        selectionColor: _ReportColors.goldPrimary.withValues(alpha: 0.28),
-        selectionHandleColor: _ReportColors.goldHighlight,
-      ),
-    );
   }
 
   Future<void> _pickCustomDateRange() async {
@@ -211,22 +189,21 @@ class _ReportPageState extends State<ReportPage> {
   Widget build(BuildContext context) {
     final numberFormat = NumberFormat('#,##0', 'id_ID');
 
-    return Theme(
-      data: _buildLuxuryDarkTheme(context),
-      child: Scaffold(
-        backgroundColor: _ReportColors.bgPrimary,
+    return AppThemeBuilder(
+      builder: (context, tokens) => Scaffold(
+        backgroundColor: tokens.bgPrimary,
         appBar: AppBar(
-          backgroundColor: _ReportColors.bgPrimary,
-          foregroundColor: _ReportColors.textPrimary,
+          backgroundColor: tokens.sidebarBg,
+          foregroundColor: tokens.textPrimary,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
           toolbarHeight: 68,
           flexibleSpace: Container(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Color(0xFF060606), Color(0xFF101010)],
+                colors: [tokens.sidebarBg, tokens.bgSecondary],
               ),
             ),
           ),
@@ -257,7 +234,7 @@ class _ReportPageState extends State<ReportPage> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
+                  gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
@@ -279,14 +256,14 @@ class _ReportPageState extends State<ReportPage> {
                     ),
                   ],
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.assessment_rounded,
                   size: 19,
-                  color: _ReportColors.bgPrimary,
+                  color: _ReportColors.textOnAccent,
                 ),
               ),
               const SizedBox(width: 12),
-              const Flexible(
+              Flexible(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -435,7 +412,7 @@ class _ReportPageState extends State<ReportPage> {
                             }),
                             Obx(() {
                               if (_controller.isLoading.value) {
-                                return const Padding(
+                                return Padding(
                                   padding: EdgeInsets.only(bottom: 14),
                                   child: ClipRRect(
                                     borderRadius: BorderRadius.all(
@@ -731,7 +708,7 @@ class _ReportHeaderAndFilterCard extends StatelessWidget {
             InkWell(
               borderRadius: BorderRadius.circular(6),
               onTap: onNavigateDashboard,
-              child: const Text(
+              child: Text(
                 'Dashboard',
                 style: TextStyle(
                   color: _ReportColors.textSecondary,
@@ -740,7 +717,7 @@ class _ReportHeaderAndFilterCard extends StatelessWidget {
                 ),
               ),
             ),
-            const Text.rich(
+            Text.rich(
               TextSpan(
                 text: '/  ',
                 style: TextStyle(
@@ -762,7 +739,7 @@ class _ReportHeaderAndFilterCard extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 6),
-        const Text(
+        Text(
           'Analisis & Laporan Stok Barang',
           style: TextStyle(
             fontSize: 19,
@@ -772,7 +749,7 @@ class _ReportHeaderAndFilterCard extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 3),
-        const Text(
+        Text(
           'Pantau dan analisis kondisi inventaris secara menyeluruh berdasarkan periode transaksi.',
           style: TextStyle(
             fontSize: 12.5,
@@ -792,7 +769,7 @@ class _ReportHeaderAndFilterCard extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
+              Icon(
                 Icons.calendar_today_rounded,
                 size: 13.5,
                 color: _ReportColors.goldHighlight,
@@ -801,7 +778,7 @@ class _ReportHeaderAndFilterCard extends StatelessWidget {
               Flexible(
                 child: Text(
                   'Periode aktif: $periodLabel',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: _ReportColors.goldHighlight,
@@ -1100,7 +1077,7 @@ class _KpiCardState extends State<_KpiCard> {
                     data.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: _ReportColors.textSecondary,
@@ -1121,7 +1098,7 @@ class _KpiCardState extends State<_KpiCard> {
                     data.subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       color: _ReportColors.textSecondary,
                     ),
@@ -1165,14 +1142,14 @@ class _TopOutgoingSection extends StatelessWidget {
                     color: _ReportColors.goldPrimary.withValues(alpha: 0.3),
                   ),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.trending_up_rounded,
                   size: 18,
                   color: _ReportColors.goldHighlight,
                 ),
               ),
               const SizedBox(width: 11),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1199,7 +1176,7 @@ class _TopOutgoingSection extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           if (isLoading && items.isEmpty)
-            const SizedBox(
+            SizedBox(
               height: 195,
               child: Center(
                 child: CircularProgressIndicator(
@@ -1218,7 +1195,7 @@ class _TopOutgoingSection extends StatelessWidget {
                   color: _ReportColors.goldPrimary.withValues(alpha: 0.16),
                 ),
               ),
-              child: const Column(
+              child: Column(
                 children: [
                   Icon(
                     Icons.inventory_outlined,
@@ -1281,7 +1258,7 @@ class _TopOutgoingSection extends StatelessWidget {
                             fontSize: 12,
                             fontWeight: FontWeight.w800,
                             color: isFirst
-                                ? _ReportColors.bgPrimary
+                                ? _ReportColors.textOnAccent
                                 : _ReportColors.goldHighlight,
                           ),
                         ),
@@ -1308,7 +1285,7 @@ class _TopOutgoingSection extends StatelessWidget {
                               item.itemName,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontWeight: FontWeight.w700,
                                 color: _ReportColors.textPrimary,
                                 fontSize: 13.5,
@@ -1319,7 +1296,7 @@ class _TopOutgoingSection extends StatelessWidget {
                               'SKU: ${item.sku} • ${item.transactionCount}x keluar',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11.5,
                                 color: _ReportColors.textSecondary,
                               ),
@@ -1346,7 +1323,7 @@ class _TopOutgoingSection extends StatelessWidget {
                         ),
                         child: Text(
                           '-${numberFormat.format(item.totalOut)} ${item.unit}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w800,
                             color: _ReportColors.roseText,
@@ -1427,14 +1404,14 @@ class _TransactionHistorySection extends StatelessWidget {
                     color: _ReportColors.goldPrimary.withValues(alpha: 0.3),
                   ),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.receipt_long_rounded,
                   size: 18,
                   color: _ReportColors.goldHighlight,
                 ),
               ),
               const SizedBox(width: 11),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1471,7 +1448,7 @@ class _TransactionHistorySection extends StatelessWidget {
                 ),
                 child: Text(
                   '${numberFormat.format(totalTransactionCount)} data',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: _ReportColors.goldHighlight,
@@ -1496,7 +1473,7 @@ class _TransactionHistorySection extends StatelessWidget {
           ],
           const SizedBox(height: 16),
           if (isLoading && transactions.isEmpty)
-            const SizedBox(
+            SizedBox(
               height: 160,
               child: Center(
                 child: CircularProgressIndicator(
@@ -1515,7 +1492,7 @@ class _TransactionHistorySection extends StatelessWidget {
                   color: _ReportColors.goldPrimary.withValues(alpha: 0.16),
                 ),
               ),
-              child: const Column(
+              child: Column(
                 children: [
                   Icon(
                     Icons.receipt_long_outlined,
@@ -1677,7 +1654,7 @@ class _TransactionHistorySection extends StatelessWidget {
                       const SizedBox(height: 8),
                       Text(
                         tx.itemName ?? 'Barang',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w700,
                           color: _ReportColors.textPrimary,
                         ),
@@ -1685,7 +1662,7 @@ class _TransactionHistorySection extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         'SKU: ${tx.itemSku ?? '-'} • ${cat ?? 'Tanpa Kategori'}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           color: _ReportColors.textSecondary,
                         ),
@@ -1693,7 +1670,7 @@ class _TransactionHistorySection extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         '${dateFormat.format(tx.tanggal.toLocal())}${tx.userName != null && tx.userName!.trim().isNotEmpty ? ' • ${tx.userName}' : ''}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11.5,
                           color: _ReportColors.textSecondary,
                         ),
@@ -1703,7 +1680,7 @@ class _TransactionHistorySection extends StatelessWidget {
                           padding: const EdgeInsets.only(top: 6),
                           child: Text(
                             'Catatan: ${tx.catatan!.trim()}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               color: _ReportColors.textPrimary,
                             ),
@@ -1739,15 +1716,15 @@ class _TransactionHistorySection extends StatelessWidget {
       child: TextField(
         controller: searchController,
         onChanged: onSearchChanged,
-        style: const TextStyle(color: _ReportColors.textPrimary, fontSize: 13.5),
+        style: TextStyle(color: _ReportColors.textPrimary, fontSize: 13.5),
         cursorColor: _ReportColors.goldHighlight,
         decoration: InputDecoration(
           hintText: 'Cari nama barang atau SKU...',
-          hintStyle: const TextStyle(
+          hintStyle: TextStyle(
             color: _ReportColors.textSecondary,
             fontSize: 13,
           ),
-          prefixIcon: const Icon(
+          prefixIcon: Icon(
             Icons.search_rounded,
             color: _ReportColors.goldPrimary,
           ),
@@ -1774,7 +1751,7 @@ class _TransactionHistorySection extends StatelessWidget {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(
+            borderSide: BorderSide(
               color: _ReportColors.goldHighlight,
               width: 1.5,
             ),
@@ -1864,7 +1841,7 @@ class _TransactionTableRowState extends State<_TransactionTableRow> {
               width: 130,
               child: Text(
                 widget.dateText,
-                style: const TextStyle(
+                style: TextStyle(
                   color: _ReportColors.textSecondary,
                   fontSize: 12,
                 ),
@@ -1880,7 +1857,7 @@ class _TransactionTableRowState extends State<_TransactionTableRow> {
                     tx.itemName ?? 'Barang',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: _ReportColors.textPrimary,
                       fontWeight: FontWeight.w700,
                       fontSize: 13,
@@ -1890,7 +1867,7 @@ class _TransactionTableRowState extends State<_TransactionTableRow> {
                     'SKU: ${tx.itemSku ?? '-'}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: _ReportColors.textSecondary,
                       fontSize: 11.5,
                     ),
@@ -1905,7 +1882,7 @@ class _TransactionTableRowState extends State<_TransactionTableRow> {
                 widget.categoryName,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   color: _ReportColors.textPrimary,
                   fontSize: 12.5,
                 ),
@@ -1965,7 +1942,7 @@ class _TransactionTableRowState extends State<_TransactionTableRow> {
                     : tx.userName!.trim(),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   color: _ReportColors.textSecondary,
                   fontSize: 12.5,
                 ),
@@ -1980,7 +1957,7 @@ class _TransactionTableRowState extends State<_TransactionTableRow> {
                     : tx.catatan!.trim(),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   color: _ReportColors.textSecondary,
                   fontSize: 12.5,
                 ),
@@ -2052,14 +2029,14 @@ class _StockInventoryReportSection extends StatelessWidget {
                     color: _ReportColors.goldPrimary.withValues(alpha: 0.3),
                   ),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.inventory_2_outlined,
                   size: 18,
                   color: _ReportColors.goldHighlight,
                 ),
               ),
               const SizedBox(width: 11),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -2096,7 +2073,7 @@ class _StockInventoryReportSection extends StatelessWidget {
                 ),
                 child: Text(
                   '${numberFormat.format(totalFilteredCount)} barang',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: _ReportColors.goldHighlight,
@@ -2121,7 +2098,7 @@ class _StockInventoryReportSection extends StatelessWidget {
           ],
           const SizedBox(height: 16),
           if (isLoading && items.isEmpty)
-            const SizedBox(
+            SizedBox(
               height: 140,
               child: Center(
                 child: CircularProgressIndicator(
@@ -2140,7 +2117,7 @@ class _StockInventoryReportSection extends StatelessWidget {
                   color: _ReportColors.goldPrimary.withValues(alpha: 0.16),
                 ),
               ),
-              child: const Column(
+              child: Column(
                 children: [
                   Icon(
                     Icons.inventory_2_outlined,
@@ -2233,7 +2210,7 @@ class _StockInventoryReportSection extends StatelessWidget {
                           Expanded(
                             child: Text(
                               item.name,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: _ReportColors.textPrimary,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -2249,7 +2226,7 @@ class _StockInventoryReportSection extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         'SKU: ${item.sku} • ${item.categoryName ?? 'Tanpa Kategori'}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: _ReportColors.textSecondary,
                           fontSize: 12,
                         ),
@@ -2257,7 +2234,7 @@ class _StockInventoryReportSection extends StatelessWidget {
                       const SizedBox(height: 6),
                       Text(
                         'Stok: ${numberFormat.format(item.stock)} ${item.unit} • Min: ${numberFormat.format(item.minStock)} ${item.unit} • Rak: ${(item.rackLocation != null && item.rackLocation!.isNotEmpty) ? item.rackLocation : '-'}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: _ReportColors.textPrimary,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -2293,15 +2270,15 @@ class _StockInventoryReportSection extends StatelessWidget {
       child: TextField(
         controller: searchController,
         onChanged: onSearchChanged,
-        style: const TextStyle(color: _ReportColors.textPrimary, fontSize: 13.5),
+        style: TextStyle(color: _ReportColors.textPrimary, fontSize: 13.5),
         cursorColor: _ReportColors.goldHighlight,
         decoration: InputDecoration(
           hintText: 'Cari nama, SKU, atau kategori stok...',
-          hintStyle: const TextStyle(
+          hintStyle: TextStyle(
             color: _ReportColors.textSecondary,
             fontSize: 13,
           ),
-          prefixIcon: const Icon(
+          prefixIcon: Icon(
             Icons.search_rounded,
             color: _ReportColors.goldPrimary,
           ),
@@ -2328,7 +2305,7 @@ class _StockInventoryReportSection extends StatelessWidget {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(
+            borderSide: BorderSide(
               color: _ReportColors.goldHighlight,
               width: 1.5,
             ),
@@ -2420,7 +2397,7 @@ class _StockTableRowState extends State<_StockTableRow> {
                     item.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: _ReportColors.textPrimary,
                       fontWeight: FontWeight.w700,
                       fontSize: 13,
@@ -2430,7 +2407,7 @@ class _StockTableRowState extends State<_StockTableRow> {
                     'SKU: ${item.sku}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: _ReportColors.textSecondary,
                       fontSize: 11.5,
                     ),
@@ -2445,7 +2422,7 @@ class _StockTableRowState extends State<_StockTableRow> {
                 item.categoryName ?? 'Tanpa Kategori',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   color: _ReportColors.textPrimary,
                   fontSize: 12.5,
                 ),
@@ -2458,7 +2435,7 @@ class _StockTableRowState extends State<_StockTableRow> {
                 hasRack ? item.rackLocation! : '-',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   color: _ReportColors.textSecondary,
                   fontSize: 12.5,
                 ),
@@ -2489,7 +2466,7 @@ class _StockTableRowState extends State<_StockTableRow> {
                 '${widget.numberFormat.format(item.minStock)} ${item.unit}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   color: _ReportColors.textSecondary,
                   fontSize: 12.5,
                 ),
@@ -2580,7 +2557,7 @@ class _TblHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text.toUpperCase(),
-      style: const TextStyle(
+      style: TextStyle(
         color: _ReportColors.goldHighlight,
         fontSize: 10.5,
         fontWeight: FontWeight.w800,
@@ -2617,7 +2594,7 @@ class _ReportPaginationBar extends StatelessWidget {
 
     final info = Text(
       'Menampilkan $startIndex–$endIndex dari $totalItems data',
-      style: const TextStyle(
+      style: TextStyle(
         color: _ReportColors.textSecondary,
         fontSize: 12,
         fontWeight: FontWeight.w600,
@@ -2632,7 +2609,7 @@ class _ReportPaginationBar extends StatelessWidget {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
+            Text(
               'Per halaman:',
               style: TextStyle(
                 color: _ReportColors.textSecondary,
@@ -2654,12 +2631,12 @@ class _ReportPaginationBar extends StatelessWidget {
                 child: DropdownButton<int>(
                   value: safeRows,
                   dropdownColor: _ReportColors.cardBg,
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.keyboard_arrow_down_rounded,
                     color: _ReportColors.goldHighlight,
                     size: 16,
                   ),
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: _ReportColors.textPrimary,
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
@@ -2715,7 +2692,7 @@ class _ReportPaginationBar extends StatelessWidget {
                     '$p',
                     style: TextStyle(
                       color: p == currentPage
-                          ? _ReportColors.bgPrimary
+                          ? _ReportColors.textOnAccent
                           : _ReportColors.textPrimary,
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
@@ -2800,9 +2777,9 @@ class _LuxuryPeriodPill extends StatefulWidget {
     required this.onTap,
     this.icon,
     this.useGoldGradient = true,
-    this.activeBorder = _ReportColors.goldHighlight,
-    this.activeBg = _ReportColors.cardBg,
-    this.activeText = _ReportColors.bgPrimary,
+    this.activeBorder,
+    this.activeBg,
+    this.activeText,
   });
 
   final String label;
@@ -2810,9 +2787,9 @@ class _LuxuryPeriodPill extends StatefulWidget {
   final VoidCallback? onTap;
   final IconData? icon;
   final bool useGoldGradient;
-  final Color activeBorder;
-  final Color activeBg;
-  final Color activeText;
+  final Color? activeBorder;
+  final Color? activeBg;
+  final Color? activeText;
 
   @override
   State<_LuxuryPeriodPill> createState() => _LuxuryPeriodPillState();
@@ -2824,6 +2801,9 @@ class _LuxuryPeriodPillState extends State<_LuxuryPeriodPill> {
   @override
   Widget build(BuildContext context) {
     final gradientActive = widget.isSelected && widget.useGoldGradient;
+    final activeBorder = widget.activeBorder ?? _ReportColors.goldHighlight;
+    final activeBg = widget.activeBg ?? _ReportColors.cardBg;
+    final activeText = widget.activeText ?? _ReportColors.textOnAccent;
     return MouseRegion(
       cursor: widget.onTap != null
           ? SystemMouseCursors.click
@@ -2840,14 +2820,14 @@ class _LuxuryPeriodPillState extends State<_LuxuryPeriodPill> {
             color: gradientActive
                 ? null
                 : (widget.isSelected
-                      ? widget.activeBg
+                      ? activeBg
                       : (_hovered
                             ? _ReportColors.cardBg
                             : _ReportColors.cardInner)),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: widget.isSelected
-                  ? widget.activeBorder
+                  ? activeBorder
                   : (_hovered
                         ? _ReportColors.goldPrimary.withValues(alpha: 0.45)
                         : _ReportColors.goldPrimary.withValues(alpha: 0.22)),
@@ -2861,7 +2841,7 @@ class _LuxuryPeriodPillState extends State<_LuxuryPeriodPill> {
                   widget.icon,
                   size: 14,
                   color: widget.isSelected
-                      ? widget.activeText
+                      ? activeText
                       : _ReportColors.goldHighlight,
                 ),
                 const SizedBox(width: 5),
@@ -2870,7 +2850,7 @@ class _LuxuryPeriodPillState extends State<_LuxuryPeriodPill> {
                 widget.label,
                 style: TextStyle(
                   color: widget.isSelected
-                      ? widget.activeText
+                      ? activeText
                       : _ReportColors.textPrimary,
                   fontWeight:
                       widget.isSelected ? FontWeight.w800 : FontWeight.w600,
@@ -2904,7 +2884,7 @@ class _ErrorBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(
+          Icon(
             Icons.error_outline_rounded,
             color: _ReportColors.roseText,
           ),
@@ -2912,7 +2892,7 @@ class _ErrorBanner extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(
+              style: TextStyle(
                 color: _ReportColors.roseText,
                 fontWeight: FontWeight.w600,
               ),
@@ -3038,19 +3018,19 @@ class _GoldGradientButtonState extends State<_GoldGradientButton> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     if (widget.isLoading)
-                      const SizedBox(
+                      SizedBox(
                         width: 17,
                         height: 17,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: _ReportColors.bgPrimary,
+                          color: _ReportColors.textOnAccent,
                         ),
                       )
                     else
                       Icon(
                         widget.icon,
                         size: 18,
-                        color: _ReportColors.bgPrimary,
+                        color: _ReportColors.textOnAccent,
                       ),
                     const SizedBox(width: 8),
                     Flexible(
@@ -3058,8 +3038,8 @@ class _GoldGradientButtonState extends State<_GoldGradientButton> {
                         widget.label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: _ReportColors.bgPrimary,
+                        style: TextStyle(
+                          color: _ReportColors.textOnAccent,
                           fontWeight: FontWeight.w800,
                           fontSize: 13.5,
                         ),
@@ -3125,7 +3105,7 @@ class _LuxuryAppBarIconButtonState extends State<_LuxuryAppBarIconButton> {
                 ),
               ),
               child: widget.isLoading
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 19,
                       height: 19,
                       child: CircularProgressIndicator(
@@ -3401,10 +3381,10 @@ class _LuxuryCustomDateRangeDialogState
                 child: Container(
                   width: double.infinity,
                   decoration: BoxDecoration(
-                gradient: const LinearGradient(
+                gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [Color(0xFF181818), Color(0xFF0E0E0E)],
+                  colors: [_ReportColors.cardBg, _ReportColors.bgSecondary],
                 ),
                 borderRadius: BorderRadius.circular(22),
                 border: Border.all(
@@ -3437,11 +3417,11 @@ class _LuxuryCustomDateRangeDialogState
                         12,
                         14,
                       ),
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         gradient: LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
-                          colors: [Color(0xFF131313), Color(0xFF0D0D0D)],
+                          colors: [_ReportColors.cardBg, _ReportColors.cardInner],
                         ),
                       ),
                       child: Row(
@@ -3461,14 +3441,14 @@ class _LuxuryCustomDateRangeDialogState
                                 ),
                               ],
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.date_range_rounded,
-                              color: _ReportColors.bgPrimary,
+                              color: _ReportColors.textOnAccent,
                               size: 21,
                             ),
                           ),
                           const SizedBox(width: 12),
-                          const Expanded(
+                          Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -3587,7 +3567,7 @@ class _LuxuryCustomDateRangeDialogState
                                   ),
                                   child: Text(
                                     '$_selectedDayCount Hari Dipilih',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w800,
                                       color: _ReportColors.goldHighlight,
@@ -3631,7 +3611,7 @@ class _LuxuryCustomDateRangeDialogState
                                                   .withValues(alpha: 0.36),
                                             ),
                                           ),
-                                          child: const Icon(
+                                          child: Icon(
                                             Icons.arrow_forward_rounded,
                                             size: 15,
                                             color: _ReportColors.goldHighlight,
@@ -3656,7 +3636,7 @@ class _LuxuryCustomDateRangeDialogState
                                           ),
                                           child: Text(
                                             '$_selectedDayCount Hari',
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 11,
                                               fontWeight: FontWeight.w800,
                                               color:
@@ -3693,13 +3673,13 @@ class _LuxuryCustomDateRangeDialogState
                             // Preset Cepat
                             Row(
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.bolt_rounded,
                                   size: 15,
                                   color: _ReportColors.goldHighlight,
                                 ),
                                 const SizedBox(width: 5),
-                                const Text(
+                                Text(
                                   'Pilihan Cepat',
                                   style: TextStyle(
                                     fontSize: 12,
@@ -3779,7 +3759,7 @@ class _LuxuryCustomDateRangeDialogState
                                                   ),
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 13.5,
                                               fontWeight: FontWeight.w800,
                                               color:
@@ -3913,7 +3893,7 @@ class _LuxuryCustomDateRangeDialogState
                               children: [
                                 Row(
                                   children: [
-                                    const Icon(
+                                    Icon(
                                       Icons.info_outline_rounded,
                                       size: 14,
                                       color: _ReportColors.goldHighlight,
@@ -3924,7 +3904,7 @@ class _LuxuryCustomDateRangeDialogState
                                         '${shortDateFormat.format(_draftStart)} – ${shortDateFormat.format(_effectiveEnd)} ($_selectedDayCount hari)',
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w600,
                                           color: _ReportColors.textSecondary,
@@ -3986,7 +3966,7 @@ class _LuxuryCustomDateRangeDialogState
                             )
                           : Row(
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.calendar_month_rounded,
                                   size: 16,
                                   color: _ReportColors.goldHighlight,
@@ -3997,7 +3977,7 @@ class _LuxuryCustomDateRangeDialogState
                                     '${shortDateFormat.format(_draftStart)}  –  ${shortDateFormat.format(_effectiveEnd)}  ($_selectedDayCount hari)',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 12.5,
                                       fontWeight: FontWeight.w700,
                                       color: _ReportColors.textSecondary,
@@ -4120,7 +4100,7 @@ class _CustomRangeDateEndpointCard extends StatelessWidget {
                       title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         color: _ReportColors.textSecondary,
@@ -4143,7 +4123,7 @@ class _CustomRangeDateEndpointCard extends StatelessWidget {
                       subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
                         color: _ReportColors.textSecondary,
                       ),
@@ -4224,7 +4204,7 @@ class _CustomRangePresetChipState extends State<_CustomRangePresetChip> {
                     ? FontWeight.w800
                     : FontWeight.w600,
                 color: widget.isSelected
-                    ? _ReportColors.bgPrimary
+                    ? _ReportColors.textOnAccent
                     : _ReportColors.textPrimary,
               ),
             ),
@@ -4333,7 +4313,7 @@ class _LuxuryMonthCalendarGrid extends StatelessWidget {
           Center(
             child: Text(
               monthFormat.format(month),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w800,
                 color: _ReportColors.textPrimary,
@@ -4467,7 +4447,7 @@ class _LuxuryMonthCalendarGrid extends StatelessWidget {
                                           alpha: 0.25,
                                         )
                                       : (isStart || isEnd)
-                                      ? _ReportColors.bgPrimary
+                                      ? _ReportColors.textOnAccent
                                       : isInRange
                                       ? _ReportColors.goldHighlight
                                       : (weekdayIndex >= 5)

@@ -1,53 +1,50 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/theme/inventory_palette.dart';
 import '../../../../data/models/item_model.dart';
 import '../../../../data/models/stock_transaction_model.dart';
 
 /// Jenis aktivitas inventaris yang ditampilkan pada section Aktivitas Terbaru.
 enum DashboardActivityType {
-  itemAdded(
-    label: 'Barang Ditambahkan',
-    icon: Icons.add_box_rounded,
-    accentColor: Color(0xFFD4AF37),
-    textColor: Color(0xFFF3CE68),
-  ),
-  itemUpdated(
-    label: 'Barang Diperbarui',
-    icon: Icons.edit_note_rounded,
-    accentColor: Color(0xFF3B82F6),
-    textColor: Color(0xFF93C5FD),
-  ),
-  stockIn(
-    label: 'Stok Masuk',
-    icon: Icons.download_rounded,
-    accentColor: Color(0xFF22C55E),
-    textColor: Color(0xFF4ADE80),
-  ),
-  stockOut(
-    label: 'Stok Keluar',
-    icon: Icons.upload_rounded,
-    accentColor: Color(0xFFEF4444),
-    textColor: Color(0xFFFCA5A5),
-  ),
+  itemAdded(label: 'Barang Ditambahkan', icon: Icons.add_box_rounded),
+  itemUpdated(label: 'Barang Diperbarui', icon: Icons.edit_note_rounded),
+  stockIn(label: 'Stok Masuk', icon: Icons.download_rounded),
+  stockOut(label: 'Stok Keluar', icon: Icons.upload_rounded),
   itemDeleted(
     label: 'Barang Dihapus',
     icon: Icons.disabled_by_default_rounded,
-    accentColor: Color(0xFFEF4444),
-    textColor: Color(0xFFFCA5A5),
   );
 
   const DashboardActivityType({
     required this.label,
     required this.icon,
-    required this.accentColor,
-    required this.textColor,
   });
 
   final String label;
   final IconData icon;
-  final Color accentColor;
-  final Color textColor;
+
+  Color get accentColor {
+    final t = AppThemeTokens.current;
+    return switch (this) {
+      DashboardActivityType.itemAdded => t.accentPrimary,
+      DashboardActivityType.itemUpdated => t.blueInfo,
+      DashboardActivityType.stockIn => t.emeraldSafe,
+      DashboardActivityType.stockOut => t.roseCritical,
+      DashboardActivityType.itemDeleted => t.roseCritical,
+    };
+  }
+
+  Color get textColor {
+    final t = AppThemeTokens.current;
+    return switch (this) {
+      DashboardActivityType.itemAdded => t.accentHighlight,
+      DashboardActivityType.itemUpdated => t.blueInfo,
+      DashboardActivityType.stockIn => t.emeraldText,
+      DashboardActivityType.stockOut => t.roseText,
+      DashboardActivityType.itemDeleted => t.roseText,
+    };
+  }
 }
 
 /// Representasi satu entri aktivitas nyata yang berasal dari tabel `items`
@@ -280,14 +277,15 @@ class DashboardRecentActivitiesSection extends StatelessWidget {
   final VoidCallback onRetry;
   final ValueChanged<DashboardActivityEntry>? onTapActivity;
 
-  static const Color _bgSecondary = Color(0xFF121215);
-  static const Color _cardBg = Color(0xFF16161A);
-  static const Color _cardInner = Color(0xFF101013);
-  static const Color _goldPrimary = Color(0xFFD4AF37);
-  static const Color _goldHighlight = Color(0xFFF3CE68);
-  static const Color _textPrimary = Color(0xFFFFFFFF);
-  static const Color _textSecondary = Color(0xFFA1A1AA);
-  static const Color _roseAlert = Color(0xFFEF4444);
+  static AppThemeTokens get _t => AppThemeTokens.current;
+  static Color get _bgSecondary => _t.bgSecondary;
+  static Color get _cardBg => _t.cardBg;
+  static Color get _cardInner => _t.cardInner;
+  static Color get _goldPrimary => _t.accentPrimary;
+  static Color get _goldHighlight => _t.accentHighlight;
+  static Color get _textPrimary => _t.textPrimary;
+  static Color get _textSecondary => _t.textSecondary;
+  static Color get _roseAlert => _t.roseCritical;
 
   String _formatDateTime(DateTime dt) {
     try {
@@ -307,7 +305,7 @@ class DashboardRecentActivitiesSection extends StatelessWidget {
     return Container(
       key: const ValueKey('dashboard_recent_activities_section'),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [_cardBg, _bgSecondary],
@@ -318,7 +316,7 @@ class DashboardRecentActivitiesSection extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.34),
+            color: _t.shadowColor,
             blurRadius: 18,
             offset: const Offset(0, 8),
           ),
@@ -351,7 +349,7 @@ class DashboardRecentActivitiesSection extends StatelessWidget {
                           ),
                         ],
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.timeline_rounded,
                         size: 17,
                         color: _goldHighlight,
@@ -372,7 +370,7 @@ class DashboardRecentActivitiesSection extends StatelessWidget {
                                 ),
                           ),
                           const SizedBox(height: 2),
-                          const Text(
+                          Text(
                             'Pantau aktivitas inventaris terkini.',
                             style: TextStyle(
                               color: _textSecondary,
@@ -399,7 +397,7 @@ class DashboardRecentActivitiesSection extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           if (isLoading && activities.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(vertical: 28),
               child: Center(
                 child: CircularProgressIndicator(color: _goldHighlight),
@@ -412,7 +410,7 @@ class DashboardRecentActivitiesSection extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
               decoration: BoxDecoration(
-                color: const Color(0xFF281316),
+                color: _roseAlert.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
                   color: _roseAlert.withValues(alpha: 0.45),
@@ -420,15 +418,15 @@ class DashboardRecentActivitiesSection extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.error_outline_rounded,
-                    color: Color(0xFFFCA5A5),
+                    color: _t.roseText,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       errorMessage!,
-                      style: const TextStyle(color: Color(0xFFFEE2E2)),
+                      style: TextStyle(color: _textPrimary),
                     ),
                   ),
                   TextButton(
@@ -466,14 +464,14 @@ class DashboardRecentActivitiesSection extends StatelessWidget {
                         color: _goldPrimary.withValues(alpha: 0.30),
                       ),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.history_toggle_off_rounded,
                       size: 32,
                       color: _goldPrimary,
                     ),
                   ),
                   const SizedBox(height: 12),
-                  const Text(
+                  Text(
                     'Belum ada aktivitas terbaru',
                     textAlign: TextAlign.center,
                     style: TextStyle(
@@ -482,7 +480,7 @@ class DashboardRecentActivitiesSection extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  const Text(
+                  Text(
                     'Aktivitas penambahan, pembaruan, serta transaksi stok barang akan tampil otomatis di sini.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
@@ -535,9 +533,10 @@ class _ActivityTimelineCard extends StatefulWidget {
 class _ActivityTimelineCardState extends State<_ActivityTimelineCard> {
   bool _hovered = false;
 
-  static const Color _cardInner = Color(0xFF121212);
-  static const Color _textPrimary = Color(0xFFFFFFFF);
-  static const Color _textSecondary = Color(0xFFA3A3A3);
+  static AppThemeTokens get _t => AppThemeTokens.current;
+  static Color get _cardInner => _t.cardInner;
+  static Color get _textPrimary => _t.textPrimary;
+  static Color get _textSecondary => _t.textSecondary;
 
   @override
   Widget build(BuildContext context) {
@@ -647,7 +646,7 @@ class _ActivityTimelineCardState extends State<_ActivityTimelineCard> {
                         activity.itemName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w700,
                           color: _textPrimary,
@@ -661,7 +660,7 @@ class _ActivityTimelineCardState extends State<_ActivityTimelineCard> {
                           if (activity.sku != null)
                             Text(
                               'SKU: ${activity.sku!}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11.5,
                                 color: _textSecondary,
                                 fontWeight: FontWeight.w600,
@@ -669,7 +668,7 @@ class _ActivityTimelineCardState extends State<_ActivityTimelineCard> {
                             ),
                           if (activity.sku != null &&
                               activity.description != null)
-                            const Text(
+                            Text(
                               '•',
                               style: TextStyle(
                                 fontSize: 11.5,
@@ -681,7 +680,7 @@ class _ActivityTimelineCardState extends State<_ActivityTimelineCard> {
                               activity.description!,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11.5,
                                 color: _textSecondary,
                               ),
@@ -691,7 +690,7 @@ class _ActivityTimelineCardState extends State<_ActivityTimelineCard> {
                       const SizedBox(height: 5),
                       Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.schedule_rounded,
                             size: 12,
                             color: _textSecondary,
@@ -702,7 +701,7 @@ class _ActivityTimelineCardState extends State<_ActivityTimelineCard> {
                               widget.formattedTime,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11,
                                 color: _textSecondary,
                                 fontWeight: FontWeight.w600,

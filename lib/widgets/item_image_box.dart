@@ -18,9 +18,9 @@ class ItemImageBox extends StatelessWidget {
     this.borderRadius = 12,
     this.placeholderIconSize = 28,
     this.emptyLabel,
-    this.backgroundColor = InventoryPalette.inputFill,
-    this.borderColor = InventoryPalette.cardBorder,
-    this.placeholderIconColor = InventoryPalette.textMuted,
+    this.backgroundColor,
+    this.borderColor,
+    this.placeholderIconColor,
     this.fit = BoxFit.cover,
   });
 
@@ -32,13 +32,18 @@ class ItemImageBox extends StatelessWidget {
   final double borderRadius;
   final double placeholderIconSize;
   final String? emptyLabel;
-  final Color backgroundColor;
-  final Color borderColor;
-  final Color placeholderIconColor;
+  final Color? backgroundColor;
+  final Color? borderColor;
+  final Color? placeholderIconColor;
   final BoxFit fit;
 
   @override
   Widget build(BuildContext context) {
+    final tokens = AppThemeTokens.of(context);
+    final effectiveBg = backgroundColor ?? tokens.cardInner;
+    final effectiveBorder = borderColor ?? tokens.borderSubtle;
+    final effectivePlaceholderColor =
+        placeholderIconColor ?? tokens.textSecondary;
     final hasUrl = imageUrl != null && imageUrl!.trim().isNotEmpty;
     final hasLocalPath =
         localImagePath != null && localImagePath!.trim().isNotEmpty;
@@ -51,7 +56,7 @@ class ItemImageBox extends StatelessWidget {
         errorBuilder: (_, _, _) => _PlaceholderContent(
           icon: Icons.broken_image_outlined,
           iconSize: placeholderIconSize,
-          iconColor: placeholderIconColor,
+          iconColor: effectivePlaceholderColor,
           label: emptyLabel == null ? null : 'Gagal memuat foto lokal',
         ),
       );
@@ -65,7 +70,7 @@ class ItemImageBox extends StatelessWidget {
         errorBuilder: (_, _, _) => _PlaceholderContent(
           icon: Icons.broken_image_outlined,
           iconSize: placeholderIconSize,
-          iconColor: placeholderIconColor,
+          iconColor: effectivePlaceholderColor,
           label: emptyLabel == null ? null : 'Gagal memuat foto',
         ),
       );
@@ -94,7 +99,7 @@ class ItemImageBox extends StatelessWidget {
         errorBuilder: (_, _, _) => _PlaceholderContent(
           icon: Icons.broken_image_outlined,
           iconSize: placeholderIconSize,
-          iconColor: placeholderIconColor,
+          iconColor: effectivePlaceholderColor,
           label: emptyLabel == null ? null : 'Gagal memuat foto',
         ),
       );
@@ -102,7 +107,7 @@ class ItemImageBox extends StatelessWidget {
       content = _PlaceholderContent(
         icon: Icons.inventory_2_outlined,
         iconSize: placeholderIconSize,
-        iconColor: placeholderIconColor,
+        iconColor: effectivePlaceholderColor,
         label: emptyLabel,
       );
     }
@@ -111,9 +116,9 @@ class ItemImageBox extends StatelessWidget {
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: backgroundColor,
+        color: effectiveBg,
         borderRadius: BorderRadius.circular(borderRadius),
-        border: Border.all(color: borderColor),
+        border: Border.all(color: effectiveBorder),
       ),
       clipBehavior: Clip.antiAlias,
       child: content,

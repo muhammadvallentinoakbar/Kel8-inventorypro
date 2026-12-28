@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/routes/app_routes.dart';
+import '../../../core/theme/inventory_palette.dart';
 import '../../../data/models/low_stock_model.dart';
 import '../../../data/models/stock_transaction_model.dart';
 import '../../../data/services/notification_service.dart';
@@ -12,34 +13,32 @@ import '../../../widgets/saas_motion.dart';
 import '../../items/controllers/item_controller.dart';
 import '../controllers/notification_controller.dart';
 
-/// Palet warna Luxury Dark Gold untuk halaman Notifikasi Stok Menipis.
+/// Palet warna dinamis untuk halaman Notifikasi Stok Menipis.
 class _NotifColors {
   _NotifColors._();
 
-  static const Color bgPrimary = Color(0xFF090909);
-  static const Color bgSecondary = Color(0xFF151515);
-  static const Color cardBg = Color(0xFF1C1C1C);
-  static const Color cardInner = Color(0xFF111111);
+  static AppThemeTokens get _t => AppThemeTokens.current;
 
-  static const Color goldPrimary = Color(0xFFD4AF37);
-  static const Color goldHighlight = Color(0xFFFFD978);
-  static const Color goldDeep = Color(0xFF9E7718);
+  static Color get bgSecondary => _t.bgSecondary;
+  static Color get cardBg => _t.cardBg;
+  static Color get cardInner => _t.cardInner;
 
-  static const Color textPrimary = Color(0xFFFFFFFF);
-  static const Color textSecondary = Color(0xFFA3A3A3);
+  static Color get goldPrimary => _t.accentPrimary;
+  static Color get goldHighlight => _t.accentHighlight;
+  static Color get goldDeep => _t.accentDeep;
 
-  static const Color emeraldSafe = Color(0xFF22C55E);
-  static const Color emeraldText = Color(0xFF4ADE80);
-  static const Color amberLow = Color(0xFFF59E0B);
-  static const Color amberText = Color(0xFFFBBF24);
-  static const Color roseCritical = Color(0xFFF43F5E);
-  static const Color roseText = Color(0xFFFCA5A5);
+  static Color get textPrimary => _t.textPrimary;
+  static Color get textSecondary => _t.textSecondary;
+  static Color get textOnAccent => _t.textOnAccent;
 
-  static const LinearGradient goldGradient = LinearGradient(
-    begin: Alignment.centerLeft,
-    end: Alignment.centerRight,
-    colors: [Color(0xFFFFD978), Color(0xFFD4AF37), Color(0xFFA67C1E)],
-  );
+  static Color get emeraldSafe => _t.emeraldSafe;
+  static Color get emeraldText => _t.emeraldText;
+  static Color get amberLow => _t.amberLow;
+  static Color get amberText => _t.amberText;
+  static Color get roseCritical => _t.roseCritical;
+  static Color get roseText => _t.roseText;
+
+  static LinearGradient get goldGradient => _t.accentGradient;
 }
 
 /// Halaman daftar peringatan barang dengan stok menipis (`stok <= stok_min`)
@@ -103,28 +102,6 @@ class _LowStockPageState extends State<LowStockPage> {
     );
   }
 
-  ThemeData _buildLuxuryDarkTheme(BuildContext context) {
-    final base = Theme.of(context);
-    return base.copyWith(
-      brightness: Brightness.dark,
-      scaffoldBackgroundColor: _NotifColors.bgPrimary,
-      canvasColor: _NotifColors.cardBg,
-      colorScheme: base.colorScheme.copyWith(
-        brightness: Brightness.dark,
-        primary: _NotifColors.goldPrimary,
-        onPrimary: _NotifColors.bgPrimary,
-        secondary: _NotifColors.goldHighlight,
-        surface: _NotifColors.cardBg,
-        onSurface: _NotifColors.textPrimary,
-      ),
-      textSelectionTheme: TextSelectionThemeData(
-        cursorColor: _NotifColors.goldHighlight,
-        selectionColor: _NotifColors.goldPrimary.withValues(alpha: 0.28),
-        selectionHandleColor: _NotifColors.goldHighlight,
-      ),
-    );
-  }
-
   bool _isCriticalAlert(LowStockModel alert) {
     if (alert.isOutOfStock) return true;
     final min = alert.minStock;
@@ -133,22 +110,21 @@ class _LowStockPageState extends State<LowStockPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Theme(
-      data: _buildLuxuryDarkTheme(context),
-      child: Scaffold(
-        backgroundColor: _NotifColors.bgPrimary,
+    return AppThemeBuilder(
+      builder: (context, tokens) => Scaffold(
+        backgroundColor: tokens.bgPrimary,
         appBar: AppBar(
-          backgroundColor: _NotifColors.bgPrimary,
-          foregroundColor: _NotifColors.textPrimary,
+          backgroundColor: tokens.sidebarBg,
+          foregroundColor: tokens.textPrimary,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
           toolbarHeight: 68,
           flexibleSpace: Container(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Color(0xFF060606), Color(0xFF101010)],
+                colors: [tokens.sidebarBg, tokens.bgSecondary],
               ),
             ),
           ),
@@ -179,7 +155,7 @@ class _LowStockPageState extends State<LowStockPage> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
+                  gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
@@ -201,14 +177,14 @@ class _LowStockPageState extends State<LowStockPage> {
                     ),
                   ],
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.notifications_active_rounded,
                   size: 19,
-                  color: _NotifColors.bgPrimary,
+                  color: _NotifColors.textOnAccent,
                 ),
               ),
               const SizedBox(width: 12),
-              const Flexible(
+              Flexible(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -358,7 +334,7 @@ class _LowStockPageState extends State<LowStockPage> {
                           ),
                         ),
                         if (isLoadingInitial)
-                          const SliverFillRemaining(
+                          SliverFillRemaining(
                             hasScrollBody: false,
                             child: Center(
                               child: CircularProgressIndicator(
@@ -530,7 +506,7 @@ class _LowStockPageState extends State<LowStockPage> {
         margin: const EdgeInsets.only(bottom: 14),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: const Color(0xFF261E0C),
+          color: _NotifColors.goldPrimary.withValues(alpha: 0.14),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: _NotifColors.goldPrimary.withValues(alpha: 0.42),
@@ -539,7 +515,7 @@ class _LowStockPageState extends State<LowStockPage> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(
+            Icon(
               Icons.notifications_paused_rounded,
               color: _NotifColors.goldHighlight,
               size: 20,
@@ -551,7 +527,7 @@ class _LowStockPageState extends State<LowStockPage> {
                 children: [
                   Text(
                     reason,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12.5,
                       color: _NotifColors.goldHighlight,
                     ),
@@ -637,7 +613,7 @@ class _LuxuryAppBarIconButtonState extends State<_LuxuryAppBarIconButton> {
             ),
           ),
           child: widget.isLoading
-              ? const SizedBox(
+              ? SizedBox(
                   width: 18,
                   height: 18,
                   child: CircularProgressIndicator(
@@ -810,7 +786,7 @@ class _NotifStatCardState extends State<_NotifStatCard> {
                 children: [
                   Text(
                     widget.value,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: _NotifColors.textPrimary,
                       fontSize: 20,
                       fontWeight: FontWeight.w800,
@@ -822,7 +798,7 @@ class _NotifStatCardState extends State<_NotifStatCard> {
                     widget.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: _NotifColors.textSecondary,
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
@@ -863,7 +839,7 @@ class _NotificationFilterPanel extends StatelessWidget {
           controller: searchController,
           onChanged: (value) =>
               notificationController.searchQuery.value = value,
-          style: const TextStyle(
+          style: TextStyle(
             color: _NotifColors.textPrimary,
             fontSize: 14,
             fontWeight: FontWeight.w500,
@@ -874,7 +850,7 @@ class _NotificationFilterPanel extends StatelessWidget {
             fillColor: _NotifColors.cardInner.withValues(alpha: 0.90),
             hintText: 'Cari nama barang atau SKU...',
             hintStyle: const TextStyle(color: Color(0xFF6B665D), fontSize: 13.5),
-            prefixIcon: const Icon(
+            prefixIcon: Icon(
               Icons.search_rounded,
               color: _NotifColors.goldPrimary,
             ),
@@ -907,7 +883,7 @@ class _NotificationFilterPanel extends StatelessWidget {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(
+              borderSide: BorderSide(
                 color: _NotifColors.goldHighlight,
                 width: 1.7,
               ),
@@ -1084,7 +1060,7 @@ class _LuxuryCategoryPillState extends State<_LuxuryCategoryPill> {
             widget.label,
             style: TextStyle(
               color: widget.isSelected
-                  ? _NotifColors.bgPrimary
+                  ? _NotifColors.textOnAccent
                   : (_hovered
                         ? _NotifColors.textPrimary
                         : _NotifColors.textSecondary),
@@ -1150,7 +1126,7 @@ class _EmptyAllSafeCard extends StatelessWidget {
                 ),
               ],
             ),
-            child: const Icon(
+            child: Icon(
               Icons.notifications_none_rounded,
               size: 46,
               color: _NotifColors.goldHighlight,
@@ -1166,7 +1142,7 @@ class _EmptyAllSafeCard extends StatelessWidget {
                 color: _NotifColors.emeraldSafe.withValues(alpha: 0.48),
               ),
             ),
-            child: const Row(
+            child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
@@ -1187,7 +1163,7 @@ class _EmptyAllSafeCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          const Text(
+          Text(
             'Tidak Ada Notifikasi Stok Menipis',
             textAlign: TextAlign.center,
             style: TextStyle(
@@ -1197,7 +1173,7 @@ class _EmptyAllSafeCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Seluruh stok barang berada dalam kondisi aman dan mencukupi batas minimum.',
             textAlign: TextAlign.center,
             style: TextStyle(
@@ -1237,7 +1213,7 @@ class _EmptyAllSafeCard extends StatelessWidget {
               SaasActionButton(
                 onPressed: onOpenItems,
                 backgroundColor: _NotifColors.goldPrimary,
-                foregroundColor: _NotifColors.bgPrimary,
+                foregroundColor: _NotifColors.textOnAccent,
                 gradient: _NotifColors.goldGradient,
                 borderRadius: 12,
                 verticalPadding: 12,
@@ -1287,14 +1263,14 @@ class _EmptyFilterResultCard extends StatelessWidget {
                 color: _NotifColors.goldPrimary.withValues(alpha: 0.35),
               ),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.search_off_rounded,
               size: 40,
               color: _NotifColors.goldHighlight,
             ),
           ),
           const SizedBox(height: 14),
-          const Text(
+          Text(
             'Barang tidak ditemukan',
             textAlign: TextAlign.center,
             style: TextStyle(
@@ -1304,7 +1280,7 @@ class _EmptyFilterResultCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Coba ubah kata kunci pencarian atau filter kategori.',
             textAlign: TextAlign.center,
             style: TextStyle(
@@ -1471,7 +1447,7 @@ class _LowStockCardState extends State<_LowStockCard> {
                               item.name,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 15.5,
                                 fontWeight: FontWeight.w800,
                                 color: _NotifColors.textPrimary,
@@ -1511,7 +1487,7 @@ class _LowStockCardState extends State<_LowStockCard> {
                         children: [
                           Text(
                             'SKU: ${item.sku}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w700,
                               color: _NotifColors.goldHighlight,
@@ -1519,7 +1495,7 @@ class _LowStockCardState extends State<_LowStockCard> {
                           ),
                           Text(
                             'Kategori: ${item.categoryName ?? 'Tanpa Kategori'} • Satuan: ${item.unit}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               color: _NotifColors.textSecondary,
                             ),
@@ -1631,7 +1607,7 @@ class _LowStockCardState extends State<_LowStockCard> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
+                      Text(
                         'Rasio Stok vs Minimum',
                         style: TextStyle(
                           fontSize: 11,
@@ -1711,7 +1687,7 @@ class _LowStockCardState extends State<_LowStockCard> {
                 SaasActionButton(
                   onPressed: widget.onRestockIn,
                   backgroundColor: _NotifColors.goldPrimary,
-                  foregroundColor: _NotifColors.bgPrimary,
+                  foregroundColor: _NotifColors.textOnAccent,
                   gradient: _NotifColors.goldGradient,
                   borderRadius: 11,
                   verticalPadding: 11,
@@ -1788,7 +1764,7 @@ class _MetricColumn extends StatelessWidget {
           Text(
             label,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11.5,
               color: _NotifColors.textSecondary,
             ),
